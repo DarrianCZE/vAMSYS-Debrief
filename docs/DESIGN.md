@@ -74,7 +74,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 - Block web access to the file.
 - If the file is missing, or an ID isn't in it, follow the "without an Operations API client" column in section 7.
 
-Also required:
+### For every response
 
 - `Cache-Control: no-store` on every dynamic response.
 - No pilot data, codes or tokens in error messages or application logs.
