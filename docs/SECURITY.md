@@ -39,7 +39,7 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - Debrief is one folder, and only `public/` inside it is meant for the web. Best is to point the subdomain to `public/`. Otherwise protect the rest in two independent ways: server rules that send every request to `public/`, and file contents that reveal nothing when opened. Every file in `var/` is a `.php` file that stops before its data. Server rules alone aren't enough, because `.htaccess` has no effect on some servers.
 - No folder is both public and writable **in normal operation.** Uploaded logos are kept in `var/` and sent by PHP. The only exception is the updater, described below.
 - Files from `custom/` reach the browser only through a PHP script with a fixed list, never by a path from the request. Send SVG files with a Content-Security-Policy that blocks scripts.
-- Files are readable only by the web server's user where the host allows it, written to a temporary name and then swapped in.
+- Files are readable only by the web server's user where the host allows it, written to a temporary name and then swapped in. The only exception is the setup code: if PHP and the owner's FTP login are different users, the owner couldn't open it, so others on the server may read it. On such hosts, all customers share PHP's user anyway.
 - Keep staff sessions in Debrief's own file, not in PHP's session folder, which other customers of the host might be able to read. Save only a hash of the session ID.
 - Read stored data as JSON. Never use `unserialize()`, and never `include` a file that the app wrote. The only exception is a signed release, described below.
 

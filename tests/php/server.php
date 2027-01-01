@@ -287,6 +287,9 @@ test('private files: our server looks itself, and otherwise the browser has to',
     same('open', (new Checks($store))->browserSaw($asked['id'], (string) file_get_contents("$folder/probe-$asked[id].txt"), 1000));
     same('open', (new Checks($store))->browserSaw($asked['id'], '', 1000), 'an answer to a question that is over');
 });
+test('the owner can open the setup code, and it stays private wherever that is possible', function (): void {
+    same([0600, 0644, 0644], [Store::ownerMode(1000, 1000), Store::ownerMode(33, 1000), Store::ownerMode(false, false)]);
+});
 test('login tickets work once, for 10 minutes, and only for their own purpose', function (): void {
     $logins = new Logins(temporaryStore());
     $staff = $logins->ticket('staff', 1000);

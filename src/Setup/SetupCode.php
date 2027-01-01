@@ -28,7 +28,7 @@ final readonly class SetupCode
         for ($i = 0; $i < 32; $i++) { // 5 bits each: 160 bits
             $code .= ($i > 0 && $i % 4 === 0 ? '-' : '') . self::LETTERS[random_int(0, 31)];
         }
-        $this->store->write('setup-code', ['setup_code' => $code, 'valid_until' => gmdate('Y-m-d H:i', $now + self::LIFE) . ' UTC', 'until' => $now + self::LIFE], 'Debrief: copy the setup code below into the page');
+        $this->store->write('setup-code', ['setup_code' => $code, 'valid_until' => gmdate('Y-m-d H:i', $now + self::LIFE) . ' UTC', 'until' => $now + self::LIFE], 'Debrief: copy the setup code below into the page', forOwner: true);
     }
 
     /** @return string fine, wrong, expired or many. The right code always works, so nobody can lock the owner out */

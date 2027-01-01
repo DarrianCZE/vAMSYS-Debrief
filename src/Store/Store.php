@@ -49,8 +49,11 @@ final class Store
         return is_array($data) ? $data : null;
     }
 
-    /** @param array<string, mixed> $data */
-    public function write(string $name, #[\SensitiveParameter] array $data, string $note = ''): void
+    /**
+     * @param array<string, mixed> $data
+     * @param bool $forOwner the owner has to open this file through FTP or a file manager
+     */
+    public function write(string $name, #[\SensitiveParameter] array $data, string $note = '', bool $forOwner = false): void
     {
         $guard = $note === '' ? self::GUARD : "<?php exit; /* $note */ ?>";
         // Tags are written as codes, so a text can't end or start PHP.
@@ -61,7 +64,7 @@ final class Store
             @unlink($temporary);
             throw new RuntimeException('A file in var/ can\'t be written.');
         }
-        @chmod($temporary, 0600);
+        @chmod($temporary, $forOwner ? self::ownerMode(@fileowner($temporary), @fileowner(__FILE__)) : 0600);
         for ($try = 0; $try < 20; $try++) {
             if (@rename($temporary, $path)) {
                 return;
@@ -70,6 +73,16 @@ final class Store
         }
         @unlink($temporary);
         throw new RuntimeException('A file in var/ can\'t be replaced.');
+    }
+
+    /**
+     * On some hosts, PHP runs as another user than the owner's FTP login. The owner then couldn't open
+     * a file that only PHP may read. There, all customers share PHP's user anyway, so keeping the file
+     * to that user would protect nothing. Everywhere else, it stays private.
+     */
+    public static function ownerMode(int|false $php, int|false $uploaded): int
+    {
+        return $php !== false && $php === $uploaded ? 0600 : 0644;
     }
 
     public function delete(string $name): void
