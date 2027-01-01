@@ -23,15 +23,26 @@ final class Config
     /** @var list<string> */
     private array $errors = [];
 
+    /** @var list<string> of the errors, those about something that just isn't filled in yet */
+    private array $missing = [];
+
+    /** @var list<string> settings from custom/config.php, such as "app.title" or "slides" */
+    public array $inFile = [];
+
     /** @param array<string, mixed> $values */
     private function __construct(public array $values)
     {
     }
 
-    public static function load(string $file): ?self
+    /**
+     * @param string $file custom/config.php, whose values win
+     * @param array<string, mixed>|null $saved the settings from the browser, or null without any
+     * @return ?self null if there is neither
+     */
+    public static function load(string $file, ?array $saved = null): ?self
     {
         if (!is_file($file)) {
-            return null;
+            return $saved === null ? null : self::fromArray($saved);
         }
         try {
             $raw = (static fn (): mixed => require $file)();
@@ -43,7 +54,26 @@ final class Config
             $config->errors[] = 'custom/config.php can\'t be read. Check it for typing mistakes.';
             return $config;
         }
-        return self::fromArray($raw);
+        $config = self::fromArray(self::merge($saved ?? [], $raw));
+        foreach ($raw as $section => $values) {
+            $group = is_array($values) && $values !== [] && !array_is_list($values);
+            $config->inFile = [...$config->inFile, ...($group ? array_map(static fn (int|string $key): string => "$section.$key", array_keys($values)) : [(string) $section])];
+        }
+        return $config;
+    }
+
+    /**
+     * @param array<string, mixed> $saved
+     * @param array<mixed> $file
+     * @return array<mixed>
+     */
+    private static function merge(array $saved, array $file): array
+    {
+        foreach ($file as $section => $values) {
+            $both = is_array($values) && is_array($saved[$section] ?? null) && !array_is_list($values) && !array_is_list($saved[$section]);
+            $saved[$section] = $both ? $values + $saved[$section] : $values;
+        }
+        return $saved;
     }
 
     /** @param array<mixed> $raw */
@@ -81,6 +111,12 @@ final class Config
     public function errors(): array
     {
         return $this->errors;
+    }
+
+    /** Nothing is wrong, but the setup isn't finished yet. */
+    public function onlyMissing(): bool
+    {
+        return array_diff($this->errors, $this->missing) === [];
     }
 
     public function isDemo(): bool
@@ -202,15 +238,18 @@ final class Config
         }
     }
 
+    /** Logins and links must be protected on their way. */
+    private const SECURE = 'https://';
+
     private function checkUrl(string $path, mixed $value, bool $required): void
     {
         if ($value === '' || $value === null) {
             if ($required) {
-                $this->errors[] = "\"$path\" is missing.";
+                $this->errors[] = $this->missing[] = "\"$path\" is missing.";
             }
             return;
         }
-        if (!is_string($value) || !str_starts_with($value, 'https://') || filter_var($value, FILTER_VALIDATE_URL) === false) {
+        if (!is_string($value) || !str_starts_with($value, self::SECURE) || filter_var($value, FILTER_VALIDATE_URL) === false) {
             $this->errors[] = "\"$path\" must be a full address that starts with https://.";
         }
     }
@@ -226,6 +265,10 @@ final class Config
     private function checkNumber(string $path, mixed $value, int $min, int $max, bool $optional = false): void
     {
         if ($optional && $value === null) {
+            return;
+        }
+        if ($value === null) {
+            $this->errors[] = $this->missing[] = "\"$path\" is missing.";
             return;
         }
         if (!is_int($value) || $value < $min || $value > $max) {

@@ -3,12 +3,16 @@
 declare(strict_types=1);
 
 // Runs every test: php tests/run.php
+// While working on something, "php tests/run.php php" runs only the quick PHP tests.
 // Uses made-up data only, never contacts vAMSYS, and never touches custom/ or var/.
 
 PHP_SAPI === 'cli' || exit;
 
 error_reporting(E_ALL);
-set_error_handler(static function (int $level, string $text, string $file, int $line): never {
+set_error_handler(static function (int $level, string $text, string $file, int $line): bool {
+    if ((error_reporting() & $level) === 0) {
+        return false; // the code expects this with an @
+    }
     throw new ErrorException($text, 0, $level, $file, $line);
 });
 require dirname(__DIR__) . '/src/bootstrap.php';
@@ -41,6 +45,18 @@ function yes(bool $value, string $what): void
     }
 }
 
+/** A store in a temporary folder that is deleted at the end. */
+function temporaryStore(): Debrief\Store\Store
+{
+    $folder = sys_get_temp_dir() . '/debrief-store-' . bin2hex(random_bytes(6));
+    mkdir($folder);
+    register_shutdown_function(static function () use ($folder): void {
+        array_map('unlink', glob("$folder/*") ?: []);
+        @rmdir($folder);
+    });
+    $GLOBALS['folders'][] = $folder;
+    return new Debrief\Store\Store($folder);
+}
 /** Starts a group of JavaScript tests in the background. */
 function startNode(string $pattern): array
 {
@@ -70,7 +86,9 @@ function finishNode(string $label, array $run): bool
 $runs = [];
 $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
 exec("node --version 2>$null", $version, $code);
-if ($code !== 0 || (int) ltrim($version[0], 'v') < 22) {
+if (($argv[1] ?? '') === 'php') {
+    $skipped[] = 'JavaScript and browser tests: only the PHP tests were asked for.';
+} elseif ($code !== 0 || (int) ltrim($version[0], 'v') < 22) {
     $skipped[] = 'JavaScript and browser tests: Node 22 or newer isn\'t installed.';
 } else {
     $runs['JavaScript'] = startNode('/js/*.test.mjs');

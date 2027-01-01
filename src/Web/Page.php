@@ -26,6 +26,10 @@ final class Page
         header('X-Content-Type-Options: nosniff');
         header('Cross-Origin-Opener-Policy: same-origin');
         header('Permissions-Policy: camera=(), geolocation=(), microphone=()');
+        if (Address::isSecure()) {
+            // 30 days, and only this host: it affects everything on the same name.
+            header('Strict-Transport-Security: max-age=2592000');
+        }
         header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
             . "img-src 'self' blob: data:; connect-src " . ($mayConnect ? "'self'" : "'none'")
             . "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");

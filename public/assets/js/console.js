@@ -5,15 +5,18 @@ import { SECTIONS, WHILE_ON, fileBox } from './console-sections.js';
 import { h } from './dom.js';
 import { applyPalette, palette } from './palette.js';
 import { createPreview } from './preview.js';
-import { NO_STAFF, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
+import { NO_STAFF, PRIVATE_FILES, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
 import { arrowIcon, ask, box, button, code, createSaved, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
 
 const MINUTE = 60000;
-const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
+const NOT_SAVED = 'That couldn’t be saved. Nothing was changed.';
 const LOGIN = {
   refused: { kind: 'problem', title: 'You’re not on the staff list.', text: (id) => ['Your pilot ID is ', h('strong', null, String(id)), '. Send it to someone who can add you.'] },
   ended: { text: () => 'You were signed out after 30 minutes. Log in again.' },
   busy: { kind: 'warning', text: () => 'Too many people tried to log in. Wait a minute, then try again.' },
+  no_pilot: { kind: 'problem', title: 'You’re not on the staff list.', text: () => 'Your vAMSYS account has no pilot at this VA.' },
+  banned: { kind: 'problem', title: 'You’re not on the staff list.', text: () => 'Your vAMSYS account is blocked at the moment.' },
+  error: { kind: 'warning', text: () => 'The login didn’t work. Try again.' },
 };
 const read = (settings, path) => path.split('.').reduce((value, key) => value[key], settings);
 const write = (settings, path, value) => {
@@ -31,12 +34,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function createConsole(root, { server, data }) {
   let page = { dirty: () => false }; // what is open now
   let sessionTimer = null;
+  let runCheck = () => {}; // the security check, while its row is on the page
   const stopped = new AbortController();
   const { signal } = stopped;
   const staffName = () => `${data.va.name || 'Your VA'} staff`;
   const paint = () => applyPalette(document.documentElement, palette(data.va.primary, data.va.secondary));
   const phase = () => (data.today < data.dates.opens ? 'before' : data.today > data.dates.closes ? 'after' : 'open');
-  const inFile = (path) => data.inFile.some((entry) => entry === path || path.startsWith(`${entry}.`));
+  const inFile = (path) => data.inFile.some((entry) => entry === path || path.startsWith(`${entry}.`) || entry.startsWith(`${path}.`));
 
   function place(element, focus = true) {
     root.replaceChildren(element);
@@ -76,14 +80,16 @@ export function createConsole(root, { server, data }) {
     const reason = h('div', { class: 'c-reason' });
     async function toggle() {
       reason.replaceChildren();
-      if (!data.on) {
-        const problem = data.va.name.trim() === '' ? 'Enter the VA name first. The consent text needs it.' : data.security === 'failed' ? PRIVATE_FILES : null;
-        if (problem) return reason.replaceChildren(message('problem', problem));
-      } else if (data.waiting > 0 && !(await askTurnOff())) return undefined;
+      if (data.on && data.waiting > 0 && !(await askTurnOff())) return undefined;
       // Some fields are locked while Debrief is on, so the page is built again.
       if (!(await mayLeave())) return undefined;
-      await server.turn(!data.on);
+      // The server says why it can't be turned on, such as a failed security check.
+      main.setAttribute('aria-busy', 'true');
+      const answer = await server.turn(!data.on);
+      main.removeAttribute('aria-busy');
+      if (answer?.problem || answer?.error) return reason.replaceChildren(message('problem', answer.problem ?? NOT_SAVED));
       data.on = !data.on;
+      if (answer?.dates) data.dates = answer.dates;
       const at = scrollY;
       open(page.id, { focus: false });
       scrollTo(0, at);
@@ -135,10 +141,14 @@ export function createConsole(root, { server, data }) {
     const dates = { ...data.dates };
     const look = { ...data.va, logos: { ...data.va.logos } };
     paint();
+    // A visit for staff needs a one-time ticket, which the server hands out.
+    const testProblem = h('div', { class: 'ui-message-place' });
+    const testButton = () => (server.testAddress ? h('a', { class: 'ui-button', href: server.testAddress }, 'View my Debrief')
+      : button('View my Debrief', async () => { const error = await server.openTest(); testProblem.replaceChildren(...(error ? [message('warning', LOGIN[error === 'busy' ? 'busy' : 'error'].text())] : [])); }));
     page = { id: 'overview', dirty: () => !same(dates, data.dates) || !same(look, data.va) };
     place(h('div', { class: 'console' }, createSide(null), h('main', { class: 'c-main' },
       sessionLine(), datesRow(dates),
-      row('Test it yourself', 'View your own Debrief, even while it’s off. You’ll agree and log in like any pilot.', h('a', { class: 'ui-button', href: server.testAddress }, 'View my Debrief')),
+      row('Test it yourself', 'View your own Debrief, even while it’s off. You’ll agree and log in like any pilot.', testButton(), testProblem),
       airlineRow({ adding, test }),
       row('Queue', 'Pilots waiting right now', h('div', { class: 'c-queue' }, String(data.on && phase() === 'open' ? data.waiting : 0))),
       securityRow(), appearanceRow(look),
@@ -154,7 +164,7 @@ export function createConsole(root, { server, data }) {
         : dates.closes < dates.opens ? 'The closing date must be after the opening date.'
         : dates.opens.slice(0, 4) !== dates.closes.slice(0, 4) ? 'Both dates must be in the same year, so the year shown can’t change while Debrief is open.' : null;
       if (wrong) return result.replaceChildren(message('problem', wrong));
-      await server.saveDates({ ...dates });
+      if ((await server.saveDates({ ...dates })) === false) return result.replaceChildren(message('problem', NOT_SAVED));
       data.dates = { ...dates };
       const old = root.querySelector('.c-side');
       old.replaceWith(createSide(null));
@@ -166,16 +176,22 @@ export function createConsole(root, { server, data }) {
   }
 
   function securityRow() {
-    const text = h('div');
-    const again = button('Check again', async () => {
+    const text = h('div', { class: 'security-results' });
+    const check = async () => {
       data.security = 'running';
       draw();
-      data.security = await server.securityCheck();
+      const result = await server.securityCheck();
+      data.security = result.state ?? result;
+      data.problems = result.problems ?? [];
+      data.warnings = result.warnings ?? [];
       draw();
-    });
+    };
+    const again = button('Check again', check);
+    runCheck = check;
     const draw = () => {
       setUsable(again, data.security !== 'running');
-      text.replaceChildren(data.security === 'fine' ? 'All checks passed. Private files can’t be reached from the web.' : data.security === 'running' ? message('waiting', 'Security check is running ...') : message('problem', PRIVATE_FILES));
+      text.replaceChildren(data.security === 'fine' ? 'All checks passed. Private files can’t be reached from the web.' : data.security === 'running' ? message('waiting', 'Security check is running ...') : h('div', null, (data.problems?.length ? data.problems : [PRIVATE_FILES]).map((problem) => message('problem', problem))),
+        ...(data.security === 'running' ? [] : data.warnings ?? []).map((warning) => message('warning', warning)));
     };
     draw();
     return row('Security check', text, again);
@@ -184,6 +200,7 @@ export function createConsole(root, { server, data }) {
   function airlineRow({ adding: startAdding, test: shownTest }) {
     const host = h('div', { class: 'c-row' });
     const { airline, secret } = data;
+    const inFileSecret = secret.saved === 'file';
     let adding = startAdding;
     let test = null;
     const again = (selector) => { draw(); host.querySelector(selector)?.focus(); };
@@ -200,7 +217,7 @@ export function createConsole(root, { server, data }) {
       airline.state = 'running';
       airline.progress = [0, 1];
       draw();
-      const result = await server.download((done, all) => { airline.progress = [done, all]; draw(); });
+      const result = await server.download((done, all, label) => { airline.progress = [done, all]; airline.label = label; draw(); });
       Object.assign(airline, result);
       draw();
     };
@@ -215,7 +232,9 @@ export function createConsole(root, { server, data }) {
       const save = button('Save', async () => {
         const wrong = form.check(true);
         if (wrong) return wrong.input.focus();
-        secret.saved = await server.saveSecret(values.opsClient, form.secret.input.value);
+        const day = await server.saveSecret(values.opsClient, form.secret.input.value);
+        if (!day) return form.say('problem', NOT_SAVED);
+        secret.saved = day;
         form.secret.input.value = '';
         secret.client = values.opsClient;
         Object.assign(airline, { revoke: false, state: airline.state === 'done' ? null : airline.state });
@@ -226,17 +245,17 @@ export function createConsole(root, { server, data }) {
     }
     function secretBox() {
       if (adding) return secretForm();
-      return h('div', { class: 'c-box' }, h('span', { class: 'c-secret' }, secret.saved && symbol('locked'), h('span', null, `Secret for the download: ${secret.saved ? `Saved on ${longDate(secret.saved)}` : 'Not set'}`)),
+      return h('div', { class: 'c-box' }, h('span', { class: 'c-secret' }, secret.saved && symbol('locked'), h('span', null, `Secret for the download: ${inFileSecret ? 'Set in config.php' : secret.saved ? `Saved on ${longDate(secret.saved)}` : 'Not set'}`)),
         h('div', { class: 'button-line' }, secret.saved ? [
-          small('Replace', open, { class: 'secret-replace', name: 'Replace the secret' }),
+          !inFileSecret && small('Replace', open, { class: 'secret-replace', name: 'Replace the secret' }),
           small('Test', async () => { test = 'testing'; draw(); test = await server.testSecret(secret.client, null); again('.secret-test'); }, { class: 'secret-test', name: 'Test the secret' }),
-          small('Remove', remove, { name: 'Remove the secret' }),
+          !inFileSecret && small('Remove', remove, { name: 'Remove the secret' }),
         ] : small('Add', open, { class: 'secret-add', name: 'Add a secret' })));
     }
     function draw() {
       const names = airline.downloaded && `${airline.airports} airports and ${airline.aircraft} aircraft, downloaded ${longDate(airline.downloaded)}. No pilot data.`;
       const [done, all] = airline.progress ?? [0, 1];
-      const what = `Aircraft: ${done} of ${all} fleets`;
+      const what = airline.label ?? `Aircraft: ${done} of ${all} fleets`;
       const label = { stopped: 'Continue', done: 'Remove the secret' }[airline.state] ?? 'Download now';
       const action = button(label, airline.state === 'done' ? remove : download);
       setUsable(action, airline.state === 'done' || (secret.saved !== null && airline.state !== 'running'));
@@ -268,20 +287,23 @@ export function createConsole(root, { server, data }) {
   }
 
   function appearanceRow(look) {
+    const problem = h('div', { class: 'ui-message-place' });
     const save = button('Save appearance', async () => {
       if (look.name.trim() === '') {
         form.name.say('problem', 'Enter the name of your VA. Pilots see it on the first screen.');
         return form.name.input.focus();
       }
       if (form.wrongColour()) return form.wrongColour().focus();
-      await server.saveLook(look);
+      const answer = await server.saveLook(look);
+      if (answer === false || typeof answer === 'string') return problem.replaceChildren(message('problem', answer || NOT_SAVED));
+      problem.replaceChildren();
       Object.assign(data.va, look, { logos: { ...look.logos } });
       paint();
       root.querySelector('.c-va').textContent = staffName();
       return saved.show();
     }, { look: 'main' });
     const saved = createSaved(save);
-    const form = createAppearance(look, { texts: data.texts, year: data.year }, { nameLocked: data.on ? WHILE_ON : null, onChange: saved.back, actions: h('div', null, save, saved.live) });
+    const form = createAppearance(look, { texts: data.texts, year: data.year }, { nameLocked: data.on ? WHILE_ON : null, onChange: saved.back, actions: [h('div', null, save, saved.live), problem] });
     return h('section', { class: 'c-row' }, h('h2', null, 'Appearance'), form.element);
   }
 
@@ -411,10 +433,10 @@ export function createConsole(root, { server, data }) {
       h('main', { class: 'start-main' }, h('div', { class: 'start-content' }, main)));
     if (!list) {
       page = { dirty: () => false };
-      const entry = createCodeEntry({ label: 'Continue', server, onAccepted: () => showRecover({ list: true }) });
+      const entry = createCodeEntry({ label: 'Continue', server, onAccepted: ({ staff }) => { if (staff) data.settings = { staff }; showRecover({ list: true }); } });
       if (error) entry.show(error);
       place(frame('I can’t log in any more', h('p', { class: 'setup-text' }, 'Open your server’s files and copy the code from this file: ', code('var/setup-code.php')),
-        entry.control.element, h('div', null, entry.start), h('p', { class: 'fine-print' }, 'The code opens only the staff list.')), focus);
+        entry.control.element, h('div', null, entry.start), entry.blocked, h('p', { class: 'fine-print' }, 'The code opens only the staff list.')), focus);
       return;
     }
     const ids = [...data.settings.staff];
@@ -423,7 +445,7 @@ export function createConsole(root, { server, data }) {
     page = { dirty };
     const bar = createBar(async () => {
       bar.show('saving');
-      if (!(await server.save('staff', { staff: [...ids] }))) return bar.show('failed');
+      if (!(await (server.saveStaff?.([...ids]) ?? server.save('staff', { staff: [...ids] })))) return bar.show('failed');
       forced = false;
       data.settings.staff = [...ids];
       return showLogin();
@@ -438,6 +460,7 @@ export function createConsole(root, { server, data }) {
 
   return {
     showOverview, showSection, showLogin, showRecover,
+    checkSecurity: () => runCheck(),
     stop() { stopped.abort(); clearInterval(sessionTimer); document.documentElement.classList.remove('has-save-bar'); },
   };
 }

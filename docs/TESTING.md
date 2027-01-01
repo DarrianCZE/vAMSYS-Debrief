@@ -1,6 +1,6 @@
 # Testing
 
-Automated tests use mock responses only and never contact vAMSYS. They must run with one command, `php tests/run.php`, without extra services. Tests that can't run on a computer, for example without Node, a browser or PHP's `gd` extension, are listed as skipped, never as passed.
+Automated tests use mock responses only and never contact vAMSYS. They must run with one command, `php tests/run.php`, without extra services. For complete visits, `tests/fake-vamsys.php` plays vAMSYS on this computer. The real address is fixed in the code, so the tests change it in their own temporary copy of the app. `php tests/run.php php` runs only the quick PHP tests. Tests that can't run on a computer, for example without Node, a browser or PHP's `gd` extension, are listed as skipped, never as passed.
 
 ## Automated tests
 

@@ -18,6 +18,7 @@ export const TEST_MESSAGES = {
 };
 export const FULL_ADDRESS = 'https://.';
 export const PRIVACY_ERROR = `Enter a full address that starts with ${FULL_ADDRESS}`;
+export const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
 export const NO_STAFF = 'Without staff, nobody can turn Debrief on. Add at least one person.';
 export const clientError = (value) => (isId(value) ? null : value.trim() === '' ? 'The client ID is missing.' : 'The client ID is a number.');
 
@@ -44,7 +45,10 @@ export function createCodeEntry({ label, server, entered = '', onAccepted }) {
     setUsable(start, state !== 'checking');
     control.say(state === 'checking' ? 'waiting' : 'problem', state === 'checking' ? 'Checking the code ...' : CODE_MESSAGES[state]);
   }
-  return { control, start, show };
+  // In the console, the code is written only now, and only if nobody can open that folder from the web.
+  const blocked = h('div', { class: 'ui-message-place' });
+  server.prepareCode?.().then((fine) => { if (!fine) blocked.replaceChildren(message('problem', PRIVATE_FILES)); });
+  return { control, start, show, blocked };
 }
 
 /** A list of pilot IDs and the field that adds one. "ids" is changed in place. */
@@ -111,7 +115,7 @@ export function createSecretForm(values, server, typed = '') {
     }
     return null;
   }
-  return { id, secret, test, result, show, check };
+  return { id, secret, test, result, show, say, check };
 }
 
 /** A parked plane with the lead-in line, seen from above. */

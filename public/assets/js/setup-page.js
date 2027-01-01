@@ -21,7 +21,9 @@ const LOGIN_MESSAGES = {
   client: ['problem', 'vAMSYS doesn’t know this client. Check the client ID, and ask the VA Owner whether it is activated.'],
   no_pilot: ['problem', 'Your vAMSYS account has no pilot at this VA.'],
   refused: ['note', 'You didn’t give access in vAMSYS, so nothing was added.'],
+  error: ['warning', 'The login didn’t work. Try again.'],
 };
+const NOT_SAVED = 'That couldn’t be saved. Nothing was changed.';
 const DONE = 'It’s still off. Open the staff console, download the airport and aircraft names, and try it with your own flights.';
 
 /**
@@ -109,9 +111,10 @@ export function createSetup(root, { server, preview, colours }) {
     const go = button(next, async () => {
       const wrong = check();
       if (wrong) return (wrong.input ?? wrong).focus();
-      await onNext();
-      return undefined;
+      const failed = await onNext();
+      return failed && problem.replaceChildren(message('problem', failed));
     }, { look: 'main is-next' });
+    const problem = h('div', { class: 'ui-message-place' });
     const back = button('Back', () => (step === 1 ? showCode() : showStep(step - 1)));
     const page = h('div', { class: 'setup-page' },
       h('header', { class: 'steps-side' },
@@ -127,7 +130,7 @@ export function createSetup(root, { server, preview, colours }) {
         heading('h1', title, { class: 'only-wide' }),
         h('div', { class: 'step-body' }, body),
         h('footer', { class: 'step-footer' },
-          h('div', { class: skip ? 'step-buttons has-skip' : 'step-buttons' }, back, skip && button(skip, onSkip), go),
+          h('div', { class: skip ? 'step-buttons has-skip' : 'step-buttons' }, back, skip && button(skip, async () => { const failed = await onSkip(); if (failed) problem.replaceChildren(message('problem', failed)); }), go), problem,
           h('p', { class: 'fine-print' }, 'Your progress is saved. To come back later, enter the setup code again.')))));
     // The list of steps comes last in the tab order: after the step itself.
     page.append(h('nav', { class: 'only-wide list-place', 'aria-label': 'Steps' }, h('ol', { class: 'list' }, STEPS.map((name, i) =>
@@ -144,9 +147,11 @@ export function createSetup(root, { server, preview, colours }) {
     roll(page, from);
     started?.();
   }
+  /** @returns a text if it couldn't be saved */
   const save = async (part) => {
-    await server.save(part);
-    showStep(step + 1);
+    const answer = await server.save(part, values);
+    if (answer === false || typeof answer === 'string') return answer || NOT_SAVED;
+    return showStep(step + 1);
   };
 
   // --- Steps --------------------------------------------------------------------------------
@@ -216,7 +221,7 @@ export function createSetup(root, { server, preview, colours }) {
     const say = (kind, text) => result.replaceChildren(...(kind ? [message(kind, text)] : []));
     const login = button('Log in with vAMSYS to add yourself', async () => {
       waiting();
-      const answer = await server.login();
+      const answer = await server.login(values);
       setUsable(login, true);
       if (answer.error) return say(...LOGIN_MESSAGES[answer.error]);
       values.me = answer.id;
@@ -252,7 +257,7 @@ export function createSetup(root, { server, preview, colours }) {
     const place = h('div');
     function draw() {
       place.replaceChildren(values.secretSaved
-        ? h('div', { class: 'saved-secret' }, h('div', { class: 'ui-label' }, 'Secret'), h('div', null, h('span', null, symbol('locked'), `Saved on ${longDate(values.secretSaved)}`), h('div', { class: 'button-row' },
+        ? h('div', { class: 'saved-secret' }, h('div', { class: 'ui-label' }, 'Secret'), h('div', null, h('span', null, symbol('locked'), values.secretSaved === 'file' ? 'Set in config.php' : `Saved on ${longDate(values.secretSaved)}`), values.secretSaved !== 'file' && h('div', { class: 'button-row' },
           button('Replace', () => { values.secretSaved = null; draw(); secret.input.focus(); }, { look: 'small', 'aria-label': 'Replace the secret' }),
           button('Remove', async () => { await server.removeSecret(); values.secretSaved = null; values.opsClient = ''; id.input.value = ''; draw(); id.input.focus(); }, { look: 'small', 'aria-label': 'Remove the secret' }))))
         : secret.element);
@@ -264,13 +269,15 @@ export function createSetup(root, { server, preview, colours }) {
     ], {
       check,
       skip: values.secretSaved ? null : 'Skip this step',
-      onSkip: () => { values.opsClient = ''; secret.input.value = ''; showStep(step + 1); },
+      onSkip: () => { values.opsClient = ''; secret.input.value = ''; return save('names'); },
       onNext: async () => {
         if (secret.input.value !== '') {
-          values.secretSaved = await server.saveSecret(secret.input.value);
+          const day = await server.saveSecret(values.opsClient, secret.input.value);
+          if (!day) return NOT_SAVED;
+          values.secretSaved = day;
           secret.input.value = '';
         }
-        await save('names');
+        return save('names');
       },
     });
     return { page, started: () => shown && say(shown) };
@@ -291,7 +298,7 @@ export function createSetup(root, { server, preview, colours }) {
       onSkip: () => {
         // The name is needed in any case.
         const wrong = check();
-        if (wrong === look.name) return look.name.input.focus();
+        if (wrong === look.name) { look.name.input.focus(); return null; }
         Object.assign(values.look, { primary: colours[0], secondary: colours[1], logos: {} });
         values.looked = false;
         return save('look');
@@ -307,7 +314,7 @@ export function createSetup(root, { server, preview, colours }) {
     const colour = (value) => h('span', { class: 'colour', vars: { colour: value } }, value.toUpperCase());
     const rows = [
       ['Redirect URI', values.redirect, 2], ['Privacy policy link', values.privacy, 2], ['Pilot API client ID', values.client, 3], ['Staff', values.staff.join(', ') || 'Nobody yet', 4],
-      ['Operations API client ID', values.opsClient || 'Not set', 5], ['Operations API secret', values.secretSaved ? `Saved on ${longDate(values.secretSaved)}` : 'Not set', 5],
+      ['Operations API client ID', values.opsClient || 'Not set', 5], ['Operations API secret', values.secretSaved === 'file' ? 'Set in config.php' : values.secretSaved ? `Saved on ${longDate(values.secretSaved)}` : 'Not set', 5],
       ['VA name', look.name, 6], ['Colours', values.looked ? [colour(look.primary), ' ', colour(look.secondary)] : 'Not set', 6], ['Logos', logos ? logos[0].toUpperCase() + logos.slice(1) : 'Not set', 6],
     ];
     const place = h('div');
@@ -315,7 +322,7 @@ export function createSetup(root, { server, preview, colours }) {
       h('dl', { class: 'entered' }, rows.map(([name, value, target]) => h('div', null, h('div', null, h('dt', null, name), h('dd', null, value)), button('Change', () => showStep(target), { look: 'small', 'aria-label': `Change: ${name}` })))),
       place,
       h('p', { class: 'setup-text' }, 'Debrief stays off. You can test it first and turn it on when you’re ready.'),
-    ], { next: 'Finish setup', onNext: async () => { await server.finish(); showDone(); } });
+    ], { next: 'Finish setup', onNext: async () => ((await server.finish()) === false ? NOT_SAVED : showDone()) });
     const draw = (result) => {
       place.replaceChildren(result === 'running' ? box('waiting', 'Security check is running ...') : result === 'fine' ? box('fine', 'All checks passed.')
         : box('problem', 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.', button('Check again', run)));

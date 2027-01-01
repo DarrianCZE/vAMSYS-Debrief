@@ -8,14 +8,22 @@ start('fresh', 'demo', 'closed', 'broken', 'open', 'nested', 'secret');
 
 describe('server', () => {
   test('before the setup there is a friendly page, and the demo works', async () => {
-    assert.equal((await get('fresh', '')).status, 503);
+    for (const path of ['', 'staff/']) {
+      const page = await open('fresh', path);
+      await page.until(`${text('h1')} === 'Set up Debrief'`);
+      assert.match(await page.run('location.pathname'), /^\/setup\/$/);
+      clean(page);
+    }
     const page = await open('fresh', '');
-    assert.match(await page.run(text('h1')), /isn.t set up yet/);
     await page.goto(`${servers.fresh.url}?demo`);
     await page.until(`${text('main')}.includes('Agree and continue')`);
   });
   test('wrong settings are named, but their values never shown', async () => {
-    const { status, body } = await get('broken', '');
+    assert.equal((await get('broken', '')).status, 503);
+    assert.ok(!(await get('broken', '')).body.includes('privacy_url'), 'pilots see only the closed screen');
+    const pilots = await open('broken', '');
+    await pilots.until(`${text('h1')}.includes('open yet')`);
+    const { status, body } = await get('broken', 'staff/');
     assert.equal(status, 503);
     assert.match(body, /va\.privacy_url/);
     assert.ok(!body.includes(SECRET));
@@ -24,12 +32,19 @@ describe('server', () => {
     const page = await open('closed', '?demo#screen=story');
     await page.until(`${text('h1')}.includes('open yet')`);
     clean(page);
-    for (const path of ['api/demo.php?demo&pilot=alex', 'staff/', 'staff/?demo']) assert.equal((await get('closed', path)).status, 404, path);
+    assert.equal((await get('closed', 'api/demo.php?demo&pilot=alex')).status, 404);
+    for (const path of ['staff/', 'staff/?demo']) {
+      const login = await open('closed', path);
+      await login.until(`${text('h1')} === 'Staff console'`);
+      assert.match(await login.run(text('button')), /Log in with vAMSYS/);
+      clean(login);
+    }
   });
   test('no page contains a setting that is nobody\'s business', async () => {
     for (const path of ['', '?demo', 'staff/', 'setup/', 'api/demo.php?pilot=alex']) {
       const { body } = await get('closed', path);
-      for (const value of [SECRET, '987654321', '424242']) assert.ok(!body.includes(value), `${path} contains ${value}`);
+      // The client ID isn't secret: every browser sends it to vAMSYS. It's only on pages with a login.
+      for (const value of [SECRET, '987654321', ...(path === 'staff/' ? [] : ['424242'])]) assert.ok(!body.includes(value), `${path} contains ${value}`);
     }
   });
   test('every page sends the security headers', async () => {

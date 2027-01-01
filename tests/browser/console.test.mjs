@@ -29,11 +29,11 @@ describe('main switch and first page', () => {
     const page = await show('no-name');
     const flip = `document.querySelector('.c-switch').click()`;
     await page.run(flip);
-    assert.match(await page.run(text('.c-reason')), /Enter the VA name first/);
+    await page.until(`${text('.c-reason')}.includes('Enter the VA name first')`);
     assert.equal(await page.run(text('.c-status')), 'Off');
     const failed = await show('security-failed');
     await failed.run(flip);
-    assert.match(await failed.run(text('.c-reason')), /private files can be opened/);
+    await failed.until(`${text('.c-reason')}.includes('private files can be opened')`);
     assert.equal(await failed.run(text('.c-status')), 'Off');
     const on = await show('on');
     await on.run(flip);

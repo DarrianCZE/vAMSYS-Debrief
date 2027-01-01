@@ -32,6 +32,12 @@ final class Registry
         return array_values(array_unique($ids));
     }
 
+    /** A slide of the VA's own, in custom/slides. */
+    public function isOwn(string $id): bool
+    {
+        return preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id) === 1 && !is_file(DEBRIEF_ROOT . "/slides/$id/Slide.php") && is_file(DEBRIEF_ROOT . "/custom/slides/$id/Slide.php");
+    }
+
     public function get(string $id): ?Slide
     {
         if (isset($this->loaded[$id])) {

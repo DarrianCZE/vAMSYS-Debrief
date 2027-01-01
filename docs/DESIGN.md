@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are built in demo mode and approved. Phase 3 is under way. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built and waits for the owner's live test: consent, queue, login, live data, the real console and setup, and the airline data download. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -89,6 +89,9 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Operations API secret | `var/secret.php` on the server, apart from the other settings, so that a pilot's visit never loads it | Staff remove it after the download |
 | Optional files of the VA: `config.php`, languages, slides, theme | `custom/` on the server | The VA changes them |
 | Setup code and setup session: code, end time, hash of the session ID | `var/` on the server, and one cookie in the owner's browser | The setup is finished, or 24 hours (code) and 30 minutes (session) |
+| Progress of the setup: the last step, and the owner's pilot ID if they added themselves | `var/` on the server | The setup is finished |
+| One-time tickets for staff logins and staff tests: a hash, the purpose and the end time; also when logins were started, to limit them | `var/` on the server | Used, or 10 minutes (tickets) and 1 minute (times) |
+| Result of the last check of private files: fine or not, and when | `var/` on the server | The next check |
 | Mark that the setup was finished | `var/installed.php` on the server | Never deleted by the app |
 | Updates: last check, releases seen, highest "oldest safe version", progress of an installation | `var/` on the server | The next check or update |
 | Downloaded release, and a copy of the settings and the secret from before the update | `var/` on the server, protected like the originals | The next successful update |
@@ -192,7 +195,7 @@ Plain PHP with one locked file. No database, background program or cron.
 - **Expected requests per visit:** work out a starting value from the active slides, and let the VA change it.
 - **Closed pages:** a waiting ticket expires 2 minutes after it was last seen. Shorter isn't safe, because browsers slow down pages in the background to about one check a minute.
 - **Unused turns:** an admitted pilot has 3 minutes to come back from the login. After that, the place goes to the next pilot.
-- **Finished:** the ticket is deleted as soon as the visit ends, also after an error. A loading ticket expires after 2 minutes, in case the server stopped the request.
+- **Finished:** the ticket is deleted as soon as the slides are made, before they are sent, and also after an error. Pilots who look at their slides have no place in the queue. A loading ticket expires after 2 minutes, in case the server stopped the request.
 - **Full queue:** stop at 200 waiting tickets, which the VA can change, and show the busy message.
 - **Safety:** lock the file for every change and hold the lock only briefly, never during a vAMSYS call. Clean up expired tickets on every change. If the file is damaged, start a new one. If it can't be used at all, continue without a queue.
 - **Still needed:** the handling of `429`, because the VA's other tools can use up the limit at any time.
@@ -357,7 +360,7 @@ Everything except the layout, the animations and how statistics are calculated c
 **Where.** The everyday rows and the "Version" row are on the first page of the console. The settings are eight sections of their own: Slides, Activities, Titles and landing, Messages to pilots, Texts, Language and units, More, and Protected settings. On a desktop they are listed below the main switch, on a phone at the end of the first page.
 
 - Changing slides can change which data is loaded. Say so before saving when a slide needs bookings or the pilot profile, and remind staff of the privacy policy.
-- Settings that change the consent text (VA name, slides, activities) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
+- Settings that change the consent text (VA name, slides, activities, language, consent texts, privacy policy link) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
 - **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell. Wherever a new secret is asked for, the help says: "Create a separate client in Orwell and select only ops:read. If you select nothing, the client gets full access. vAMSYS shows the secret only once."
 - **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
 - **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
@@ -474,7 +477,7 @@ return [
 ];
 ```
 
-Also in `custom/`: `theme/` (optional fonts, backgrounds and SVG logos), `lang/` (whole new languages, with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides). Browsers can't open this folder, so a PHP script sends them the files they need, and only files that are on a fixed list.
+Also in `custom/`: `theme/` (`logo-light.svg` and `logo-dark.svg`), `lang/` (whole new languages, with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides). Browsers can't open this folder, so a PHP script sends them the files they need, and only files that are on a fixed list.
 
 - Validate every setting on the server, wherever it comes from, and show clear errors to the owner or staff, never to pilots and never with the value.
 - Ship neutral default colours and several contrasting colour pairs for fictional VAs in demo mode.
@@ -742,7 +745,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    2. Saving and sharing (section 9). *Built.*
    3. The map of the year, from its approved design (section 9). *Built and approved.*
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
-3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
+3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built.* **Stop for the owner's live test.**
 4. **Updates and hardening.**
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
@@ -758,13 +761,14 @@ debrief/
   .htaccess        sends every request to public/
   public/          the only part meant for the web
     index.php      start page, also handles both returning logins
-    api/           queue.php, visit.php, asset.php
+    api/           queue.php, visit.php, staff.php, setup.php, asset.php
     staff/         staff console
     setup/         setup page
     assets/1.2.3/  css, js, fonts, slides, demo data of each version
   app/
     active.php     the active version number, and nothing else
     1.2.3/         src, slides, lang, bin, VERSION and the list of all files
+  bin/             names.php, the optional download from the command line
   custom/          the VA's own files; updates never touch it
   var/             files written by the app; updates touch only their own
 ```

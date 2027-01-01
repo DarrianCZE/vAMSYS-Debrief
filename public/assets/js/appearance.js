@@ -48,7 +48,8 @@ export function createAppearance(look, preview, { nameLocked = null, onChange = 
       error.replaceChildren();
       if (!file.files[0]) return;
       try {
-        look.logos[key] = await readLogo(file.files[0]);
+        look.logos = { ...look.logos, [key]: await readLogo(file.files[0]) };
+        (look.files ??= {})[key] = file.files[0]; // what the server gets when it is saved
         show();
         draw();
       } catch (problem) {

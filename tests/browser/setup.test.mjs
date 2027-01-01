@@ -102,9 +102,13 @@ test('the demo refuses a secret that looks real', async () => {
   assert.equal(await page.run("document.querySelector('input[type=password]').value"), '');
   assert.match(await page.run("document.querySelector('.demo-dialog[open]').textContent"), /looks like a real secret/);
 });
-test('only the demo shows the setup', async () => {
-  assert.equal((await get('closed', 'setup/')).status, 404);
-  assert.equal((await get('closed', 'setup/?demo')).status, 404);
+test('after the setup, its address shows only that it is finished', async () => {
+  for (const path of ['setup/', 'setup/?demo']) {
+    const page = await open('closed', path);
+    await page.until(`${heading} === 'The setup is finished.'`);
+    assert.ok(!(await get('closed', path)).body.includes('setupOpen'));
+    clean(page);
+  }
 });
 
 describe('every state', () => {

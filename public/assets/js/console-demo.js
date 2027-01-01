@@ -2,6 +2,7 @@
 import { createConsole } from './console.js';
 import { demoPanel } from './demo-panel.js';
 import { pageData } from './dom.js';
+import { PRIVATE_FILES } from './setup-parts.js';
 import { loadModules } from './slides.js';
 
 const given = pageData();
@@ -30,10 +31,15 @@ function createServer(d) {
       this.openProtected();
       return {};
     },
-    async turn() { await wait(200); },
+    async turn(on) {
+      await wait(200);
+      if (!on) return {};
+      if (d.va.name.trim() === '') return { problem: 'Enter the VA name first. The consent text needs it.' };
+      return d.security === 'failed' ? { problem: PRIVATE_FILES } : {};
+    },
     async save() { await wait(); return true; },
     async saveDates() { await wait(200); },
-    async saveLook() { await wait(200); },
+    async saveLook(look) { await wait(200); delete look.files; },
     async securityCheck() { await wait(1200); return 'fine'; },
     async testSecret() { await wait(); return 'fine'; },
     async saveSecret() { return d.today; },

@@ -2,60 +2,57 @@
 
 declare(strict_types=1);
 
+// The page for pilots. Both logins, of pilots and of staff, also come back here, because vAMSYS
+// sends everybody to the one registered address.
+
 use Debrief\Consent\ConsentText;
 use Debrief\Demo\DemoPilots;
 use Debrief\Slides\Registry;
 use Debrief\Text\Texts;
-use Debrief\Web\{Page, Setup};
+use Debrief\Web\{App, Page, PilotPage, Setup};
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 Page::headers();
 $setup = Setup::read(isset($_GET['demo']));
-$e = Page::e(...);
 
-// Mistakes in the settings are shown, but never the values.
-if (!$setup->demo && ($setup->config === null || $setup->config->errors() !== [])) {
-    http_response_code(503);
-    $errors = $setup->config?->errors();
-    $body = '<main class="setup"><h1>' . ($errors === null ? 'Debrief isn\'t set up yet' : 'The settings need a correction') . '</h1>';
-    if ($errors === null) {
-        $body .= '<p>The setup page is still being built. Until then, you can look at it, at the staff console and at the demo, all with made-up data.</p>'
-            . '<p class="setup-links"><a class="button" href="setup/?demo">Preview the setup</a>'
-            . '<a class="button is-outline" href="?demo">Look at the demo</a>'
-            . '<a class="button is-outline" href="staff/?demo">Preview the staff console</a></p>';
-    } else {
-        $body .= '<p>Please correct this in <code>custom/config.php</code>:</p><ul>';
-        foreach ($errors as $error) {
-            $body .= "<li>{$e($error)}</li>";
-        }
-        $body .= '</ul>';
+if (!$setup->demo) {
+    $app = App::start();
+    // A login that comes back. The browser decides whose it is, and staff may always come in, also during the setup.
+    $returning = isset($_GET['state']) && (isset($_GET['code']) || isset($_GET['error']));
+    if ($app->state === 'fresh' && !$returning) {
+        header('Location: setup/', true, 302);
+        exit;
     }
-    Page::render('Debrief', 'en', 'assets', ['base', 'setup'], 'setup', [], $body . '</main>');
+    $phase = $app->phase();
+    if ($app->state === 'broken') {
+        // Pilots see the closed screen. What is wrong is explained to staff only.
+        http_response_code(503);
+    }
+    $broken = $app->state !== 'ready';
+    $data = ($broken ? ['year' => $app->year(), 'language' => 'en', 'texts' => Texts::load('en')->all(), 'distance' => 'nm', 'weight' => 'kg', 'va' => $app->look->forBrowser('')] : PilotPage::data($app))
+        + ['phase' => $phase, 'opens' => $broken ? null : $app->opening()->opens]
+        + ($phase === 'open' ? PilotPage::consent($app) : []);
+    $title = strtr($broken ? 'Debrief' : $app->get('app.title'), ['{year}' => (string) $data['year']]);
+    $styles = ['base', 'stage', 'save', ...($returning ? ['ui', 'setup-page', 'console'] : [])];
+    Page::render($title, $data['language'], 'assets', $styles, 'start', $data, '<div class="app" id="app"></div>');
     exit;
 }
 
 $settings = $setup->settings;
 $texts = Texts::load($settings['app']['language'], $settings['texts']);
+$consent = ConsentText::build($texts, Registry::standard()->needs($settings['slides']), DemoPilots::VA, $setup->year, $settings['va']['privacy_url']);
 $data = [
-    'demo' => $setup->demo,
+    'demo' => true,
     'year' => $setup->year,
     'language' => $settings['app']['language'],
     'texts' => $texts->all(),
     'distance' => $settings['app']['distance'],
     'weight' => $settings['app']['weight'],
-    'va' => [
-        'name' => $setup->demo ? DemoPilots::VA : '',
-        'primary' => Setup::NEUTRAL[0],
-        'secondary' => Setup::NEUTRAL[1],
-    ],
+    'va' => ['name' => DemoPilots::VA, 'primary' => Setup::NEUTRAL[0], 'secondary' => Setup::NEUTRAL[1]],
+    'consent' => ['heading' => $consent->heading, 'paragraphs' => $consent->paragraphs, 'privacyUrl' => $consent->privacyUrl],
+    'button' => $settings['button'],
+    'pilots' => array_map(static fn (array $p): string => "$p[0] – $p[1]", DemoPilots::PILOTS),
 ];
-if ($setup->demo) {
-    $consent = ConsentText::build($texts, Registry::standard()->needs($settings['slides']), DemoPilots::VA, $setup->year, $settings['va']['privacy_url']);
-    $data['consent'] = ['heading' => $consent->heading, 'paragraphs' => $consent->paragraphs, 'privacyUrl' => $consent->privacyUrl];
-    $data['button'] = $settings['button'];
-    $data['pilots'] = array_map(static fn (array $p): string => "$p[0] – $p[1]", DemoPilots::PILOTS);
-}
-$title = $texts->get('consent.heading', ['year' => $setup->year]);
-$title = strtr($settings['app']['title'], ['{year}' => (string) $setup->year]) ?: $title;
-Page::render($title, $settings['app']['language'], 'assets', ['base', 'stage', 'save', ...($setup->demo ? ['demo'] : [])], $setup->demo ? 'demo' : 'closed', $data, '<div class="app" id="app"></div>');
+$title = strtr($settings['app']['title'], ['{year}' => (string) $setup->year]) ?: $texts->get('consent.heading', ['year' => $setup->year]);
+Page::render($title, $settings['app']['language'], 'assets', ['base', 'stage', 'save', 'demo'], 'demo', $data, '<div class="app" id="app"></div>');

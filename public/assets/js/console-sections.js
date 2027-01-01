@@ -274,7 +274,7 @@ export const SECTIONS = {
     build(api, { open: opened = null, search: searched = '', limit = null }) {
       const own = api.draft.texts;
       let open = opened;
-      const isConsent = (key) => key.startsWith('consent.');
+      const isConsent = (key) => key.startsWith('consent.') || key === 'list.and';
       const plain = (text) => (typeof text === 'string' ? text : Object.values(text).join(' / '));
       const list = h('ul', { class: 'text-list' });
       const count = h('div', { class: 'text-count', role: 'status' });
@@ -372,7 +372,7 @@ export const SECTIONS = {
       return {
         element: [
           this.paths.some(api.inFile) && fileBox(),
-          h('div', { class: 'is-narrow' }, field('Language', { options: api.languages.map((id) => [id, names.of(id)]), value: draft['app.language'], locked: locked('app.language'), oninput: put('app.language') }).element),
+          h('div', { class: 'is-narrow' }, field('Language', { options: api.languages.map((id) => [id, names.of(id)]), value: draft['app.language'], locked: locked('app.language') ?? (api.on ? WHILE_ON : null), oninput: put('app.language') }).element),
           choice('Distances in', [['nm', 'Nautical miles'], ['km', 'Kilometres']], { value: draft['app.distance'], locked: locked('app.distance'), onchange: put('app.distance') }),
           choice('Weights in', [['kg', 'Kilograms'], ['lbs', 'Pounds']], { value: draft['app.weight'], locked: locked('app.weight'), onchange: put('app.weight') }),
           h('div', { class: 'is-narrow' }, field('Time zone', { options: api.timezones.map((id) => [id, id]), value: draft['va.timezone'], locked: locked('va.timezone'), oninput: put('va.timezone') }).element),
@@ -406,7 +406,7 @@ export const SECTIONS = {
         return { element: [
           h('p', { class: 'section-text' }, 'Open your server’s files and copy the code from this file: ', code('var/setup-code.php')),
           entry.control.element,
-          h('div', { class: 'button-line' }, button('Cancel', () => api.go('protected')), entry.start),
+          h('div', { class: 'button-line' }, button('Cancel', () => api.go('protected')), entry.start), entry.blocked,
         ], focus: entry.control.input };
       }
       const rows = [['Pilot API client ID', draft['vamsys.pilot_client_id'] ?? 'Not set'], ['Redirect URI', draft['vamsys.redirect_uri'] || 'Not set'], ['Privacy policy link', draft['va.privacy_url'] || 'Not set'],

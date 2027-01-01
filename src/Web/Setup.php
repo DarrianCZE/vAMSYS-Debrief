@@ -23,11 +23,11 @@ final readonly class Setup
     ) {
     }
 
-    /** The demo is available when it is switched on, or while nothing is set up yet. */
+    /** The demo is available when it is switched on, or while nothing is set up yet. Never beside the real thing. */
     public static function read(bool $demoRequested = false): self
     {
         $config = Config::load(DEBRIEF_ROOT . '/custom/config.php');
-        $demo = $config === null ? $demoRequested : $config->isDemo() && $config->errors() === [];
+        $demo = $config === null ? $demoRequested && !is_file(DEBRIEF_ROOT . '/var/installed.php') : $config->isDemo() && $config->errors() === [];
         $settings = ($config ?? Config::fromArray([]))->values;
         if ($demo) {
             foreach (DemoPilots::settings() as $section => $values) {

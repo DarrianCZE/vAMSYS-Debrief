@@ -21,7 +21,17 @@ export const LONG = `<?php return ['app' => ['demo' => true], 'texts' => [
 
 
 const DEMO = "<?php return ['app' => ['demo' => true]];";
+/** A complete installation with a made-up vAMSYS behind it. */
+export const LIVE = (url) => `<?php return ['va' => ['privacy_url' => '${url}privacy'], 'staff' => [1001, 1002], 'vamsys' => ['pilot_client_id' => 42, 'redirect_uri' => '${url}'],
+  'activities' => [['id' => 101, 'name' => 'Summer Island Tour'], ['id' => 102, 'name' => 'Northern Lights Challenge'], ['id' => 103, 'name' => 'Bush Trip']],
+  'thanks' => ['message' => 'Thanks from the team!', 'signed' => 'Example Virtual'], 'button' => ['label' => 'Our forum', 'url' => 'https://example.com/forum']];`;
+
 const SERVERS = {
+  live: { fake: true, config: LIVE },
+  live2: { fake: true, config: LIVE },
+  setup: { fake: true },
+  setup2: { fake: true },
+  exposed: { webRoot: '..' },
   fresh: {},
   demo: { config: DEMO },
   closed: { config: VALID },
