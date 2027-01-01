@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built and approved (phase 2). Saving and sharing is built in demo mode and waits for approval. The setup page, updates and the landing unit aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing. The setup page, the "Version" row and the new console settings wait for a visual design. Updates and the landing unit aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -515,6 +515,8 @@ Progress is written down before every step. The console continues or undoes an i
 
 ## 9. Look and behaviour
 
+**Who designs.** Claude Design makes all visual design, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Everything else on screen was built without a drawn design, is listed below, and stays as it is until the owner decides. The rule is in `AGENTS.md`.
+
 **Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Tail fins and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
 ![Three Livery screens](design/livery.png)
@@ -533,7 +535,7 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 
 The look is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html`, `saved-image.html` and `pdf.html`.
 
-- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so its place is still to be approved in demo mode. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there.
+- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so that button and the messages about progress have no drawn design yet. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
 - **Image:** the summary as a PNG, in the proportions of a slide. Use the phone's share menu where available, and a download otherwise.
 - **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Debrief 2026.zip`, with numbered names such as `01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
@@ -543,9 +545,9 @@ The look is approved. Exact shapes are in [design/source/](design/source/README.
 - File name and page title are neutral, such as "Debrief 2026", because browsers can print them on the page.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
-### Slides without a picture
+### Built without a drawn design
 
-Built and approved in demo mode:
+The owner looks at these in demo mode and decides which of them go to Claude Design. Don't rebuild any of them before that.
 
 | Slide | Idea |
 |---|---|
@@ -562,6 +564,19 @@ Built and approved in demo mode:
 | Pilot title | The title fills the screen over a large tail fin |
 | Thank you | The staff message on a calm, flat area with the logo |
 | Consent, loading and messages | The same style but quieter, with the parked or flying plane |
+| Cargo, online networks, badges | Stacked containers; the bars of the aircraft slide; a list of round badges |
+
+Also built without a drawing:
+
+- **Around the slides:** the pause button in the header, the arrows beside the slide on a desktop, the grey background there, the change from one slide to the next, and how the digits flip
+- **Queue:** "You're next", the note when the connection drops, the circling planes, and the sentence about the vAMSYS page above "Log in with vAMSYS"
+- **Logo:** its place and size in the header, and its white or dark shape when only one logo exists
+- **Long names:** the airport code with a small name below it in the bars, and two lines for long aircraft names
+- **Panel:** "Save all as images" and the messages about progress
+- **Staff console:** the switch when it is on, the question before turning off, messages and errors, and the logo fields after a choice
+- **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`), and the red for errors (`#a11212`)
+- **Pages without a VA look:** "Debrief isn't set up yet" and the list of wrong settings. The page that created a `config.php` is replaced by the setup page
+- **Small things:** the browser tab icon, and the double ring around the focused element
 
 ### Closed screen and staff console
 
@@ -609,6 +624,8 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 | Soft | Labels on white | Ink mixed with 20% white |
 | Button | Main button on white | Primary if its contrast with white is at least 3:1, otherwise ink |
 | Track | Unfilled progress bars | The area's colour mixed with 35% of its text colour |
+| Map: land | Land on the globe; the sea is primary | Primary mixed with 16% of its text colour. If text on it would fall below 4.5:1, mixed with 16% of the opposite (black or white) instead |
+| Map: routes | Routes on the globe | Secondary if its contrast is at least 3:1 with the sea and 2.4:1 with the land, otherwise the text colour on primary |
 
 - Contrast is the WCAG 2 contrast ratio. Text must always reach 4.5:1. A prototype of these rules held that for 50,000 random colour pairs.
 - Separate areas of primary and secondary with a white line, so similar colours can still be told apart.
@@ -639,13 +656,13 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 ## 11. Build phases
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. *Done and approved on 1 January 2027.*
-2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built and approved.* Added afterwards, in this order:
+2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built.* Added afterwards, in this order:
    1. A check the owner runs to see whether the real API sends the landing G-force (section 6).
-   2. Saving and sharing (section 9). *Built.* **Stop: the owner approves the panel and a sample PDF.**
-   3. The look of every setup step and of the changed console, with made-up data. It replaces the page that created a `config.php`. **Stop for design approval.**
+   2. Saving and sharing (section 9). *Built.*
+   3. Claude Design draws every setup step, the new console settings, and the "Version" row with its dialogs, all from one prompt. **Stop: the owner approves the design.** Then build the setup page and the console settings exactly like that in demo mode, with made-up data. They replace the page that created a `config.php`.
 3. **Consent, queue, login, live data, staff console, setup page, airline data download and the landing unit**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**
-   1. The "Version" row in all its states, in demo mode. **Stop for design approval.**
+   1. Build the "Version" row and its dialogs from the approved design, with made-up data.
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
    3. Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
 5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).

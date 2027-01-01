@@ -49,6 +49,12 @@ export function palette(primary, secondary) {
 
   const textOn = (area) => (contrast(WHITE, area) >= 4.5 ? WHITE : contrast(ink, area) >= 4.5 ? ink : BLACK);
   const button = contrast(primary, WHITE) >= 3 ? primary : ink;
+  // Land stands out from the sea, but never so much that text on it becomes hard to read.
+  const text = textOn(primary);
+  const towardsText = mix(primary, text, 0.16);
+  const land = contrast(text, towardsText) >= 4.5 ? towardsText : mix(primary, text === WHITE ? BLACK : WHITE, 0.16);
+  // Routes use the secondary colour only where it stands out from both the sea and the land.
+  const route = contrast(secondary, primary) >= 3 && contrast(secondary, land) >= 2.4 ? secondary : text;
   // The second colour of an area. If the VA's colours are nearly the same, it would be invisible.
   const accentOn = (area, other) => (contrast(area, other) >= 1.3 ? other : textOn(area));
   const onPrimary = accentOn(primary, secondary);
@@ -64,6 +70,8 @@ export function palette(primary, secondary) {
     'track-secondary': mix(secondary, textOn(secondary), 0.35),
     'track-white': mix(WHITE, ink, 0.35),
     soft: mix(ink, WHITE, 0.2),
+    'map-land': land,
+    'map-route': route,
     button,
     'on-button': textOn(button),
     'accent-primary': onPrimary,

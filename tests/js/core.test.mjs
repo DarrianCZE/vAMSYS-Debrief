@@ -13,7 +13,7 @@ const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return s
 const colour = () => '#' + Math.floor(random() * 0x1000000).toString(16).padStart(6, '0');
 const check = (a, b) => {
   const c = palette(a, b);
-  const pairs = [['ink', '#ffffff'], ['soft', '#ffffff'], ['on-primary', c.primary], ['on-secondary', c.secondary], ['on-button', c.button], ['on-accent-primary', c['accent-primary']], ['on-accent-secondary', c['accent-secondary']]];
+  const pairs = [['ink', '#ffffff'], ['soft', '#ffffff'], ['on-primary', c.primary], ['on-secondary', c.secondary], ['on-button', c.button], ['on-primary', c['map-land']], ['on-accent-primary', c['accent-primary']], ['on-accent-secondary', c['accent-secondary']]];
   for (const [name, area] of pairs) assert.ok(contrast(c[name], area) >= 4.5, `${name} with ${a} and ${b}: ${contrast(c[name], area)}`);
   assert.ok(contrast(c.ink, '#ffffff') >= 9);
   assert.ok(contrast('#000000', c['track-white']) >= 4.5, 'text on grey bars');

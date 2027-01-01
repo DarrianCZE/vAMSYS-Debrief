@@ -4,7 +4,7 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built and approved. Saving and sharing is built in demo mode and waits for the owner's approval. Next is the look of the setup page. Updates and the landing unit are planned in the documents but not built. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
+The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built, including saving and sharing. The setup page, the "Version" row and the new console settings wait for a design from Claude Design. Updates and the landing unit are planned in the documents but not built. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
 ## Read before changing anything
 
@@ -46,5 +46,27 @@ If a document is wrong or contradicts another, say so and propose a fix. Don't s
 - Work in the phases in DESIGN.md, section 11. Stop where it says to stop.
 - Run the tests (`php tests/run.php`) before saying something works, and show the result, including skipped tests.
 - Update the documents in the same change as the behaviour they describe.
-- For a change to the look or a slide, show the owner two or three options in demo mode first. After the choice, update DESIGN.md, the pictures in `docs/design/` and the files in `docs/design/source/`. Say so if it needs more vAMSYS requests or new pilot data, because that affects the queue, the consent text and GDPR.md.
+- **You build the design, but don't make it.** See "Visual design" below.
+- If a change needs more vAMSYS requests or new pilot data, say so, because that affects the queue, the consent text and GDPR.md.
 - Move an item out of the *unverified* list only after the owner confirms it from a live test.
+
+## Visual design
+
+Claude Design makes all visual design, in a separate chat that the owner runs. This covers new screens, slides, panels, console rows, messages, emails, icons and animations, and every visible change to an approved design.
+
+- **Something needs a design:** don't invent one, not even as a draft or placeholder. Write a prompt for Claude Design, give it to the owner in one copyable block, and wait. Carry on with work that doesn't depend on it. Collect everything the current phase needs and ask once, not screen by screen.
+- **Allowed without a new design,** but tell the owner: fixing something that doesn't match the approved design, adapting an approved design to other screen sizes, accessibility fixes that don't change the look, and reusing an approved element unchanged.
+- **An approved design can't be built as drawn, or breaks a rule in our documents:** explain why, and put the problem into the next prompt. Don't change the look yourself.
+
+**The prompt** must work on its own, because Claude Design may start in a new chat and know nothing about the project. Use only made-up data: no secrets, personal data or details of a real VA. Include:
+
+- the repository address, and what to read first: `docs/DESIGN.md`, section 9, and `docs/design/source/` with its README
+- what is needed, for whom, and where it appears
+- every state: normal, empty, loading, error, very long texts, smallest and largest values
+- the exact texts, and which of them can be translated or changed by the VA
+- the sizes: phone at 390 × 844, and desktop where it applies
+- the limits: Livery style, only the calculated colours, contrast of at least 4.5:1, keyboard and screen reader, reduced motion, no third-party files
+- open questions, with your recommendation for each
+- what to deliver: screens on the design canvas for the owner's approval first, then the HTML source files in `docs/design/source/`, a picture in `docs/design/`, and an updated README there
+
+**Working together:** commit and push before giving the owner the prompt, so Claude Design sees the current version. Don't change anything in `docs/design/` while a design is open. When the owner says a design is approved, pull, read the new files and build them exactly. Then compare the result with the picture, side by side, and tell the owner about every difference.
