@@ -11,7 +11,7 @@ How Debrief handles personal data, and what each VA must do itself. Written for 
 | Nothing before consent | No data is requested from vAMSYS until the pilot agrees |
 | One purpose | Data is used only to create that pilot's own presentation |
 | As little data as possible | Only the calls the chosen slides need. Surname and email arrive with the login, can't be avoided, and are dropped at once |
-| No storage | Flights and tokens exist only while one request runs. Results exist only in the open browser page |
+| No storage | Flights and tokens exist only while one request runs. Results exist only in the open browser page, unless the pilot saves a copy on their own device |
 | Anonymous queue | The queue holds only random ticket numbers, times and status, for minutes. No names, pilot IDs or IP addresses |
 | No tracking | No analytics, no third-party requests, no cookies for pilots. The browser's time zone is used for the calculation and not stored |
 | Open only when needed | Off by default, and open for a limited time each year |
@@ -23,7 +23,7 @@ How Debrief handles personal data, and what each VA must do itself. Written for 
 3. The pilot logs in at vAMSYS and approves the listed permissions.
 4. The VA's server receives the data, calculates the results and discards the data when the request ends.
 5. The browser shows the results until the page is closed.
-6. If the pilot saves the summary image, it is created in the browser and belongs to the pilot. The server never sees it.
+6. If the pilot saves images or a PDF, they are created in the browser and belong to the pilot. The server never sees them. The pilot can leave out their name.
 
 Handling data for a few seconds still counts as processing, so GDPR applies even though nothing is stored.
 
@@ -40,9 +40,21 @@ Staff can download airports, fleets and aircraft. These aren't about people. Two
 - **Routes and timetable:** not personal data, but no slide needs them.
 - **Flown flights (PIREPs):** personal data, because each one belongs to a pilot. Downloading them for the whole airline would also include pilots who never agreed.
 
+## Saved and shared Debriefs
+
+What a pilot saves is their own copy, and sharing it is their decision. But when a pilot posts it on the VA's Discord or website, or sends it to the VA, the VA handles personal data again, even without a name: others often know whose Debrief it is.
+
+- Delete a shared Debrief when its author asks.
+- Ask the author before using it anywhere else, for example in an advertisement or on social media.
+
+## Updates
+
+The server asks GitHub for the list of releases when staff open the console. GitHub sees the server's address and the time, but nothing about pilots or staff. A pilot's visit never causes such a request.
+
 ## Staff
 
-- The settings contain the pilot IDs of staff. That is personal data: tell staff about it, and remove people who leave.
+- The settings contain the pilot IDs of staff, in `var/settings.php` or, if the VA uses it, in `custom/config.php`. That is personal data: tell staff about it, and remove people who leave. An update keeps a copy of the settings until the next one.
+- During the setup, the owner's own pilot ID is read through the staff login and saved only when they add themselves.
 - A staff login loads the person's pilot profile from vAMSYS, such as pilot ID, rank and hub, but no name or email address. Only the pilot ID is compared; everything is then dropped.
 - One cookie keeps staff signed in for up to 30 minutes. It is needed for the console and used for nothing else.
 - The legal basis is usually the VA's legitimate interest in protecting the console. The VA should confirm this.
@@ -71,7 +83,7 @@ Consent is the legal basis (GDPR, Article 6(1)(a)). The consent screen must:
 Default text:
 
 > **Your {year} Debrief**
-> To create it, {va_name} will load your first name, flights and activity progress from vAMSYS, and use your browser's time zone. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page removes it and ends its use. You can also withdraw access in vAMSYS at any time.
+> To create it, {va_name} will load your first name, flights and activity progress from vAMSYS, and use your browser's time zone. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page ends our use of it. If you save or share your Debrief, that copy is yours and stays wherever you put it. You can also withdraw access in vAMSYS at any time.
 
 List only the data the chosen slides really use. The text is put together from the active slides: bookings appear only with the passenger or cargo slide, and the pilot profile and badges only with the badge slide.
 
@@ -84,7 +96,7 @@ List only the data the chosen slides really use. The text is put together from t
 
 The owner chose this approach knowing that a regulator might ask for more. VAs should have it checked.
 
-**Withdrawing.** Closing the page is enough, because nothing remains. If a visit is still loading, the server notices it before the next vAMSYS call and stops. The next visit asks again.
+**Withdrawing.** Closing the page is enough, because nothing remains with the VA. If a visit is still loading, the server notices it before the next vAMSYS call and stops. Copies that the pilot saved or shared stay where they are; the consent text says so. The next visit asks again.
 
 **Age.** vAMSYS requires users to be at least 18 (Terms of Service, section 2) but doesn't check. Debrief therefore has no age check or parental consent.
 
@@ -102,4 +114,5 @@ The owner chose this approach knowing that a regulator might ask for more. VAs s
 - [ ] Use a separate, read-only Operations API client, and protect its secret
 - [ ] Tell staff that their pilot IDs are in the settings, and keep the list up to date
 - [ ] Know who answers pilots' requests and what to do after a data breach
+- [ ] Delete shared Debriefs when their author asks, and ask before reusing one
 - [ ] Have someone qualified check the setup before launch

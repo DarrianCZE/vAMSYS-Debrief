@@ -96,7 +96,7 @@ Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or 
 | `points`, `score` | int, null | Without and with bonus points |
 | `deleted_at` | ISO 8601, null | Set when deleted |
 
-Not included: airport codes or names, aircraft type, registration, fleet ID, landing G-force, passengers and cargo. `GET /pireps/{id}` has the same fields. Landing G-force per flight exists only in the Operations API (`landing_g`); `GET /statistics` has only an average. Debrief uses `landing_g` if vAMSYS ever adds it to this endpoint.
+Not included: airport codes or names, aircraft type, registration, fleet ID, landing G-force, passengers and cargo. `GET /pireps/{id}` has the same fields. According to the OpenAPI files (checked again on 1 January 2027), landing G-force exists for single flights only in the Operations API (`landing_g`), and in the Pilot API only as an average in `GET /statistics`. The real API may differ: see the unverified list.
 
 ### `GET /bookings?filter[status]=completed`
 
@@ -155,6 +155,8 @@ Confirm these in a live test. Until then, the app must handle either answer.
 12. How the rate limit resets: at a fixed minute or gradually. Both headers do appear on Pilot API responses.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.
+15. Whether the real Pilot API sends a G-force with single flights, in `GET /pireps` or `GET /pireps/{id}`, although its description doesn't mention one. The owner checks this with a small script that prints only field names, types and counts.
+16. Whether vAMSYS tells an Operations API client which scopes it has. Until then, never claim that a client has too many or only the right ones.
 
 **Measured in the live test on 1 January 2027:** one page of 100 PIREPs took 0.5 seconds.
 

@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode and the settings page are built (phase 2) and wait for the owner's approval.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2). Saving and sharing, the setup page, updates and the landing unit were added afterwards and aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -30,19 +30,23 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 9 | Licence Apache-2.0 | Chosen by the owner |
 | 10 | Each VA sets a primary and a secondary colour, and the whole design adapts | Owner requirement |
 | 11 | The app is called Debrief | Chosen by the owner; the review pilots do after a flight |
-| 12 | A settings page creates the configuration file for the technical setup, slides and texts | VA owners may not know PHP |
+| 12 | A setup page in the browser configures a new installation. It is protected by a setup code that only someone with access to the server's files can read | Owner requirement; VA owners shouldn't have to edit files. Replaces the earlier page that created a `config.php` to download |
 | 13 | Nothing is loaded until the pilot agrees on a consent screen | Owner requirement; consent is the legal basis. See GDPR.md |
 | 14 | Flights are not stored, not even without names | A flight that can be linked back to a pilot is still personal data. See GDPR.md |
 | 15 | A queue before the vAMSYS login shares out the request limit | Owner requirement; many pilots will open Debrief just after it is announced |
 | 16 | Debrief shows only the last full calendar year and is off by default. Staff turn it on for a limited time | Owner requirement; it is a yearly event, not a permanent service |
-| 17 | A small staff console, with vAMSYS login and a list of allowed pilot IDs | The Pilot API doesn't say who is staff. The console can't change the technical settings or see pilot data, which limits the damage if a login is misused |
+| 17 | A small staff console, with vAMSYS login and a list of allowed pilot IDs. It can change harmless settings. Everything that decides who gets in or where logins go also needs a setup code from the server | The Pilot API doesn't say who is staff. This limits the damage if a staff account is taken over |
 | 18 | Only airports, fleets and aircraft are downloaded, no routes and no flights | The slides don't need routes, and flights are personal data. See GDPR.md |
 | 19 | VA name, logos and colours are set in the staff console | Owner requirement; staff can change them with a live preview, without touching files |
 | 20 | Debrief is one folder | Owner requirement; easy to install. Only `public/` inside it is meant for the web (section 12) |
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
 | 22 | Each installation gets its own subdomain | On a shared address, a hole in the VA's website could read results or act as staff. See SECURITY.md |
 | 23 | The staff login uses `GET /profile`, not `GET /user` | It gives the pilot ID without name or email |
-| 24 | Each VA chooses whether landings are measured in feet per minute or G, and which ones are too soft to count | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them |
+| 24 | Landings that are too soft don't count, above a limit each VA sets. G-force instead of feet per minute only if the real API sends it with the flight list | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them |
+| 25 | Pilots can save the summary as an image, all slides as images in a ZIP file, and all slides as a PDF, each with or without their name | Owner requirement; all are made in the browser only |
+| 26 | Staff can update Debrief in the console, and go back if a release was withdrawn. Nothing is ever installed automatically | Owner requirement; VA owners should get security fixes without FTP |
+| 27 | Every release is signed with a key that exists only on the owner's computer | Someone who takes over the GitHub account still can't send code to the VAs' servers |
+| 28 | Settings are stored as data in `var/`, never as code. `custom/config.php` stays optional | The app must never run a file it wrote |
 
 ## 3. Flow
 
@@ -59,7 +63,7 @@ If Debrief is closed, visitors see only the closed screen. The server then refus
    4. adds names from the stored names file
    5. returns only the finished slide data
 6. **The request ends.** Token and raw flights disappear with the PHP process. If the pilot closes the page while loading, the server notices it before the next vAMSYS call and stops.
-7. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed.
+7. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed. Only what the pilot saves as an image or PDF remains, on the pilot's own device (section 9).
 
 "No thanks" goes to the VA's website. Refusing at vAMSYS leads back to a friendly page. So do the vAMSYS answers `no_pilot` (no pilot account at this VA) and `account_banned`, each with its own text.
 
@@ -80,7 +84,13 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
 | Appearance: VA name, colours, logos | `var/` on the server | Staff change them; contains no personal data |
 | Staff session: hash of the session ID, end time, fingerprint of the staff list | Debrief's own file in `var/`, and one cookie in the staff member's browser | Sign-out, or 30 minutes |
-| VA configuration, including staff pilot IDs | `custom/` on the server | The VA changes it |
+| Settings, including staff pilot IDs | `var/settings.php` on the server | Staff change them |
+| Operations API secret | `var/secret.php` on the server, apart from the other settings, so that a pilot's visit never loads it | Staff remove it after the download |
+| Optional files of the VA: `config.php`, languages, slides, theme | `custom/` on the server | The VA changes them |
+| Setup code and setup session: code, end time, hash of the session ID | `var/` on the server, and one cookie in the owner's browser | The setup is finished, or 24 hours (code) and 30 minutes (session) |
+| Mark that the setup was finished | `var/installed.php` on the server | Never deleted by the app |
+| Updates: last check, releases seen, highest "oldest safe version", progress of an installation | `var/` on the server | The next check or update |
+| Downloaded release, and a copy of the settings and the secret from before the update | `var/` on the server, protected like the originals | The next successful update |
 
 ### Names file
 
@@ -103,7 +113,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 
 ## 5. API calls
 
-Only these may be called.
+Only these may be called, and nothing else on the internet.
 
 **For each visit, with the pilot's token**
 
@@ -131,6 +141,20 @@ Only these may be called.
 | `GET /airports` | 1 per page |
 | `GET /fleet` | 1 per page |
 | `GET /fleet/{fleet_id}/aircraft` | 1 or more per fleet |
+
+**When staff press "Test" for the Operations API client**
+
+| Call | Count |
+|---|---|
+| `POST /oauth/token` (client credentials) | 1 |
+| `GET /airports` with one entry | 1 |
+
+**For updates, from our server to GitHub.** No pilot data, never because of a visit; see section 8.
+
+| Call | Count |
+|---|---|
+| List of published releases | 1 per page, at most once a day when staff open the console, and for "Check now" |
+| Signed information, signature and ZIP of one release | 3, only when staff start an update or a rollback |
 
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
 
@@ -198,13 +222,23 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
-| Smoothest landing | In feet per minute: the negative `landing_rate` closest to zero that is above the VA's limit (`landing_above_fpm`, default 0). In G: the lowest `landing_g` above the VA's limit (`landing_above_g`, default 1.0). Ignore null, 0 and impossible values. If the chosen unit has no data, skip the slide; never switch to the other unit |
+| Smoothest landing | The negative `landing_rate` closest to zero that is above the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. For G-force, see "Landing unit" below |
 | Longest flight | Highest `flight_time` |
 | Busiest month | Most flights, by `departure_time` in UTC |
 | Networks | Group by `network` exactly as returned; leave null out of the split |
 | Passengers and cargo | Sum from the matched bookings |
 
 The year and busiest month use UTC. Where the pilot's own time zone matters, the browser sends its time zone name; check it against PHP's list and fall back to the VA's configured zone. It is used for the request and not stored.
+
+**Landing limit.** Each unit has its own limit in the settings, next to each other: for example, only count landings above 50 feet per minute, or above 1.01 G. Both are ordinary settings that staff can change in the console.
+
+**Landing unit.** Feet per minute is the default. The API files show `landing_g` for single flights only in the Operations API, which we never use for flights. In the Pilot API it exists only as an average in `GET /statistics`. The owner checks the real API before anything is decided:
+
+- **The flight list has no G-force:** there is no switch and no limit for G, and landings stay in feet per minute, with their limit. The reason is noted here and checked again when vAMSYS updates its API. The switch already built for demo mode is removed.
+- **Only `GET /pireps/{id}` has it:** stop and ask the owner. One request per flight would use up the shared limit.
+- **The flight list has it:** the switch stays. The smoothest landing is then the flight with the lowest valid G-force above the VA's limit (`landing_above_g`), shown with two decimals, such as "1.12 g". Ignore missing, zero and negative values, and values outside the limits set after the check. With too little data, skip the slide and leave the value out of the summary. The field isn't in the official description, so treat its disappearance like missing data.
+
+Never calculate G-force from feet per minute, never mix units, and never present an average as the smoothest landing. Changing the unit must not need more requests or another permission.
 
 Break ties by more flight time, then by the lower ID, so results are always the same. If a statistic covers only part of the flights (for example, bookings or names missing for some), skip its slide when coverage is below a configurable share (default 90%).
 
@@ -238,11 +272,12 @@ Each slide is a module that states which data it needs, when it should be skippe
 ### Details
 
 - **Length:** about 6 seconds per slide, roughly 85 seconds in total. The guess slide waits for a tap and can be skipped.
-- **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone.
+- **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone. Everywhere, show the IATA code, and the ICAO code only for airports that have no other.
+- **Long names:** VAs choose the names of airports and aircraft themselves, and some are long. The IATA code is the large text, and the airport's name is small below it. Names of airports and aircraft can use two lines, then end with an ellipsis. Never break a word in the middle.
 - **Guess first:** the answers are the pilot's own top types in random order. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
 - **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name, because vAMSYS offers no list of a pilot's activities with names. Skip the slide if the pilot took part in none.
 - **Thank you:** skipped if the VA hasn't written a message.
-- **Summary:** can be saved and shared as an image, created in the browser. A configurable button can link to the VA's Discord or website. Use the phone's share menu where available, and a download otherwise.
+- **Summary:** "Save and share" opens the panel for the images and the PDF (section 9). The VA's own button, for example to its Discord or website, is an optional setting with its own switch. Without it, the last slide has only "Save and share".
 - **Badge images** come from another server, so start with text only.
 
 ### Pilot titles
@@ -290,15 +325,18 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 |---|---|
 | Turn Debrief on and off, and set dates | See any other pilot's data |
 | View their own Debrief at any time, also while it's off or closed | See who is in the queue or who has visited |
-| Download the airline data: airports, fleets and aircraft | Change the technical settings, slides, texts or the staff list |
-| See when it was last downloaded, and how many pilots are waiting | |
-| Set the VA name, two logos and two colours, with a live preview | |
+| Download the airline data: airports, fleets and aircraft | See the Operations API secret, not even partly |
+| See when it was last downloaded, and how many pilots are waiting | Change the client ID, redirect URI, privacy policy link, staff list, consent texts or the updater switch without a setup code from the server |
+| Set the VA name, two logos and two colours, with a live preview | Install anything but a signed release |
+| Change slides and their order, texts, pilot titles, activities, the thank-you message, the button, units and limits, with the same live preview | Update or go back while Debrief is on |
+| Replace, test or remove the Operations API secret | |
 | Run the security check. Debrief can't be turned on while a critical check fails | |
+| Check for a new version, install it, and go back if the installed one was withdrawn | |
 
 **Login**
 
 - Staff log in with vAMSYS through the same Pilot API client, with `identity:basic pilot:read`. The server first gives out a one-time staff login ticket, valid for 10 minutes, and refuses a staff login without it. A pilot ticket can't open the console, and a staff login ticket can't load flights.
-- The server compares `id` from `GET /profile` with the list in `custom/config.php`, then drops the token and everything else. The answer contains no name or email. Anyone with `banned` set is refused.
+- The server compares `id` from `GET /profile` with the staff list, then drops the token and everything else. The answer contains no name or email. Anyone with `banned` set is refused.
 - Someone who isn't on the list is refused and shown their own pilot ID, so the VA owner can add it. Nothing is stored. With an empty list, nobody gets in.
 - The session ends after 30 minutes or on sign-out. It holds only the end time and a fingerprint of the staff list, so changing the list ends all sessions.
 - Staff logins don't use the queue, but they count towards the request limit.
@@ -307,7 +345,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 
 **Appearance**
 
-- Set only here, not in `config.php`, so there is one place to look.
+- Set during the setup or here, and nowhere else, so there is one place to look.
 - Neutral defaults apply until it is set. Debrief can't be turned on without a VA name, because the consent text needs it. Changing the name creates a new version of that text.
 - **Two logos:** one for light and one for dark areas. Each screen picks the right one from the background colour. With only one logo, place it on a white shape where it would be hard to see. Without any, show the VA name.
 - **Uploads:** PNG, JPEG or WebP, up to 1 MB and 2000 × 2000 pixels. Check the real content, not the file name, and check the size before decoding. Create a new PNG from it and keep it in `var/`. PHP sends it to the browser, so no folder is both public and writable. If the host can't process images, refuse the upload and explain how to place the file by hand.
@@ -316,35 +354,64 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 
 ### Settings
 
-| | Settings |
-|---|---|
-| **Required, in the console** | VA name |
-| **Optional, in the console** | Logos and the two colours |
-| **Required, in the file** | Privacy policy link, vAMSYS client ID, redirect URI, pilot IDs of staff |
-| **Optional, in the file** | App title, slides and their order, single texts, pilot titles, landing unit and limit, featured activities, thank-you message, final button, units, language, time zone, queue limit, Operations API client |
-| **Fixed** | Layout, animations, and how statistics are calculated, so the numbers mean the same at every VA |
+Everything except the layout, the animations and how statistics are calculated can be set in the browser. Those three stay fixed, so the numbers mean the same at every VA.
 
-### Settings page
+- Changing slides can change which data is loaded. Say so before saving when a slide needs bookings or the pilot profile, and remind staff of the privacy policy.
+- Settings that change the consent text (VA name, slides, activities) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
+- **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell.
 
-A page with a form and a live preview of the slides, using made-up data. The VA owner fills it in, downloads the finished `config.php`, and uploads it to `custom/`.
+### Setup page
 
-- It runs entirely in the browser. Nothing entered is sent anywhere, including the Operations API secret, and the page can't read or change anything on the server.
-- It never shows the settings of the running installation, so it needs no login. It can be switched off (`settings_page`) or deleted.
-- Once the file is on the server, remind the owner to delete the copy in their downloads folder if it contains the Operations API secret.
-- The owner can open an existing `config.php` from their computer to change it. Parse only the format this page writes, never run the file, and explain clearly when it can't be read.
-- Escape every value correctly for PHP, because it ends up in a file that the server runs.
-- Check for mistakes while typing: missing required settings, links without HTTPS, and a redirect URI that doesn't match the address of the page.
-- It lists the remaining steps, such as registering the vAMSYS client.
+The VA owner uploads the folder, opens its address, and sets up everything in the browser.
 
-Editing the file by hand must always remain possible.
+**When it appears**
 
-### File format
+- While nothing is configured, every address of Debrief shows the setup page. Once the setup is finished, it is gone, and every setup address refuses.
+- **Damaged or missing settings never open the setup again.** The mark `var/installed.php` shows that a setup was finished. Pilots then see the closed screen, and the staff address explains what is wrong and how to restore the settings, without naming any value.
+- The demo with made-up data can be opened from the setup page.
 
-Everything VA-specific lives in `custom/`, which updates never overwrite:
+**Proof of ownership.** Otherwise the first stranger to find a new installation could take it over.
+
+1. The app first checks that private files can't be opened from the web, with a harmless test file. Until this works, it creates no setup code and accepts no input.
+2. It then writes a random code of 160 bits into `var/setup-code.php`. The page says exactly where the file is, and that FTP or the host's file manager opens it. Opened from the web, the file shows nothing.
+3. Entering the code starts a setup session of 30 minutes, with the same protection as a staff session. Entering it again ends the earlier session, so two people can't set up at once.
+4. The code works for one setup and for 24 hours. After that, the page writes a new one. Deleting the file also gives a new code.
+5. Compare the code in constant time. After 30 wrong attempts in a minute, further wrong ones are refused at once. The right code still works, so nobody can lock the owner out.
+
+Without the code, nothing can be read or saved. Over plain HTTP, the page accepts nothing.
+
+**The check with a real request** needs the app to call its own address before that address is configured. It must not trust the address in the request, or a stranger could make the server call other sites. So it connects only to the server's own IP address and looks only for the test file. If the host doesn't allow such a request, the owner's browser does the check instead.
+
+**Steps,** one short screen each. Progress is kept if the owner comes back.
+
+| # | Step | Content |
+|---|---|---|
+| 1 | Server check | PHP version and extensions, HTTPS, write access, private files. Each with a plain explanation of how to fix it |
+| 2 | Address and privacy policy | Suggests the redirect URI from the address in the browser; the owner confirms it. Copy button for Orwell, the scopes to tick, and the reminder that the VA Owner must activate the client |
+| 3 | Pilot API client | Client ID. Explains that this client has no secret |
+| 4 | Staff | "Log in with vAMSYS to add yourself" reads the owner's pilot ID through the normal staff login. Others are added by pilot ID |
+| 5 | Operations API client | Optional. ID and secret, with the reminder to select only `ops:read`. "Test" shows only whether it worked. If vAMSYS reports the client's scopes, warn when there are more; if not, say nothing about them |
+| 6 | VA name, logos and colours | With the live preview. Logos and colours can be skipped |
+| 7 | Summary | Everything except the secret, and the final security check. Debrief stays off |
+
+**Later changes that need a code.** The client ID, redirect URI, privacy policy link, staff list, consent texts and updater switch need the staff login **and** a new setup code from the server. Someone who takes over a staff account can't add themselves permanently or redirect logins. If nobody on the staff list can log in, the code alone opens the staff list, and nothing else. The app can't know whether that is the case, so this way is always open to someone with access to the server's files, who could change everything anyway.
+
+**Demo mode** shows every step and the console with made-up data. It saves nothing and refuses real-looking secrets.
+
+### How settings are stored
+
+- As JSON in protected `.php` files that stop before their data, readable only by the web server's user where the host allows it, written to a temporary name and then swapped in. Never as code that PHP runs.
+- A secret can be entered, replaced and removed, but never shown again. It never appears in an answer, a page, an address, an error message, a log or browser storage.
+- **The secret isn't encrypted.** The key would have to be on the same server, so whoever can read one file can read the other. Encryption would only look safer. What helps is keeping the secret in its own file, loading it only for a download or test, and revoking it after use.
+- Every file has a format number. A newer version may add fields, but never changes or removes one without a tested way back. Fields it doesn't know are kept.
+
+### Optional: config.php
+
+For people who prefer files. `custom/config.php` may contain any of the settings below. Its values win over those from the setup page, and the setup page and console show such fields as "Set in config.php" without letting anyone change them. To change them, edit the file. Updates never touch `custom/`.
 
 ```php
 <?php
-// custom/config.php
+// custom/config.php: optional. Leave out everything you want to set in the browser.
 return [
     'va' => [
         'website'     => 'https://example.com',
@@ -357,7 +424,7 @@ return [
         'distance'      => 'nm', // nm or km
         'weight'        => 'kg', // kg or lbs
         'demo'          => false,
-        'settings_page' => true,
+        'updates'       => true, // false switches the updater off
     ],
     'vamsys' => [
         'pilot_client_id'   => 42,
@@ -378,7 +445,7 @@ return [
     'stats' => [
         'statuses'          => ['accepted', 'complete'],
         'min_coverage'      => 90, // percent
-        'landing_unit'      => 'fpm', // fpm or g
+        'landing_unit'      => 'fpm', // g only if vAMSYS sends the G-force, see section 6
         // Only landings above this count, because very soft ones are often a technical fault.
         'landing_above_fpm' => 0,
         'landing_above_g'   => 1,
@@ -406,9 +473,45 @@ return [
 
 Also in `custom/`: `theme/` (optional fonts, backgrounds and SVG logos), `lang/` (whole new languages, with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides). Browsers can't open this folder, so a PHP script sends them the files they need, and only files that are on a fixed list.
 
-- Validate the configuration and show clear setup errors to the installer, never to pilots.
+- Validate every setting on the server, wherever it comes from, and show clear errors to the owner or staff, never to pilots and never with the value.
 - Ship neutral default colours and several contrasting colour pairs for fictional VAs in demo mode.
 - Protect `custom/` as described in section 12 and SECURITY.md.
+
+### Updates
+
+Staff start every update and every rollback in the console. Nothing is ever installed automatically.
+
+**Checking**
+
+- Our server reads the list of published releases from this project's GitHub repository, `vAMSYS-Debrief`, when staff open the console, at most once a day, and for "Check now". Never because of a visit, and never from the browser. Ignore drafts and pre-releases.
+- GitHub allows 60 such requests per hour for each server address, and on shared hosting many websites share one address. "Couldn't check" is therefore normal now and then, and says so calmly.
+- The "Version" row shows the installed version and one state:
+
+| State | When |
+|---|---|
+| Up to date | The complete list contains the installed version and nothing newer |
+| New version available | The list contains a newer version |
+| This version was withdrawn | The list is complete and valid, has at least one release, and the installed version is missing. Prominent warning, and "Go back to version X", the latest earlier release that is still published |
+| Couldn't check | An error, timeout, rate limit, or an empty, broken or incomplete list. Changes nothing and never counts as withdrawn |
+| Development copy | The installed files don't come from a release. Updates are off |
+| Updates switched off | The VA switched the updater off |
+
+- **Before installing,** show the version, the release notes as plain text, and clear warnings about a newer PHP version, a privacy policy change or other manual steps. The warnings come from the signed information, because release notes can be edited later on GitHub.
+- Updates and rollbacks need Debrief to be off, and it stays off afterwards, so staff can test first.
+- **Going back** is offered only when the installed version was withdrawn. Each release states the oldest version that is still safe. Never go below the highest such value this installation has seen. If no safe version is left, tell staff to keep Debrief off and wait for a fix.
+
+**Installing.** Each version has its own folder, and one small file says which one is active (section 12). Switching means replacing that one file, which either happens completely or not at all.
+
+1. Check the session, the request token, the origin and the confirmation. Take the lock, so only one update can run.
+2. Check the PHP version, free space and permissions. If the app may not change its own files, don't ask for looser permissions: explain how to install the ZIP by hand.
+3. Download the signed information and its signature, check both, then download the ZIP and check it. Only then unpack, into a new folder next to the active version, and compare every file with the list inside the release.
+4. Copy the settings and the secret to a protected backup.
+5. Copy the new public files, switch to the new version, and clear PHP's opcode cache.
+6. Run a health check and the security check. If one fails, switch back and restore the settings.
+7. Delete older versions, except the previous one, and files in `public/` that the new version no longer has. Delete only what is on the old release's own list and unchanged; report everything else.
+
+Progress is written down before every step. The console continues or undoes an interrupted update. If the console doesn't open, `docs/RELEASING.md` explains the repair by hand: put the previous version number back into one file.
+
 
 ## 9. Look and behaviour
 
@@ -423,6 +526,22 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 - **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm. Two neighbours never have the same one, also when slides are skipped.
 - **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
 - **One progress bar segment per active slide.** The pictures show 15, from before the passengers slide was switched off.
+
+### Saving and sharing
+
+![The panel, the saved image, and PDF pages in their own size and on A4](design/saving.png)
+
+The look is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html`, `saved-image.html` and `pdf.html`.
+
+- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so its place is still to be approved in demo mode.
+- It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
+- **Image:** the summary as a PNG, in the proportions of a slide. Use the phone's share menu where available, and a download otherwise.
+- **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Debrief 2026.zip`, with numbered names such as `01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
+- **PDF:** the browser's print window with a print stylesheet. Every slide of this pilot's story, one per page, in order and in its final state, with background colours and our font. Without progress bars, buttons and other things that only make sense on screen. The guess slide shows its answer.
+- PDF pages have the proportions of a slide. If the browser ignores that size, centre each slide on A4 without cutting anything off. If a browser can't print, hide the PDF button.
+- **Without the name:** with "Show my name" off, the name is nowhere in the file, its title or its file name. Every text with a name has a version without it (`.no_name` in the language file). A translation that lacks one falls back to the English version, never to the one with the name.
+- File name and page title are neutral, such as "Debrief 2026", because browsers can print them on the page.
+- All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
 ### Slides without a picture
 
@@ -452,7 +571,7 @@ Built in demo mode, to be approved there:
 
 ![Staff console](design/staff-console.png)
 
-**Console:** the status is the largest thing on the page, next to one large switch. Turning it off asks for confirmation only while pilots are waiting or loading. Real date and colour fields. It must also work on a phone.
+**Console:** the status is the largest thing on the page, next to one large switch. Turning it off asks for confirmation only while pilots are waiting or loading. Real date and colour fields. It must also work on a phone. The "Version" row and the other settings follow the style of the existing rows.
 
 ### Waiting screens
 
@@ -505,24 +624,31 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 
 - HTTPS only. Show a setup error otherwise.
 - Strict Content-Security-Policy: own origin only, no inline scripts, no framing.
-- Hardcode the vAMSYS host. Accept only the values listed in section 3 from the browser, never URLs or paths, so the server can't be used as a proxy.
+- Hardcode the vAMSYS host, and GitHub's for updates. Accept only the values listed in section 3 from the browser, never URLs or paths, so the server can't be used as a proxy.
 - Accept the POST only from the app's own origin, as JSON, with a size limit.
 - Only one airline data download can run at a time.
-- Verify TLS certificates and don't follow redirects on API calls.
-- Use the Operations API secret only in the names refresh. Treat it as sensitive: even a read-only client can read pilot data.
+- Verify TLS certificates and don't follow redirects on API calls. Downloads of releases may follow redirects, but only to a fixed list of GitHub hosts.
+- Use the Operations API secret only for the airline data download and its test. Treat it as sensitive: even a read-only client can read pilot data.
 - **Staff session:** new session ID after login; cookie with `Secure`, `HttpOnly`, `SameSite=Strict`, the `__Secure-` prefix and a path limited to the console; a token against forged requests on every action; no caching.
 - Every staff action is checked on the server, not only hidden in the page. Limit repeated login attempts through the request reserve.
-- The console never shows the Operations API secret or any technical setting.
+- The console and the setup page never show the Operations API secret.
+- Nothing can be set up without the setup code, and nothing installed without a valid signature. There is no way to skip either.
 - Uploaded logos are kept in `var/` and sent by PHP with a fixed image type and `X-Content-Type-Options: nosniff`.
 - Show no error details to pilots.
 
 ## 11. Build phases
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. *Done and approved on 1 January 2027.*
-2. **Demo mode and settings page.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, the console's appearance, and the settings page with its live preview, without login. **Stop for design approval.**
-3. **Consent, queue, login, live data, staff console and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
-4. **Hardening.** Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
-5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0.
+2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built; waits for the owner's approval.* Added afterwards, in this order:
+   1. A check the owner runs to see whether the real API sends the landing G-force (section 6).
+   2. Saving and sharing (section 9). **Stop: the owner approves the panel and a sample PDF.**
+   3. The look of every setup step and of the changed console, with made-up data. It replaces the page that created a `config.php`. **Stop for design approval.**
+3. **Consent, queue, login, live data, staff console, setup page, airline data download and the landing unit**, tested only against mock responses. **Stop for the owner's live test.**
+4. **Updates and hardening.**
+   1. The "Version" row in all its states, in demo mode. **Stop for design approval.**
+   2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
+   3. Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
+5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
 
 ## 12. Structure and tests
 
@@ -535,16 +661,16 @@ debrief/
     index.php      start page, also handles both returning logins
     api/           queue.php, visit.php, asset.php
     staff/         staff console
-    settings/      settings page
-    assets/        css, js, fonts, slides, demo data
-  src/             Http, Vamsys, Stats, Queue, Staff, Storage, Config, Consent
-  slides/<id>/     Slide.php, one folder per slide
-  lang/en.php
-  bin/             refresh-names.php, for the optional cron job
+    setup/         setup page
+    assets/1.2.3/  css, js, fonts, slides, demo data of each version
+  app/
+    active.php     the active version number, and nothing else
+    1.2.3/         src, slides, lang, bin, VERSION and the list of all files
   custom/          the VA's own files; updates never touch it
-  var/             files written by the app; updates never touch it
-  tests/           not part of a release
+  var/             files written by the app; updates touch only their own
 ```
+
+The `.php` files in `public/` are only a few lines long. They read the active version, accept nothing but a version number, and start the code in that folder. The previous version stays next to it, so going back is one small change. In this repository, `src/`, `slides/` and `lang/` are at the top and `public/assets/` has no version folder; the release script sorts them as shown.
 
 - **Best:** point the subdomain to `debrief/public`. Nothing else can then be reached from the web.
 - **If the host can't do that:** point it to `debrief`. The `.htaccess` file sends every request to `public/`. This works on Apache and LiteSpeed.
@@ -572,11 +698,12 @@ export default {
 
 `needs()` also sets the vAMSYS permissions, the consent text and the expected requests per visit, so these always match the slides in use.
 
-**Tests.** `php tests/run.php` runs everything, without Composer or npm: PHP tests with a fake vAMSYS, JavaScript tests with Node's built-in test runner, and browser tests with an installed Chrome or Edge. It reports clearly which tests it had to skip. The real vAMSYS address is fixed in the code and is not a setting.
+**Tests.** `php tests/run.php` runs everything, without Composer or npm: PHP tests with a fake vAMSYS and a fake GitHub, JavaScript tests with Node's built-in test runner, and browser tests with an installed Chrome or Edge. It reports clearly which tests it had to skip. The real addresses of vAMSYS and GitHub are fixed in the code and are not settings.
 
 ## 13. Open questions
 
 - Everything in the unverified list in VAMSYS-API.md.
-- **Landing G-force:** the setting exists, but the Pilot API doesn't send the value. With `landing_unit` set to `g`, real pilots see no landing until vAMSYS adds it or the owner decides on another source.
+- **Landing G-force:** waits for the owner's check of the real API. Until then, the switch in demo mode is provisional (section 6).
+
 - The time limit for requests on the owner's hosting, and whether a service such as Cloudflare is in front of it.
 - Who checks the consent approach in GDPR.md before launch.

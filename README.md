@@ -2,12 +2,13 @@
 
 A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual airline (VA), shown as full-screen, tap-through story slides.
 
-> 🚧 **In development.** Only the demo and the settings page work so far. To look at them: `php -S localhost:8000 -t public`, then open `http://localhost:8000/?demo`.
+> 🚧 **In development.** Only the demo works so far. To look at it: `php -S localhost:8000 -t public`, then open `http://localhost:8000/?demo`.
 
 - **Made for your VA:** your own logo, colours, texts, languages and choice of slides
 - **Privacy by design:** nothing is loaded before the pilot agrees, and no pilot data is stored
 - **Once a year:** staff open it for a few weeks, and it always shows the last full year
-- **Easy to host:** one folder of plain PHP 8.3+, with no database, framework or build step
+- **Easy to host:** one folder of plain PHP 8.3+, set up in the browser, with no database, framework or build step
+- **Easy to keep safe:** staff install signed updates in the console, and nothing installs itself
 - **Extendable:** each slide is a self-contained module
 
 Each virtual airline hosts its own copy and registers its own vAMSYS API client.
@@ -22,6 +23,7 @@ Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 | [docs/GDPR.md](docs/GDPR.md) | Privacy: what the app does and what each VA must do |
 | [docs/SECURITY.md](docs/SECURITY.md) | How data, tokens and secrets are protected, and the remaining risks |
 | [docs/TESTING.md](docs/TESTING.md) | Automated tests and the live test checklist |
+| [docs/RELEASING.md](docs/RELEASING.md) | How releases are made, signed and withdrawn, and how to repair an update by hand |
 | [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |
 
 ## Disclaimer

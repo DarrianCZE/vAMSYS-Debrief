@@ -8,11 +8,13 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 
 | What | Where | If it leaked |
 |---|---|---|
-| Operations API secret | `custom/config.php` | **Worst case:** even with `ops:read`, all the airline's pilot data could be read |
+| Keys for signing releases | Only on the project owner's computer, never on a server or on GitHub | **Worst case for everyone:** together with the GitHub account, someone could send their own code to every VA that updates |
+| Operations API secret | `var/secret.php`, or `custom/config.php` if the VA uses it | **Worst case for one VA:** even with `ops:read`, all the airline's pilot data could be read |
+| Setup code | `var/setup-code.php` for up to 24 hours | Someone could set up a new installation as their own. With a staff login too, they could redirect logins |
 | Pilot's access token | PHP memory during one visit | That pilot's data could be read for up to 1 hour |
 | Flights and results | PHP memory, then the pilot's browser | One pilot's data |
-| Staff session | `var/` and one cookie | Someone could switch Debrief on or off and change its appearance, but not see pilot data |
-| Staff pilot IDs | `custom/config.php` | Personal data of staff |
+| Staff session | `var/` and one cookie | Someone could switch Debrief on or off, change its appearance and harmless settings, replace the secret or install a signed release, but not see pilot data, the secret or add themselves as staff |
+| Staff pilot IDs | `var/settings.php`, or `custom/config.php` | Personal data of staff |
 | Airline data, appearance, status, queue | `var/` | Low: nothing personal |
 
 ## Rules
@@ -24,7 +26,8 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - Mark every parameter that carries a token, code or secret with `#[\SensitiveParameter]`, and set `zend.exception_ignore_args` to on, so they can't appear in error traces.
 - Send `Referrer-Policy: no-referrer`, so the login code can't leak through links.
 - Ask only for the permissions the visit needs.
-- **Operations API client:** separate for Debrief, only `ops:read`, used only for the airline data download. Recommend revoking it in Orwell after the yearly download; Debrief keeps working with the downloaded data. The console reminds staff while a secret is present.
+- **Operations API client:** separate for Debrief, only `ops:read`, used only for the airline data download and its test. After a download, the console offers to remove the secret and reminds staff to revoke the client in Orwell. Debrief keeps working with the downloaded data.
+- **The secret can be written but never read back.** It is in its own file, which a pilot's visit never opens. Pages show only when it was saved. It isn't encrypted, because the key would have to be on the same server and would protect nothing.
 
 ### Own address
 
@@ -34,11 +37,11 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 ### Private files
 
 - Debrief is one folder, and only `public/` inside it is meant for the web. Best is to point the subdomain to `public/`. Otherwise protect the rest in two independent ways: server rules that send every request to `public/`, and file contents that reveal nothing when opened. Every file in `var/` is a `.php` file that stops before its data. Server rules alone aren't enough, because `.htaccess` has no effect on some servers.
-- No folder is both public and writable. Uploaded logos are kept in `var/` and sent by PHP.
+- No folder is both public and writable **in normal operation.** Uploaded logos are kept in `var/` and sent by PHP. The only exception is the updater, described below.
 - Files from `custom/` reach the browser only through a PHP script with a fixed list, never by a path from the request. Send SVG files with a Content-Security-Policy that blocks scripts.
 - Files are readable only by the web server's user where the host allows it, written to a temporary name and then swapped in.
 - Keep staff sessions in Debrief's own file, not in PHP's session folder, which other customers of the host might be able to read. Save only a hash of the session ID.
-- Read stored data as JSON. Never use `unserialize()`, and never `include` a file that the app writes.
+- Read stored data as JSON. Never use `unserialize()`, and never `include` a file that the app wrote. The only exception is a signed release, described below.
 
 ### Requests
 
@@ -46,7 +49,38 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - Calls go only to the fixed vAMSYS host, over HTTPS, with certificates checked, without redirects, and with time and size limits.
 - Everything from vAMSYS, the settings and staff is escaped on output, including in the summary image.
 - Headers: strict Content-Security-Policy, `frame-ancestors 'none'`, `nosniff`, `no-store`, HSTS. HSTS lasts 30 days and doesn't include subdomains, because it affects the whole host name.
-- The settings page may not connect anywhere (`connect-src 'none'`), so a typed secret can't be sent.
+- The setup page and the console send secrets only to our own server, over HTTPS, in the request body, and only when someone saves them.
+
+### Setup
+
+- The setup page does nothing without the setup code: 160 random bits that only someone with access to the server's files can read. The code is created only after a real request has shown that private files can't be opened from the web.
+- It works once and for 24 hours, and is compared in constant time. Too many wrong attempts slow down the guessing, but can't lock the owner out.
+- Damaged, missing or deleted settings never open the setup again. Only someone with access to the server's files can start over.
+- The check of our own address connects only to the server's own IP address, so a stranger can't make the server call other sites.
+- Settings that decide who gets in and where logins go need the staff login **and** a new setup code: client ID, redirect URI, privacy policy link, staff list, consent texts and the updater switch.
+
+### Updates
+
+This feature replaces code on the server, so it is the most sensitive part of the app.
+
+**The exception.** Two rules above have exactly one exception: the updater may write program files into `app/` and `public/`, and the app may run them. It applies only if all of this is true:
+
+1. A staff member started it in the console and confirmed it, with a valid session, request token and origin.
+2. Debrief is off, and no other update is running.
+3. The signed information has a valid Ed25519 signature from one of the two public keys in the app, the main key or the spare.
+4. The signature covers the version, the SHA-256 and size of the ZIP, the minimum PHP version, the oldest safe version, and the warnings for staff. The signed version is the one that was offered.
+5. The ZIP matches the signed SHA-256, and every file matches the list inside it.
+
+Each check happens before the next step, and nothing is unpacked before 3 to 5 are done. If one fails, or PHP's sodium extension is missing, the updater refuses. There is no switch, setting or hidden way to skip a check.
+
+**Also:**
+
+- The repository's address is fixed in the code. Only HTTPS with checked certificates, redirects only to a fixed list of GitHub hosts, and limits for time and size.
+- When unpacking, refuse absolute paths, `..`, links, files that aren't on the list, and contents that are too large. Never write to `custom/`, and in `var/` only to the updater's own files.
+- Never go below the highest "oldest safe version" this installation has seen, so nobody can bring back a known hole.
+- Never ask a VA to loosen file permissions. If the app can't change its own files, the VA installs the ZIP by hand.
+- A VA can switch the updater off. Switching it on again needs a setup code.
+- Agents and GitHub Actions never see a private key. Tests use throwaway keys.
 
 ### Staff
 
@@ -68,13 +102,15 @@ The console runs these checks. Debrief can't be turned on while a critical one f
 | PHP version still gets security fixes | No, warning |
 | PHP doesn't show errors to visitors | Yes |
 | Debrief is at the top of its own address, not in a folder of another website | No, warning |
-| Settings page removed or switched off | No, warning |
+| The setup page is closed after the setup, tested with a real request | Yes |
+| Installed version is up to date and not withdrawn | No, warning. A withdrawn version also warns before Debrief is turned on |
+| PHP's sodium extension is there, so updates can be checked | No, warning |
 | Operations API secret still present | No, reminder |
 
 ### Code and releases
 
 - No runtime dependencies and nothing loaded from other sites, so no third party can change the code.
-- Publish checksums with each release.
+- Every release is signed, as described in [RELEASING.md](RELEASING.md).
 - Use GitHub's secret scanning with push protection, and private vulnerability reporting.
 
 ## Remaining risks
@@ -86,7 +122,11 @@ These can't be fully solved in the app, and the VA should know them:
 - **Flooding.** Without storing IP addresses, Debrief can't tell one attacker from many visitors. This is easy to do: a simple script can fill the queue, and each place it never uses blocks a turn for 3 minutes. No data is at risk, but pilots can't get in. Turning Debrief off and on empties the queue; the host's protection can block the source.
 - **Services in front of the server,** such as Cloudflare, can read the data in transit.
 - **The pilot's own device.** Results are visible to anyone looking at the open page.
-- **Backups.** The host's backups may contain `custom/` and the secret, another reason to revoke it after use.
+- **The updater.** A host where the app can change its own files also lets a future hole in the app do so. Many shared hosts work like this anyway, with or without an updater. Someone with both the signing key and the GitHub account could send code to every VA that installs the update. Someone with only the GitHub account can't: they could hide new releases or make a version look withdrawn, but never install something unsigned or unsafe.
+- **The setup code is only as safe as the server's files.** Whoever can read them can take over the installation, but could also simply change the code.
+- **Staff can change texts and links.** A stolen staff account could put a misleading text or link into Debrief. Consent texts are excluded, and links must be HTTPS.
+- **Shared pictures.** Images and PDFs can be edited, so a Debrief is never proof of anything, such as hours, rank or a smooth landing.
+- **Backups.** The host's backups may contain the settings and the secret, another reason to revoke it after use. The updater's own backup is protected like the original and deleted after the next successful update.
 
 ## Before release
 

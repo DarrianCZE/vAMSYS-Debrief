@@ -16,7 +16,7 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 
 A starting point to adapt and check. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
 
-> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights and activity progress at our airline and, if enabled, your bookings, profile and badges. Your browser also tells us its time zone. We use your first name, flight and activity data only to create your personal presentation. We discard your surname and email address immediately. We do not store any of this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. The lawful basis is your consent, which you give before anything is loaded. You can withdraw it at any time by closing the page, or by removing access in your vAMSYS account.
+> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights and activity progress at our airline and, if enabled, your bookings, profile and badges. Your browser also tells us its time zone. We use your first name, flight and activity data only to create your personal presentation. We discard your surname and email address immediately. We do not store any of this data: our server discards it when the request ends, and your browser discards it when you close the page. If you save or share your Debrief, that copy is yours and stays wherever you put it. Our web server keeps normal access logs for [period]. The lawful basis is your consent, which you give before anything is loaded. You can withdraw it at any time by closing the page, or by removing access in your vAMSYS account.
 
 ## 2. Choose the address
 
@@ -24,11 +24,13 @@ Give Debrief its own subdomain, such as `debrief.example.com`. On the same addre
 
 Debrief is one folder. If your host lets you choose, point the subdomain to the `public` folder inside it. Otherwise point it to the Debrief folder itself.
 
+Then open the address. Debrief shows its setup page and asks for a setup code. The page says which file on your server contains it; open that file through FTP or your host's file manager. The setup page guides you through everything below, and you never have to edit a file.
+
 ## 3. Create the Pilot API client (required)
 
-In Orwell, open **Settings → API** and create a **Pilot API** client.
+In Orwell, open **Settings → API** and create a **Pilot API** client. The setup page shows the redirect URI to copy.
 
-vAMSYS requires the redirect URI and the privacy policy URL before it creates the client, so finish steps 1 and 2 first. The privacy policy must already be online. Debrief itself doesn't have to be installed yet.
+vAMSYS requires the redirect URI and the privacy policy URL before it creates the client, so finish steps 1 and 2 first. The privacy policy must already be online.
 
 | Field | Value |
 |---|---|
@@ -47,7 +49,7 @@ vAMSYS requires the redirect URI and the privacy policy URL before it creates th
 
 New clients start deactivated. The **VA Owner** must select **Attest & Activate**, which confirms that the privacy policy covers this use. Staff can't do this step.
 
-Copy the client ID into `custom/config.php`. There is no secret.
+Enter the client ID on the setup page. There is no secret. Once the client is active, use "Log in with vAMSYS to add yourself" there to become the first member of staff.
 
 ## 4. Create the Operations API client (optional)
 
@@ -55,10 +57,10 @@ Needed only for downloading airport names, aircraft types and registrations.
 
 1. Create an **Operations API** client.
 2. Select **only `ops:read`**. If you select nothing, the client gets unrestricted access to your airline.
-3. Copy the ID and the secret straight away. The secret is shown only once.
+3. Copy the ID and the secret straight away into the setup page, or later into the staff console. vAMSYS shows the secret only once, and Debrief never shows it again. "Test" tells you whether it works.
 
 Even `ops:read` can read pilot data, so protect the secret. Use a separate client for this app, so you can revoke it without affecting other tools. If it leaks, use **Reset Secret** in Orwell.
-4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret from `custom/config.php`. Its tokens stop working at once, and Debrief keeps working. Create a new one next year.
+4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret in the staff console, which offers it after the download. Its tokens stop working at once, and Debrief keeps working. Create a new client next year and enter its secret in the console.
 
 ## 5. Rules that affect the app
 

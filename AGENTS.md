@@ -4,7 +4,7 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-The design is approved, phase 1 (plan) is done, and phase 2 (demo mode and settings page) is built and waits for the owner's design approval. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
+The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built and waits for the owner's approval. Saving and sharing, the setup page, updates and the landing check are planned in the documents but not built. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
 ## Read before changing anything
 
@@ -14,7 +14,8 @@ The design is approved, phase 1 (plan) is done, and phase 2 (demo mode and setti
 4. `docs/GDPR.md`: privacy rules; binding for every change
 5. `docs/SECURITY.md`: security rules; binding for every change
 6. `docs/TESTING.md`: what must be tested
-7. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
+7. `docs/RELEASING.md`: how releases are made, and what agents must leave to the owner
+8. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
 
 If a document is wrong or contradicts another, say so and propose a fix. Don't silently work around it.
 
@@ -23,9 +24,11 @@ If a document is wrong or contradicts another, say so and propose a fix. Don't s
 - **Never call the live vAMSYS API.** Use mock data. The owner does all live testing.
 - **Load nothing before consent,** and never weaken that check.
 - **Never store pilot data or tokens,** not even without names: no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exceptions are in DESIGN.md, section 4.
-- **Never put secrets in the repository.** Real configuration lives in `custom/`, which is gitignored.
+- **Never put secrets in the repository.** Real settings live in `var/` and `custom/`, which are gitignored.
 - **This repository is public.** Never add personal information or details of a real VA, its pilots or staff: no names, email addresses, client IDs, server addresses, logos, colours, routes, registrations or screenshots. This covers code, tests, documents, examples and commit messages. Use fictional VAs, pilots and data.
 - **Commits and pushes to this repository are allowed.** Pushing makes everything public, so first check the changes for secrets, personal information and details of a real VA. Never force-push.
+- **Releases belong to the owner.** Agents may prepare a release, but never sign, publish, delete or re-tag one. Never ask for, read or handle a private signing key. Tests use throwaway keys and a fake GitHub.
+- **Never weaken the updater's checks** or the setup code, and never add a way to skip them, not even for tests.
 - **Don't guess API behaviour.** Anything marked *unverified* in VAMSYS-API.md must fail safely.
 - **Read-only:** only the endpoints listed in DESIGN.md, section 5, may be called.
 

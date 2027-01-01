@@ -89,7 +89,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 
 **Privacy**
 - The response to the browser has no token, email, surname or raw flight list
-- For pilots, the queue file is the only file created or changed during a visit, apart from the archive of consent texts the first time a new text is shown
+- For pilots, the queue file is the only file created or changed during a visit, apart from the archive of consent texts the first time a new text is shown. The secret's file isn't even opened
 - No cookies for pilots, no `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
 - Errors and logs contain no code, token or pilot data
 
@@ -99,17 +99,54 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - HTML in first name, airport name, badge name and configuration text is shown as text
 - Security headers are present
 - Force errors at every step of a visit, and search all output, logs and files for the token, code, verifier and secret
-- Every file in `var/`, `custom/`, `src/`, `slides/` and `lang/` reveals nothing when opened directly, even without server rules
+- Every file in `var/`, `custom/` and `app/` reveals nothing when opened directly, even without server rules
 - Files from `custom/` can't be requested by path, only from the fixed list; an SVG logo opened directly can't run scripts
 - A changed or damaged file in `var/` never runs as code
 - Each security check in the console fails when its problem is created on purpose, and critical ones block turning Debrief on
 - `custom/` and `var/` can't be opened in a browser
 
-**Settings page**
-- Values with quotes, backslashes, `<?php`, `?>`, `$`, line breaks and emoji produce a valid file with exactly the same values, and never run as code
-- Opening a file and saving it again changes nothing
-- Broken, hand-edited and unrelated files are refused with a clear message and are never run
-- No network requests are made while filling in the form
+**Saving and sharing**
+- Saving and printing cause no network request, and the page address has no login code or other parameters
+- With "Show my name" off, the name is in neither file, title nor file name, also with a translation that lacks the version without it
+- The PDF has one page per slide, in order, no white line at the edges, and nothing is cut off on A4
+- The guess slide shows its answer; progress bars and buttons are missing
+- The ZIP file opens in Windows, macOS, iOS and Android, has one picture per slide in order, and the name is in no file name
+- The pictures match the slides on screen, with long names, all colour pairs and a logo
+- The panel: the focus moves in, stays in, and returns; Escape closes it; the slides are paused
+- Without the phone's share menu, the image is downloaded; without printing, the PDF button is hidden
+
+**Setup page**
+- Without the right code, nothing can be read or saved: no code, a wrong, expired, used and guessed one, and after many wrong attempts the right one still works
+- Two people setting up at once: the second entry of the code ends the first session
+- No code is created, and no input accepted, over plain HTTP or while private files can be opened from the web
+- After the setup, every setup address refuses, also with damaged, missing and emptied settings
+- A made-up address in the request never makes the server call another site
+- Progress is kept after leaving and coming back
+- The client ID, redirect URI, privacy policy link, staff list, consent texts and updater switch refuse to change with a staff login alone; the code alone opens only the staff list
+- A test secret is searched for in all answers, pages, addresses, logs, error pages and files. It may exist only in the secret's file and its protected backup
+- "Test" makes one token request and one harmless call, and shows only whether it worked
+- Forged requests, other origins, wrong formats, and HTML or PHP code in every text field
+- A full disk and an interrupted save leave the old settings unchanged
+- Values from `custom/config.php` win and can't be changed in the browser; a broken `config.php` is explained to staff only
+- The demo saves nothing and refuses real-looking secrets
+
+**Landing unit**
+- Feet per minute with the VA's limit: just below, exactly at and just above it, and 0
+- Only if the real API sends the G-force: both units, missing and impossible values, too little data, the field disappearing, and the same number of requests with both
+
+**Updates, with a fake GitHub and throwaway keys**
+- Update, rollback, the "oldest safe version" limit, and no safe version left
+- Wrong, missing and swapped signature, the spare key, a changed ZIP, another version than offered, changed warnings, and sodium missing
+- Absolute paths, `..`, links, unexpected files, files that don't match the list, and oversized contents
+- GitHub unreachable, slow, rate limited, redirecting to another host, or sending an empty, broken or incomplete list: nothing changes and nothing counts as withdrawn
+- A release list with several pages, drafts, pre-releases, and a development copy
+- A stop at every step of an installation, a full disk, missing permissions, and two updates at once: the old version works, or the update can be continued or undone
+- A failing health check or security check switches back and restores the settings
+- `custom/`, the settings, the secret and the archive of consent texts are unchanged after an update and a rollback
+- Setup, update and rollback together: settings, the landing limit and the secret survive all three, also with fields only the newer version knows
+- Changed and unknown files are reported, not deleted
+- Updating and going back are refused while Debrief is on, without a session, and without a confirmation
+- No pilot visit ever causes a request to GitHub
 
 **Colours**
 - Text contrast is at least 4.5:1 for thousands of random colour pairs
@@ -122,7 +159,9 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Installation works with the address pointing to `public/`, to the Debrief folder, and in a subfolder
 - Two neighbouring slides never have the same background, whichever slides are skipped
 - All slides work with the keyboard, with reduced motion and at 320 px width
-- Long names and long translations don't break the layout
+- Long names and long translations don't break the layout, and no word breaks in the middle
+- Airports show the IATA code, and the ICAO code only if there is no other
+- Without the VA's own button, no screen shows an empty one
 
 ## Demo pilots
 
@@ -147,5 +186,9 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot whose hours were transferred from another VA
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
-- [ ] Test on iPhone, Android and desktop, and save the summary image
+- [ ] Set up a new installation from an empty folder, only in the browser
+- [ ] Run the check for the landing G-force and send only its output
+- [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
+- [ ] On the real hosting: update, go back, and repair an interrupted update by hand
+
 - [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository
