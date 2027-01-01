@@ -56,7 +56,7 @@ Request an optional scope only when a slide that needs it is switched on.
 
 ## Pagination
 
-Cursor only. Parameters: `page[size]` (default 15) and `page[cursor]`. The next cursor is in `meta.next_cursor`, and null means the last page. Pages must be fetched one after another. No total is returned.
+Cursor only. Parameters: `page[size]` (default 15; 100 works, confirmed in a live test) and `page[cursor]`. The next cursor is in `meta.next_cursor`, and null means the last page. Pages must be fetched one after another. No total is returned.
 
 ## Pilot API endpoints
 
@@ -88,8 +88,8 @@ Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or 
 | `distance` | int, null | Nautical miles |
 | `fuel_used` | int, null | Kilograms |
 | `landing_rate` | int, null | Feet per minute, normally negative |
-| `network` | string, null | For example `VATSIM` |
-| `type` | string | `regular` or `claim` according to the file; see the trap about transferred hours |
+| `network` | string, null | For example `VATSIM`, `SayIntentions`, or `Offline` for offline flights |
+| `type` | string | `scheduled` in a live test, although the OpenAPI file says `regular` or `claim`. Don't rely on a fixed list |
 | `status` | string | For example `accepted` |
 | `points`, `score` | int, null | Without and with bonus points |
 | `deleted_at` | ISO 8601, null | Set when deleted |
@@ -141,19 +141,21 @@ Confirm these in a live test. Until then, the app must handle either answer.
 
 1. All possible `status` values. `accepted` and `complete` count towards vAMSYS statistics; `rejected`, `invalidated` and `failed` also exist. The value format returned by the Pilot API is only known for `accepted`.
 2. Whether `filter[status]` accepts several values.
-3. The maximum `page[size]`. Neither the OpenAPI files nor the documentation mention one.
-4. Whether `created_at` is always set on PIREPs, and never earlier than about a day before the flight.
+3. Whether `page[size]` allows more than 100. We don't need it.
+4. Whether `created_at` can be empty, or much earlier than the flight. It was set on all 100 PIREPs of a live test.
 5. Whether the PIREP list includes deleted flights.
-6. Whether completed bookings stay available for a whole year, and whether `booking_id` and `aircraft_id` are filled in for every flight.
-7. Exact `network` values, and whether offline flights return `Offline` or null. Bookings list Offline, VATSIM, IVAO, POSCON, APOC, PilotEdge, FSCloud, SayIntentions and Other.
+6. Whether completed bookings stay available for a whole year, and whether `booking_id` and `aircraft_id` are filled in for every flight. Both were set on all 100 PIREPs of a live test.
+7. All `network` values. Seen in a live test: `VATSIM`, `Offline`, `SayIntentions`. Bookings also list IVAO, POSCON, APOC, PilotEdge, FSCloud and Other.
 8. Whether `landing_rate` can be 0 or positive.
-9. Whether token requests count towards the rate limit.
+9. Whether token requests count towards the rate limit. Probably: 98 requests were left after one token request and one call, but another tool of the VA could have used one. Count them until this is certain.
 10. The exact `scope` value for a read-only Operations API token. The documentation lists the scope `ops:read`, but the OpenAPI file says to send `*`. Send `ops:read`, and stop with an error if it is refused. Never fall back to `*`.
 11. The `status` values of activity progress, and which one means completed. The Operations API file uses `completed` as its example.
-12. Whether both rate limit headers appear on Pilot API responses, and how the limit resets: at a fixed minute or gradually.
+12. How the rate limit resets: at a fixed minute or gradually. Both headers do appear on Pilot API responses.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
-14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times.
+14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.
 15. Whether the vAMSYS permission screen lists only the scopes Debrief asks for, or all scopes the client may ask for. In the second case, pilots would also see `pilot:read`.
+
+**Measured in the live test on 1 January 2027:** one page of 100 PIREPs took 0.5 seconds.
 
 ## Example response
 
@@ -170,7 +172,7 @@ Invented values in the documented format, for building mock data:
       "arrival_time": "2026-07-14T10:31:00+00:00",
       "block_time": 158, "flight_time": 139, "distance": 912,
       "fuel_used": 5480, "landing_rate": -142, "network": "VATSIM",
-      "type": "regular", "status": "accepted", "need_reply": false,
+      "type": "scheduled", "status": "accepted", "need_reply": false,
       "points": 85, "credits": 139, "score": 100, "acars_software": "2.0.0",
       "created_at": "2026-07-14T10:45:00+00:00",
       "updated_at": "2026-07-14T10:46:00+00:00",

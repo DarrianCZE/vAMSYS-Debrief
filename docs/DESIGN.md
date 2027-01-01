@@ -134,14 +134,14 @@ Only these may be called.
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
 
 - **Send our own `User-Agent`** with every request, also to `/oauth/token`: `Debrief/` and the version, without any details of the VA. vAMSYS blocks the default names of some libraries.
-- **Estimate** with 5 featured activities and a reserve of 20, for the default slides, which don't need bookings:
+- **Estimate** with 5 featured activities, a reserve of 20 and 100 flights per page, which a live test confirmed:
 
-  | Pilot | 100 flights per page | 15 per page (the default) |
+  | Pilot | Default slides | With passengers or cargo |
   |---|---|---|
-  | 150 flights | 9 requests, about 8 pilots a minute | 18 requests, about 4 a minute |
-  | 1,500 flights | 23 requests | 108 requests, more than the limit |
+  | 150 flights | 9 requests, about 8 pilots a minute | 11 requests, about 7 a minute |
+  | 1,500 flights | 23 requests | 39 requests |
 
-  With the passenger or cargo slide, the pages count twice. Ask for 100 per page, read `per_page` from the answer, and test the real maximum early.
+  One page took about half a second, so even a heavy flyer should load within about 20 seconds. Still read `per_page` from the answer, in case vAMSYS lowers the maximum.
 - **Load side by side** where possible: PIREPs, activities and badges don't depend on each other. Pages of one list must follow one another. Bookings come last, because they need the booking IDs from the PIREPs.
 - **Limits per visit:** at most 60 requests and 90 seconds. Skip optional calls first. If the PIREPs alone need more, tell the pilot kindly that there are too many flights to load. Never show a part as the whole year.
 - **Recommend opening in January or February.** There is no date filter, so a later opening also loads all flights since 1 January, only to drop them.
@@ -176,9 +176,10 @@ A flight counts when all of these are true:
 - `status` is in the configured list (default `accepted`, `complete`)
 - `deleted_at` is null
 - `departure_time` is in the year, in UTC: from 1 January 00:00:00 up to, but not including, 1 January of the next year
-- `type` is `regular` or `claim`, both airports are set, and `flight_time` is set and at most 24 hours
+- both airports are set, and `flight_time` is set and at most 24 hours
+- `type` isn't `transfer` or `invite`. Every other type counts, because the full list is unknown and a strict list could lose real flights
 
-The last rule keeps out hours transferred from another VA. vAMSYS books them as one manual PIREP, which could otherwise become the longest flight of the year. How such a PIREP looks in the Pilot API is unverified.
+The last two rules keep out hours transferred from another VA. vAMSYS books them as one manual PIREP, which could otherwise become the longest flight of the year. How such a PIREP looks in the Pilot API is unverified.
 
 **Loading PIREPs.** Sort by `-id`, not by `departure_time`, because flights with an empty or identical time could get lost between two pages. Stop at the first PIREP whose `created_at` is more than 2 days before the year starts, because a flight can't be reported before it happens. Don't stop on a null value. Drop repeated IDs.
 

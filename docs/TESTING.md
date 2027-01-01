@@ -8,7 +8,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Year boundaries: `31 Dec 23:59:59`, `1 Jan 00:00:00`, and a flight crossing midnight at New Year
 - Times with a UTC offset other than zero
 - Every status, deleted flights, and flights without `departure_time`
-- A transfer PIREP with hundreds of hours doesn't count; neither do an unknown type, a missing airport, or a flight of more than 24 hours; exactly 24 hours counts
+- A transfer PIREP with hundreds of hours doesn't count; neither do a missing airport or a flight of more than 24 hours; exactly 24 hours counts
+- Types `scheduled`, `regular` and `claim` count, and so does an unknown type; `transfer` and `invite` don't
 - Null values in every nullable field
 - Landing rates of null, 0, positive, -1 and -900
 - Ties for airport, month, aircraft type, registration and longest flight
@@ -142,9 +143,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Refuse consent: a friendly message appears
 - [ ] Revoke access in vAMSYS, then try again
 - [ ] Test with a pilot who has many flights; note the time and number of requests
-- [ ] Ask for 100 flights per page and note how many come back
+- [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
-
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [ ] Test on iPhone, Android and desktop, and save the summary image
