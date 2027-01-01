@@ -20,10 +20,10 @@ if (!$setup->demo && ($setup->config === null || $setup->config->errors() !== []
     $errors = $setup->config?->errors();
     $body = '<main class="setup"><h1>' . ($errors === null ? 'Debrief isn\'t set up yet' : 'The settings need a correction') . '</h1>';
     if ($errors === null) {
-        $body .= '<p>Create the file <code>config.php</code> on the settings page and upload it to the <code>custom</code> folder.</p>'
-            . '<p class="setup-links"><a class="button" href="settings/">Open the settings page</a>'
+        $body .= '<p>The setup page is still being built. Until then, you can look at it, at the staff console and at the demo, all with made-up data.</p>'
+            . '<p class="setup-links"><a class="button" href="setup/?demo">Preview the setup</a>'
             . '<a class="button is-outline" href="?demo">Look at the demo</a>'
-            . '<a class="button is-outline" href="setup/?demo">Preview the new setup</a></p>';
+            . '<a class="button is-outline" href="staff/?demo">Preview the staff console</a></p>';
     } else {
         $body .= '<p>Please correct this in <code>custom/config.php</code>:</p><ul>';
         foreach ($errors as $error) {

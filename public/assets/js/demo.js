@@ -200,7 +200,7 @@ function panel() {
     check('optional', 'Add the slides that are off by default'),
     check('logo', 'Show a logo instead of the VA name'),
     check('nobutton', 'Hide the VA’s own button, such as “Join our Discord”'),
-    h('p', { class: 'demo-links' }, h('a', { href: 'staff/?demo' }, 'Staff console'), h('a', { href: 'setup/?demo' }, 'Setup page'), h('a', { href: 'settings/' }, 'Old settings page')),
+    h('p', { class: 'demo-links' }, h('a', { href: 'staff/?demo' }, 'Staff console'), h('a', { href: 'setup/?demo' }, 'Setup page')),
     h('button', { class: 'demo-close', type: 'button', onclick: () => dialog.close() }, 'Close'));
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
   document.body.append(h('button', { class: 'demo-open', type: 'button', onclick: () => dialog.showModal() }, 'Demo'), dialog);

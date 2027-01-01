@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { clean, get, open, start, text } from './helpers.mjs';
+import { SIZES, checkEveryState, clean, get, open, start, tabTo, text } from './helpers.mjs';
 
 start('demo', 'closed');
 
@@ -14,15 +14,6 @@ const setup = async (state, options) => {
 };
 const press = (label) => `[...document.querySelectorAll('#app button')].find((b) => b.offsetParent && b.textContent === ${JSON.stringify(label)}).click()`;
 const type = async (page, value) => page.cdp('Input.insertText', { text: value });
-/** Tabs until the wanted control has the focus, so everything must be reachable without a mouse. */
-const tabTo = async (page, name) => {
-  for (let i = 0; i < 40; i++) {
-    if (await page.run(`(() => { const e = document.activeElement; return [e.labels?.[0]?.textContent, e.getAttribute('aria-label'), e.textContent].some((t) => t?.startsWith(${JSON.stringify(name)})) && e !== document.body && !e.matches('[data-heading]'); })()`)) return;
-    await page.key('Tab');
-  }
-  throw new Error(`"${name}" can't be reached with the Tab key`);
-};
-
 test('the whole setup works with the keyboard only', async () => {
   const page = await setup('start', { width: 1280, height: 900 });
   const at = (title) => page.until(`${heading} === ${JSON.stringify(title)} && document.activeElement.textContent === ${JSON.stringify(title)}`);
@@ -117,30 +108,5 @@ test('only the demo shows the setup', async () => {
 });
 
 describe('every state', () => {
-  const PROBLEMS = `(() => { const wide = document.documentElement.clientWidth; const out = [];
-    if (document.documentElement.scrollWidth > wide) out.push('the page scrolls sideways: ' + document.documentElement.scrollWidth);
-    for (const e of document.querySelectorAll('#app :is(h1, h2, p, li, label, button, input, textarea, dt, dd, strong, span, .ui-box-text, .ui-help)')) {
-      if (!e.offsetParent || e.closest('.mini, .sr-only, [aria-hidden=true]')) continue;
-      const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect();
-      if (r.width && (r.left < -0.5 || r.right > wide + 0.5)) out.push(e.className + ': ' + e.textContent.slice(0, 40));
-      if (e.matches('button') && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) out.push('cut off: ' + e.textContent);
-    }
-    for (const e of document.querySelectorAll('#app :is(button, input, textarea, a)')) if (e.offsetParent && !e.matches('[aria-hidden=true]') && !(e.labels?.length || e.getAttribute('aria-label') || e.textContent.trim())) out.push('no name: ' + e.outerHTML.slice(0, 80));
-    return out; })()`;
-  const LONGER = `(() => { const w = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT); const all = []; while (w.nextNode()) all.push(w.currentNode);
-    for (const t of all) { const words = t.data.trim().split(/\\s+/).filter((x) => /^[A-Za-z’]+[.,?]?$/.test(x)); if (words.length && !t.parentElement.closest('.mini')) t.data += ' ' + words.slice(0, Math.max(1, Math.ceil(words.length * 0.3))).join(' '); } })()`;
-  for (const [width, height] of [[320, 568], [390, 844], [1000, 700], [1280, 900]]) {
-    test(`fits ${width} pixels, also with texts that are 30% longer`, async () => {
-      const page = await open('demo', 'setup/', { width, height });
-      const states = await page.run(`[...document.querySelector('.demo-field').querySelectorAll('option')].map((o) => o.value)`);
-      assert.ok(states.length > 40);
-      for (const state of states) {
-        await page.run(`location.hash = 'state=${state}'; new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))`);
-        assert.deepEqual(await page.run(PROBLEMS), [], state);
-        await page.run(LONGER);
-        assert.deepEqual(await page.run(PROBLEMS), [], `${state}, longer texts`);
-      }
-      clean(page);
-    });
-  }
+  for (const size of SIZES) test(`fits ${size[0]} pixels, also with texts that are 30% longer`, () => checkEveryState('setup/', 40, size));
 });

@@ -1,0 +1,132 @@
+// The staff console with a made-up server. Nothing is sent or saved.
+import { createConsole } from './console.js';
+import { demoPanel } from './demo-panel.js';
+import { pageData } from './dom.js';
+import { loadModules } from './slides.js';
+
+const given = pageData();
+const story = { ...given.story, slides: await loadModules(given.story.slides) };
+const wait = (ms = 700) => new Promise((resolve) => setTimeout(resolve, ms));
+const CODE = 'T4HN8WQE6MKAR2ZC7PDX9GVL3SUB5FYJ';
+const HALF_HOUR = 30 * 60000;
+const TEN = ['Summer Island Tour', 'Night Mail Week', 'Example Hub Festival', 'Coast to Coast', 'Alpine Challenge', 'Cargo Sprint', 'Island Hopper', 'Polar Route Month', 'Regional Weekend', 'Winter Warm-up'];
+const activities = (count) => [101, 118, 124, 131, 140, 142, 155, 160, 171, 180].slice(0, count).map((id, i) => ({ id, name: TEN[i] }));
+const THANKS = { message: `Thank you for flying with us! Your flights made ${given.year} our best year yet.`, signed: 'The Example Virtual team' };
+const OWN = { 'welcome.text': 'Ready for your {year} logbook at {va_name}?' };
+const sample = ['welcome.hello', 'welcome.text', 'welcome.text.no_name', 'consent.agree', 'flights.hours', 'distance.heading'];
+
+function createServer(d) {
+  let ends = Date.now() + 28 * 60000;
+  let protectedUntil = 0;
+  return {
+    opened: 'https://debrief.example.com/',
+    testAddress: '../?demo#screen=flow',
+    sessionEnds: () => ends,
+    protectedOpen: () => protectedUntil > Date.now(),
+    openProtected() { protectedUntil = ends = Date.now() + HALF_HOUR; },
+    async checkCode(code) {
+      await wait();
+      if (code !== CODE) return { error: 'wrong' };
+      this.openProtected();
+      return {};
+    },
+    async turn() { await wait(200); },
+    async save() { await wait(); return true; },
+    async saveDates() { await wait(200); },
+    async saveLook() { await wait(200); },
+    async securityCheck() { await wait(1200); return 'fine'; },
+    async testSecret() { await wait(); return 'fine'; },
+    async saveSecret() { return d.today; },
+    async removeSecret() {},
+    async download(onProgress) {
+      for (let fleet = 0; fleet <= 30; fleet += 3) {
+        onProgress(fleet, 30);
+        await wait(150);
+      }
+      return { state: 'done', airports: 214, aircraft: 63, downloaded: d.today, progress: null };
+    },
+    async login() { await wait(900); ends = Date.now() + HALF_HOUR; return {}; },
+    async signOut() {},
+  };
+}
+
+const overview = (change, options = {}) => (c, d) => { change?.(d); c.showOverview(options); };
+const section = (id, options = {}, change = null) => (c, d, server) => { change?.(d, server); c.showSection(id, options); };
+const airline = (change, options) => overview((d) => change(d.airline, d.secret), options);
+const noSecret = (d) => { d.secret.saved = null; };
+
+/** Every prepared state: a label and how to get there. */
+const STATES = {
+  overview: ['Overview', overview()],
+  on: ['Overview: Debrief is on, 4 pilots waiting', overview((d) => { d.on = true; d.waiting = 4; })],
+  'on-before': ['Overview: on, before the opening date', overview((d) => { d.on = true; d.today = `${d.year + 1}-01-03`; })],
+  'on-after': ['Overview: on, after the closing date', overview((d) => { d.on = true; d.today = `${d.year + 1}-02-02`; })],
+  'no-name': ['Overview: no VA name yet', overview((d) => { d.va.name = ''; })],
+  'security-running': ['Security check: running', overview((d) => { d.security = 'running'; })],
+  'security-failed': ['Security check: failed', overview((d) => { d.security = 'failed'; })],
+  'data-none': ['Airline data: not downloaded yet', airline((a) => { a.downloaded = null; })],
+  'data-no-secret': ['Airline data: no secret', airline((a, s) => { a.downloaded = null; s.saved = null; })],
+  'data-adding': ['Airline data: entering a secret', airline((a, s) => { s.saved = null; }, { adding: true })],
+  'data-adding-wrong': ['Airline data: new secret refused', airline((a, s) => { s.saved = null; }, { adding: true, test: 'refused' })],
+  'data-running': ['Airline data: running', airline((a) => { Object.assign(a, { state: 'running', progress: [12, 30] }); })],
+  'data-stopped': ['Airline data: interrupted', airline((a) => { a.state = 'stopped'; })],
+  'data-refused': ['Airline data: secret refused', airline((a) => { a.state = 'refused'; })],
+  'data-silent': ['Airline data: no answer', airline((a) => { a.state = 'silent'; })],
+  'data-positions': ['Airline data: positions missing', airline((a) => { a.state = 'positions'; })],
+  'data-done': ['Airline data: after a download', airline((a) => { Object.assign(a, { state: 'done', downloaded: given.today }); })],
+  'data-revoke': ['Airline data: secret removed', airline((a, s) => { Object.assign(a, { revoke: true, downloaded: given.today }); s.saved = null; })],
+  slides: ['Slides', section('slides')],
+  'slides-move': ['Slides: one being moved', section('slides', { open: 'distance', dirty: true })],
+  'slides-preview': ['Slides: preview as a page (phone)', section('slides', { preview: true })],
+  'slides-on': ['Slides: while Debrief is on', section('slides', {}, (d) => { d.on = true; })],
+  'slides-none': ['Slides: none chosen', section('slides', { edit: (draft) => { draft.slides = []; } })],
+  'slides-file': ['Slides: set in config.php', section('slides', {}, (d) => { d.inFile = ['slides']; })],
+  activities: ['Activities: three', section('activities', { dirty: true }, (d) => { d.settings.activities = activities(3); })],
+  'activities-none': ['Activities: none', section('activities', {}, (d) => { d.settings.activities = []; })],
+  'activities-error': ['Activities: long name, ID missing', section('activities', { check: true, edit: (draft) => { draft.activities = [{ id: 101, name: 'Northern Lights Challenge 2026, presented by the Nordic Hub' }, { id: null, name: 'Night Mail Week' }]; } })],
+  'activities-ten': ['Activities: ten', section('activities', {}, (d) => { d.settings.activities = activities(10); })],
+  'activities-on': ['Activities: while Debrief is on', section('activities', {}, (d) => { d.on = true; d.settings.activities = activities(3); })],
+  titles: ['Titles and landing', section('titles')],
+  'titles-open': ['Titles and landing: one rule open', section('titles', { open: 'long_haul', dirty: true }, (d) => { const t = d.settings.titles; [t[0], t[1]] = [t[1], t[0]]; })],
+  'titles-removed': ['Titles and landing: a rule was removed', section('titles', { missing: true, edit: (draft) => { draft.titles = draft.titles.filter(({ rule }) => rule !== 'explorer'); } })],
+  'titles-error': ['Titles and landing: wrong limits', section('titles', { check: true, edit: (draft) => { draft.titles.find(({ rule }) => rule === 'short_haul').percent = 120; draft['stats.landing_above_fpm'] = 'soft'; } })],
+  messages: ['Messages to pilots', section('messages', { dirty: true }, (d) => { d.settings.thanks = THANKS; })],
+  'messages-no-button': ['Messages to pilots: without a button', section('messages', { dirty: true }, (d) => { d.settings.thanks = THANKS; d.settings.button = { label: '', url: '' }; })],
+  'messages-error': ['Messages to pilots: wrong link', section('messages', { check: true, edit: (draft) => { draft.button = { label: '', url: 'example.com' }; } })],
+  texts: ['Texts', section('texts')],
+  'texts-open': ['Texts: one open', section('texts', { open: 'welcome.text', limit: sample, dirty: true }, (d) => { d.settings.texts = { ...OWN }; })],
+  'texts-plural': ['Texts: one with a plural', section('texts', { open: 'flights.hours', search: 'flights.', edit: (draft) => { draft.texts = { 'flights.hours': { one: 'hour above the clouds', other: '' } }; }, check: true })],
+  'texts-search': ['Texts: searching', section('texts', { open: 'welcome.text', search: 'welcome', dirty: true }, (d) => { d.settings.texts = { ...OWN }; })],
+  'texts-none': ['Texts: nothing found', section('texts', { search: 'helicopter' })],
+  language: ['Language and units', section('language', { dirty: true })],
+  'language-file': ['Language and units: two fields in config.php', section('language', {}, (d) => { d.inFile = ['va.timezone', 'app.title']; d.settings.va.timezone = 'Europe/Prague'; })],
+  more: ['More', section('more')],
+  'more-changed': ['More: unsaved changes', section('more', { dirty: true })],
+  'more-saving': ['More: saving', section('more', { dirty: true, bar: 'saving' })],
+  'more-saved': ['More: saved', section('more', { bar: 'saved' })],
+  'more-failed': ['More: saving failed', section('more', { dirty: true, bar: 'failed' })],
+  'more-error': ['More: wrong number', section('more', { check: true, edit: (draft) => { draft['queue.max_waiting'] = 900; } })],
+  protected: ['Protected settings', section('protected')],
+  'protected-code': ['Protected settings: entering the code', section('protected', { code: true })],
+  'protected-wrong': ['Protected settings: wrong code', section('protected', { code: true, error: 'wrong' })],
+  'protected-open': ['Protected settings: open', section('protected', { dirty: true }, (d, server) => server.openProtected())],
+  login: ['Login', (c) => c.showLogin()],
+  'login-refused': ['Login: not on the list', (c) => c.showLogin('refused', { id: 1001 })],
+  'login-ended': ['Login: session ended', (c) => c.showLogin('ended')],
+  'login-busy': ['Login: too many logins', (c) => c.showLogin('busy')],
+  recover: ['Can’t log in: the code', (c) => c.showRecover()],
+  'recover-list': ['Can’t log in: the staff list', (c, d) => { d.settings.staff = [1001, 1008]; c.showRecover({ list: true, dirty: true }); }],
+};
+
+let current = null;
+demoPanel(Object.fromEntries(Object.entries(STATES).map(([id, [label]]) => [id, label])),
+  'Everything is made up. Nothing is saved, so please don’t enter a real secret. The code T4HN-8WQE-6MKA-R2ZC-7PDX-9GVL-3SUB-5FYJ works.',
+  (id, [primary, secondary]) => {
+    const d = { ...structuredClone(given), story, va: { name: given.va, primary, secondary, logos: {} } };
+    const server = createServer(d);
+    // A new one for every state, so that nothing is left from the last one.
+    current?.stop();
+    current = createConsole(document.getElementById('app'), { server, data: d });
+    STATES[id][1](current, d, server);
+  },
+  [['Slides and screens', '../?demo'], ['Setup page', '../setup/?demo']]);

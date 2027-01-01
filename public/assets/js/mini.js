@@ -7,7 +7,7 @@ import { stillPage } from './save.js';
 
 /** @returns a preview that can be updated with { name, primary, secondary, logos } */
 export function createMini({ texts, year }) {
-  const element = h('div', { class: 'mini', 'aria-hidden': 'true', inert: true });
+  const element = h('div', { class: 'mini is-plain', 'aria-hidden': 'true', inert: true });
   return {
     element,
     update(va) {

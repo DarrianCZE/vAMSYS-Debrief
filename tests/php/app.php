@@ -7,7 +7,7 @@ defined('DEBRIEF_ROOT') || exit;
 use Debrief\Config\{Config, Defaults};
 use Debrief\Consent\ConsentText;
 use Debrief\Demo\{DemoPilots, DemoStory};
-use Debrief\Slides\{Need, Registry, SlideContext};
+use Debrief\Slides\{Need, Order, Registry, SlideContext};
 use Debrief\Stats\{Names, YearStats};
 use Debrief\Text\Texts;
 use Debrief\Web\{Calendar, Page};
@@ -22,6 +22,40 @@ test('a minimal configuration is valid and gets the defaults', function () use (
     same([], $config->errors());
     same(200, $config->values['queue']['max_waiting']);
     same(Defaults::all()['slides'], $config->values['slides']);
+});
+test('"Everyone else" is always the last title rule, also in config.php', function () use ($valid): void {
+    $last = ['rule' => 'all_rounder', 'name' => null];
+    $night = ['rule' => 'night', 'name' => null, 'percent' => 40];
+    $errors = static fn (array $titles): array => Config::fromArray(['titles' => $titles] + $valid)->errors();
+    same([], $errors([$night, $last]));
+    same([], $errors([$last]));
+    same([], $errors([$night, ['name' => 'Captain of Everything'] + $last]));
+    foreach ([[], [$night], [$last, $night], [$last, $night, $last], ['x']] as $titles) {
+        yes(str_contains(implode(' ', $errors($titles)), 'all_rounder') || $titles === ['x'] && $errors($titles) !== [], json_encode($titles));
+    }
+});
+test('slides that are off keep their place', function () use ($registry): void {
+    $place = static fn (array $active, array $saved = []): array => Order::complete($active, $saved, $registry->ids());
+    $all = $place(Defaults::all()['slides']);
+    same(19, count($all));
+    same(['distance', 'passengers', 'cargo', 'airports'], array_slice($all, 2, 4), 'passengers and cargo after distance');
+    same(['title', 'networks', 'badges', 'thanks'], array_slice($all, 14, 4), 'networks and badges after the title');
+    same($all, $place(Defaults::all()['slides'], $all), 'a saved order stays');
+    $moved = ['badges', ...array_diff($all, ['badges'])];
+    same($moved, $place(Defaults::all()['slides'], array_values($moved)));
+    same(['summary', 'welcome'], array_values(array_intersect($place(['summary', 'welcome'], $all), ['summary', 'welcome'])), 'what pilots see always wins');
+    same(19, count($place([])));
+    same(19, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
+});
+test('a text with a plural can be replaced, with both forms', function () use ($valid): void {
+    $errors = static fn (mixed $text): array => Config::fromArray(['texts' => ['flights.hours' => $text]] + $valid)->errors();
+    same([], $errors(['one' => 'hour', 'other' => 'hours']));
+    foreach ([['one' => 'hour'], ['hour', 'hours'], ['one' => 1, 'other' => 'hours'], 5, null] as $wrong) {
+        yes($errors($wrong) !== [], json_encode($wrong));
+    }
+    same('hours aloft', Texts::load('en', ['flights.hours' => ['one' => 'hour aloft', 'other' => 'hours aloft']])->get('flights.hours'));
+    same([], Config::fromArray(['thanks' => ['message' => str_repeat('ž', 400)]] + $valid)->errors());
+    yes(Config::fromArray(['thanks' => ['message' => str_repeat('ž', 401)]] + $valid)->errors() !== [], '401 characters');
 });
 test('required settings are needed, except in demo mode', function (): void {
     same(3, count(Config::fromArray([])->errors()));

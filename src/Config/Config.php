@@ -40,7 +40,7 @@ final class Config
         }
         if (!is_array($raw)) {
             $config = new self(Defaults::all());
-            $config->errors[] = 'custom/config.php can\'t be read. Check it for typing mistakes, or create it again on the settings page.';
+            $config->errors[] = 'custom/config.php can\'t be read. Check it for typing mistakes.';
             return $config;
         }
         return self::fromArray($raw);
@@ -104,6 +104,9 @@ final class Config
                 $this->errors[] = "\"$path\" must be text.";
             }
         }
+        if (is_string($v['thanks']['message']) && !in_array(preg_match_all('/./su', $v['thanks']['message']), range(0, 400), true)) {
+            $this->errors[] = '"thanks.message" can have up to 400 characters.';
+        }
         if (!is_string($v['va']['timezone']) || !in_array($v['va']['timezone'], DateTimeZone::listIdentifiers(), true)) {
             $this->errors[] = '"va.timezone" must be a time zone name such as Europe/London or UTC.';
         }
@@ -112,7 +115,7 @@ final class Config
         }
         $this->checkChoice('app.distance', $v['app']['distance'], ['nm', 'km']);
         $this->checkChoice('app.weight', $v['app']['weight'], ['kg', 'lbs']);
-        foreach (['demo', 'settings_page'] as $key) {
+        foreach (['demo', 'updates'] as $key) {
             if (!is_bool($v['app'][$key])) {
                 $this->errors[] = "\"app.$key\" must be true or false.";
             }
@@ -139,10 +142,12 @@ final class Config
                 break;
             }
         }
-        foreach ($v['slides'] as $id) {
-            if (!is_string($id) || !preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id)) {
-                $this->errors[] = '"slides" must contain slide names such as \'welcome\'.';
-                break;
+        foreach (['slides', 'slide_order'] as $list) {
+            foreach ($v[$list] as $id) {
+                if (!is_string($id) || !preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id)) {
+                    $this->errors[] = "\"$list\" must contain slide names such as 'welcome'.";
+                    break;
+                }
             }
         }
         if ($v['slides'] === [] || count($v['slides']) !== count(array_unique($v['slides'], SORT_REGULAR))) {
@@ -164,7 +169,9 @@ final class Config
             }
         }
         foreach ($v['texts'] as $key => $text) {
-            if (!is_string($key) || !is_string($text)) {
+            // A text with a plural has several forms, and every language needs "other".
+            $plural = is_array($text) && isset($text['other']) && !array_is_list($text) && array_filter($text, 'is_string') === $text;
+            if (!is_string($key) || !(is_string($text) || $plural)) {
                 $this->errors[] = '"texts" must look like this: \'welcome.heading\' => \'Hello!\'.';
                 break;
             }
@@ -174,6 +181,11 @@ final class Config
     /** @param array<mixed> $titles */
     private function checkTitles(array $titles): void
     {
+        // No rule after this one could ever win, and without it some pilots would have no title.
+        $rules = array_map(static fn (mixed $title): mixed => is_array($title) ? ($title['rule'] ?? null) : null, array_values($titles));
+        if ($rules === [] || array_search('all_rounder', $rules, true) !== count($rules) - 1) {
+            $this->errors[] = '"titles" must end with the rule \'all_rounder\', and contain it only once.';
+        }
         foreach ($titles as $title) {
             $rule = is_array($title) ? ($title['rule'] ?? null) : null;
             if (!is_string($rule) || !isset(self::TITLE_LIMITS[$rule])) {

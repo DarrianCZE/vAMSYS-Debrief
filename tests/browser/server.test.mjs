@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { describe, test } from 'node:test';
 import { SECRET, clean, get, open, servers, slideId, start, text } from './helpers.mjs';
 
-start('fresh', 'demo', 'closed', 'broken', 'locked', 'open', 'nested');
+start('fresh', 'demo', 'closed', 'broken', 'open', 'nested', 'secret');
 
 describe('server', () => {
   test('before the setup there is a friendly page, and the demo works', async () => {
@@ -27,13 +27,13 @@ describe('server', () => {
     for (const path of ['api/demo.php?demo&pilot=alex', 'staff/', 'staff/?demo']) assert.equal((await get('closed', path)).status, 404, path);
   });
   test('no page contains a setting that is nobody\'s business', async () => {
-    for (const path of ['', '?demo', 'staff/', 'settings/', 'api/demo.php?pilot=alex']) {
+    for (const path of ['', '?demo', 'staff/', 'setup/', 'api/demo.php?pilot=alex']) {
       const { body } = await get('closed', path);
       for (const value of [SECRET, '987654321', '424242']) assert.ok(!body.includes(value), `${path} contains ${value}`);
     }
   });
   test('every page sends the security headers', async () => {
-    for (const path of ['', 'staff/', 'settings/', 'api/demo.php?pilot=alex', 'api/demo.php?pilot=nobody', 'api/demo.php?pilot[]=x']) {
+    for (const path of ['', 'staff/', 'setup/', 'api/demo.php?pilot=alex', 'api/demo.php?pilot=nobody', 'api/demo.php?pilot[]=x']) {
       const { headers } = await get('demo', path);
       assert.match(headers.get('content-security-policy'), /default-src 'none'; script-src 'self'; style-src 'self'.*frame-ancestors 'none'/, path);
       assert.equal(headers.get('cache-control'), 'no-store');
@@ -42,7 +42,6 @@ describe('server', () => {
       assert.equal(headers.get('x-powered-by'), null);
       assert.equal(headers.get('set-cookie'), null);
     }
-    assert.match((await get('demo', 'settings/')).headers.get('content-security-policy'), /connect-src 'none'/);
   });
   test('private files reveal nothing, even without server rules', async () => {
     const files = readdirSync(servers.open.app, { recursive: true, withFileTypes: true })
@@ -56,7 +55,7 @@ describe('server', () => {
     await page.until(`${slideId} === 'welcome'`);
     clean(page);
   });
-  test('the settings page can be switched off', async () => {
-    assert.equal((await get('locked', 'settings/')).status, 404);
+  test('the console of the demo never gets a secret', async () => {
+    assert.ok(!(await get('secret', 'staff/')).body.includes(SECRET));
   });
 });

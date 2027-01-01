@@ -12,7 +12,7 @@ final class Texts
     {
     }
 
-    /** @param array<string, string> $overrides */
+    /** @param array<string, string|array<string, string>> $overrides */
     public static function load(string $language, array $overrides = []): self
     {
         $texts = self::file(DEBRIEF_ROOT . '/lang/en.php');

@@ -3,17 +3,11 @@
 import { createAppearance } from './appearance.js';
 import { h, s, reducedMotion } from './dom.js';
 import { applyPalette, palette } from './palette.js';
-import { PLANE } from './shapes.js';
-import { box, button, code, field, isId, isUrl, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
+import { FULL_ADDRESS, NO_STAFF, PRIVACY_ERROR, clientError, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
+import { box, button, code, field, isUrl, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
 
 const STEPS = ['Server check', 'Address and privacy policy', 'Pilot API client', 'Staff', 'Airport and aircraft names', 'Look', 'Summary'];
 const SCOPES = ['identity:basic', 'flights:read', 'activities:read', 'pilot:read'];
-const FULL_ADDRESS = 'https://.';
-const CODE_MESSAGES = {
-  wrong: 'This code isn’t right. Copy it again from the file.',
-  expired: 'This code has expired. Open the file again: it contains a new one.',
-  many: 'Too many wrong codes were entered. Wait a minute, then try again.',
-};
 const RETURN_MESSAGES = {
   away: 'You were away for a while. Enter the code again to continue where you stopped.',
   elsewhere: 'The setup was continued somewhere else. Enter the code again to continue here.',
@@ -28,22 +22,7 @@ const LOGIN_MESSAGES = {
   no_pilot: ['problem', 'Your vAMSYS account has no pilot at this VA.'],
   refused: ['note', 'You didn’t give access in vAMSYS, so nothing was added.'],
 };
-export const SECRET_HELP = () => ['Create a separate client in Orwell and select only ', h('strong', null, 'ops:read'), '. If you select nothing, the client gets full access. vAMSYS shows the secret only once.'];
-export const TEST_MESSAGES = {
-  fine: ['fine', 'It works.'],
-  refused: ['problem', 'vAMSYS refused this ID and secret.'],
-  silent: ['warning', 'vAMSYS didn’t answer. Try again in a minute.'],
-  rights: ['problem', 'This client may do more than reading. Create one with only ops:read.'],
-};
 const DONE = 'It’s still off. Open the staff console, download the airport and aircraft names, and try it with your own flights.';
-
-/** Accepts the code with or without dashes and spaces, in upper or lower case. */
-export const cleanCode = (value) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-const stand = (className, width, height, lines, quiet, transform, widths) =>
-  s('svg', { class: className, width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' },
-    s('path', { d: lines, class: 'line-secondary', 'stroke-width': widths?.[0] }), s('path', { d: quiet, class: 'line-quiet', 'stroke-width': widths?.[1] }),
-    s('path', { d: PLANE, class: 'stand-plane', transform }));
 
 /**
  * @param server  what needs the server, see setup-demo.js
@@ -71,25 +50,14 @@ export function createSetup(root, { server, preview, colours }) {
     h('header', { class: 'start-side' },
       h('div', { class: 'row' }, heading('h1', 'Set up Debrief'), h('div', { class: 'only-phone' }, planeIcon(76, 0))),
       intro && h('p', null, 'Only someone with access to your server’s files can set up Debrief. That’s why we ask for a code that only you can find.'),
-      h('div', { class: 'only-wide' }, stand('start-stand', 480, 420, 'M240 250 L240 420 M240 84 L240 130 M180 84 L300 84', 'M62 60 L62 420 M418 60 L418 420', 'translate(240 256) scale(8.2)'))),
+      sideStand()),
     h('main', { class: 'start-main' }, h('div', { class: 'start-content' }, main)));
 
   /** @param reason away or elsewhere, when someone comes back */
   function showCode({ reason = null, entered = '', error = null, focus = true } = {}) {
     useNeutral();
-    const control = field('Setup code', { rows: 2, value: entered, help: 'Example: K7QM-2XRD-9TLA-H4WE-P8NC-3VJS-6BYF-ZG5U', maxlength: '80', onkeydown: (event) => { if (event.key === 'Enter') { event.preventDefault(); start.click(); } } });
-    control.element.classList.add('code-field');
-    const start = button('Start setup', async () => {
-      setUsable(start, false);
-      control.say('waiting', 'Checking the code ...');
-      const result = await server.checkCode(cleanCode(control.input.value));
-      setUsable(start, true);
-      if (!result.error) return showStep(result.step ?? step);
-      control.say('problem', CODE_MESSAGES[result.error]);
-      return control.input.focus();
-    }, { look: 'main' });
-    if (error) control.say(error === 'checking' ? 'waiting' : 'problem', error === 'checking' ? 'Checking the code ...' : CODE_MESSAGES[error]);
-    if (error === 'checking') setUsable(start, false);
+    const { control, start, show: say } = createCodeEntry({ label: 'Start setup', server, entered, onAccepted: (result) => showStep(result.step ?? step) });
+    if (error) say(error);
     const numbered = [['Open your server’s files through FTP or your host’s file manager.'], ['In the Debrief folder, open this file: ', code('var/setup-code.php')], ['Copy the code and enter it here.']];
     show(startPage(true,
       reason && box('note', RETURN_MESSAGES[reason]),
@@ -219,7 +187,7 @@ export function createSetup(root, { server, preview, colours }) {
       return isUrl(values.redirect);
     };
     const checkPrivacy = () => {
-      privacy.say(isUrl(values.privacy) ? null : 'problem', isUrl(values.privacy) ? null : `Enter a full address that starts with ${FULL_ADDRESS}`);
+      privacy.say(isUrl(values.privacy) ? null : 'problem', PRIVACY_ERROR);
       return isUrl(values.privacy);
     };
     const check = () => [[redirect, checkRedirect()], [privacy, checkPrivacy()]].find(([, fine]) => !fine)?.[0] ?? null;
@@ -234,11 +202,10 @@ export function createSetup(root, { server, preview, colours }) {
   }
 
   function clientStep({ check: show = false } = {}) {
-    const id = field('Client ID', { value: values.client, width: 'is-short', numeric: true, required: true, help: 'You find it in Orwell. This client has no secret.', oninput: (value) => { values.client = value.trim(); if (isId(values.client)) id.say(null); } });
+    const id = field('Client ID', { value: values.client, width: 'is-short', numeric: true, required: true, help: 'You find it in Orwell. This client has no secret.', oninput: (value) => { values.client = value.trim(); if (!clientError(values.client)) id.say(null); } });
     const check = () => {
-      if (isId(values.client)) return null;
-      id.say('problem', values.client === '' ? 'The client ID is missing.' : 'The client ID is a number.');
-      return id;
+      id.say(clientError(values.client) && 'problem', clientError(values.client));
+      return clientError(values.client) ? id : null;
     };
     const { page } = stepPage('Enter the client ID', id.element, { check, onNext: () => save('client') });
     return { page, started: () => show && check() };
@@ -247,7 +214,6 @@ export function createSetup(root, { server, preview, colours }) {
   function staffStep({ login: shown = null, wrong = null } = {}) {
     const result = h('div', { class: 'ui-message-place' });
     const say = (kind, text) => result.replaceChildren(...(kind ? [message(kind, text)] : []));
-    const list = h('ul', { class: 'pilot-ids', 'aria-label': 'Pilot IDs' });
     const login = button('Log in with vAMSYS to add yourself', async () => {
       waiting();
       const answer = await server.login();
@@ -261,31 +227,10 @@ export function createSetup(root, { server, preview, colours }) {
       setUsable(login, false);
       say('waiting', 'Waiting for the login ...');
     };
-    const add = () => {
-      if (!isId(other.input.value)) {
-        other.say('problem', 'A pilot ID is a whole number.');
-        return other.input.focus();
-      }
-      const id = Number(other.input.value.trim());
-      if (!values.staff.includes(id)) values.staff.push(id);
-      other.input.value = '';
-      other.say(null);
-      draw();
-      return other.input.focus();
-    };
-    const other = field('Add another pilot ID', { value: wrong ?? '', numeric: true, beside: button('Add', add), oninput: () => other.say(null), onkeydown: (event) => { if (event.key === 'Enter') add(); } });
-    function draw() {
-      list.hidden = values.staff.length === 0;
-      list.replaceChildren(...values.staff.map((id, i) => h('li', null, h('span', null, String(id)), button('Remove', () => {
-        values.staff.splice(i, 1);
-        if (id === values.me) values.me = null;
-        draw();
-        // The next entry, or the field if nobody is left.
-        (list.children[Math.min(i, values.staff.length - 1)]?.querySelector('button') ?? other.input).focus();
-      }, { look: 'small', 'aria-label': `Remove ${id}` }))));
-      if (values.staff.length === 0) say('warning', 'Without staff, nobody can turn Debrief on. Add at least one person.');
-      else say(values.me ? 'fine' : null, `You’re on the list. Your pilot ID is ${values.me}.`);
-    }
+    const { list, other, draw } = createStaffList(values.staff, () => {
+      if (values.staff.length === 0) say('warning', NO_STAFF);
+      else say(values.staff.includes(values.me) && 'fine', `You’re on the list. Your pilot ID is ${values.me}.`);
+    });
     login.classList.add('full-on-phone');
     const { page } = stepPage('Who may manage Debrief?', [
       h('p', { class: 'setup-text' }, 'Staff turn Debrief on and off and change its look. They can’t see other pilots’ data.'),
@@ -295,29 +240,16 @@ export function createSetup(root, { server, preview, colours }) {
       draw();
       if (shown === 'waiting') waiting();
       else if (shown) say(...LOGIN_MESSAGES[shown]);
-      if (wrong) other.say('problem', 'A pilot ID is a whole number.');
+      if (wrong) {
+        other.input.value = wrong;
+        other.say('problem', 'A pilot ID is a whole number.');
+      }
     } };
   }
 
   function namesStep({ test: shown = null, secret: typed = '' } = {}) {
-    const id = field('Client ID', { value: values.opsClient, width: 'is-short', numeric: true, oninput: (value) => { values.opsClient = value.trim(); id.say(null); } });
-    // The secret stays in this field only. It is never kept in "values", so no other step can show it.
-    const secret = field('Secret', { type: 'password', value: typed, help: SECRET_HELP(), oninput: () => secret.say(null) });
+    const { id, secret, test, result, show: say, check } = createSecretForm(values, server, typed);
     const place = h('div');
-    const result = h('div', { class: 'ui-message-place' });
-    const say = (kind, text) => result.replaceChildren(...(kind ? [message(kind, text)] : []));
-    const test = button('Test', async () => {
-      const wrong = check(true);
-      if (wrong) return wrong.input.focus();
-      testing();
-      const answer = await server.testSecret(values.opsClient, values.secretSaved ? null : secret.input.value);
-      setUsable(test, true);
-      return say(...TEST_MESSAGES[answer]);
-    });
-    const testing = () => {
-      setUsable(test, false);
-      say('waiting', 'Testing ...');
-    };
     function draw() {
       place.replaceChildren(values.secretSaved
         ? h('div', { class: 'saved-secret' }, h('div', { class: 'ui-label' }, 'Secret'), h('div', null, h('span', null, symbol('locked'), `Saved on ${longDate(values.secretSaved)}`), h('div', { class: 'button-row' },
@@ -325,14 +257,6 @@ export function createSetup(root, { server, preview, colours }) {
           button('Remove', async () => { await server.removeSecret(); values.secretSaved = null; values.opsClient = ''; id.input.value = ''; draw(); id.input.focus(); }, { look: 'small', 'aria-label': 'Remove the secret' }))))
         : secret.element);
     }
-    /** Both or neither; a test needs both. */
-    const check = (both = false) => {
-      const hasSecret = values.secretSaved !== null || secret.input.value !== '';
-      if (values.opsClient !== '' && !isId(values.opsClient)) { id.say('problem', 'The client ID is a number.'); return id; }
-      if (values.opsClient === '' && (hasSecret || both)) { id.say('problem', 'The client ID is missing.'); return id; }
-      if (!hasSecret && (values.opsClient !== '' || both)) { secret.say('problem', 'The secret is missing.'); return secret; }
-      return null;
-    };
     draw();
     const { page } = stepPage('Add airport and aircraft names', [
       h('p', { class: 'setup-text' }, 'vAMSYS gives pilots only numbers for airports and aircraft. With an Operations API client, Debrief downloads their names and positions once. Without it, some slides, such as the map, are left out.'),
@@ -349,10 +273,7 @@ export function createSetup(root, { server, preview, colours }) {
         await save('names');
       },
     });
-    return { page, started() {
-      if (shown === 'testing') testing();
-      else if (shown) say(...TEST_MESSAGES[shown]);
-    } };
+    return { page, started: () => shown && say(shown) };
   }
 
   function lookStep({ check: show = false } = {}) {
@@ -426,8 +347,7 @@ export function createSetup(root, { server, preview, colours }) {
     useNeutral();
     const damaged = kind === 'damaged';
     show(h('div', { class: 'full-page' },
-      stand('stand-wide only-wide', 560, 900, 'M280 150 L280 900 M190 150 L370 150', 'M40 110 L40 850 M520 110 L520 850', 'translate(280 450) scale(12)', [12, 5]),
-      stand('stand-phone only-phone', 390, 400, 'M195 78 L195 400 M145 78 L245 78', 'M44 96 L44 380 M346 96 L346 380', 'translate(195 222) scale(7)', [7, 3]),
+      fullStands(),
       h('div', { class: 'full-name' }, 'Debrief'),
       h('main', null, damaged && symbol('problem', 52), heading('h1', damaged ? 'The settings can’t be read.' : 'The setup is finished.'),
         h('p', null, damaged ? 'Pilots see the closed screen. Restore the folder “var” from your host’s latest backup, then reload this page.' : 'Change settings in the staff console.'),

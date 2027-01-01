@@ -1,0 +1,323 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { SIZES, checkEveryState, clean, open, start, tabTo, text } from './helpers.mjs';
+
+start('demo', 'evil');
+
+const WIDE = { width: 1280, height: 900 };
+const CODE = 'T4HN8WQE6MKAR2ZC7PDX9GVL3SUB5FYJ';
+const heading = `([...document.querySelectorAll('[data-heading]')].find((e) => e.offsetParent)?.textContent ?? '')`;
+const show = async (state, options = WIDE, server = 'demo') => {
+  const page = await open(server, `staff/#state=${state}`, options);
+  await page.until(`document.querySelector('#app').children.length > 0`);
+  return page;
+};
+const press = (label, inside = 'body') => `[...document.querySelectorAll(${JSON.stringify(`${inside} button, ${inside} a`)})].find((b) => b.offsetParent && (b.getAttribute('aria-label') ?? b.textContent) === ${JSON.stringify(label)}).click()`;
+const fill = (label, value, nth = 0) => `(() => { const e = [...document.querySelectorAll('input, textarea, select')].filter((i) => i.offsetParent && (i.labels?.[0]?.textContent.startsWith(${JSON.stringify(label)}) || i.getAttribute('aria-label') === ${JSON.stringify(label)}))[${nth}]; e.focus(); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`;
+const names = `[...document.querySelectorAll('.rows .row-name')].map((e) => e.textContent)`;
+const bar = `(document.querySelector('.save-bar:not([hidden])')?.dataset.state ?? null)`;
+const dialog = `(document.querySelector('.ui-dialog[open], .c-dialog[open]')?.textContent ?? '')`;
+const message = `[...document.querySelectorAll('.message-line')].filter((e) => e.offsetParent).map((e) => e.textContent).join('|')`;
+const focused = `(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent)`;
+const preview = `(document.querySelector('.preview-beside .preview-nav > span')?.textContent ?? '')`;
+const inPreview = `(document.querySelector('.preview-beside .stage')?.textContent ?? '')`;
+
+describe('main switch and first page', () => {
+  test('turning on needs a name and the security check; turning off asks while pilots wait', async () => {
+    const page = await show('no-name');
+    const flip = `document.querySelector('.c-switch').click()`;
+    await page.run(flip);
+    assert.match(await page.run(text('.c-reason')), /Enter the VA name first/);
+    assert.equal(await page.run(text('.c-status')), 'Off');
+    const failed = await show('security-failed');
+    await failed.run(flip);
+    assert.match(await failed.run(text('.c-reason')), /private files can be opened/);
+    assert.equal(await failed.run(text('.c-status')), 'Off');
+    const on = await show('on');
+    await on.run(flip);
+    assert.match(await on.run(dialog), /4 pilots are waiting/);
+    await on.run(press('Keep it on', '.c-dialog'));
+    assert.equal(await on.run(text('.c-status')), 'On');
+    await on.run(flip);
+    await on.run(press('Turn off', '.c-dialog'));
+    await on.until(`${text('.c-status')} === 'Off'`);
+    for (const one of [page, failed, on]) clean(one);
+  });
+  test('the VA name is locked while Debrief is on, but colours and logos are open', async () => {
+    const page = await show('on');
+    assert.deepEqual(await page.run(`[...document.querySelectorAll('.look input:not([type=file])')].map((i) => i.readOnly || i.disabled)`), [true, false, false, false, false]);
+    await page.run(fill('Primary colour', '#5b1a6e'));
+    assert.equal(await page.run(`document.documentElement.style.getPropertyValue('--primary')`), '#00594f', 'the page changes only when it is saved');
+    assert.equal(await page.run(`document.querySelector('.look .mini').style.getPropertyValue('--primary')`), '#5b1a6e');
+    await page.run(press('Save appearance'));
+    await page.until(`document.documentElement.style.getPropertyValue('--primary') === '#5b1a6e' && ${message}.includes('Saved.')`);
+    await page.run(fill('Secondary colour', 'yellow'));
+    assert.match(await page.run(message), /#00594F/);
+    clean(page);
+  });
+  test('wrong dates are explained and not saved', async () => {
+    const page = await show('overview');
+    const save = async (opens, closes) => { await page.run(fill('Opens', opens)); await page.run(fill('Closes', closes)); await page.run(press('Save dates')); await new Promise((r) => setTimeout(r, 300)); return page.run(message); };
+    assert.match(await save('', '2027-01-31'), /Choose both dates/);
+    assert.match(await save('2027-01-10', '2027-01-05'), /after the opening date/);
+    assert.match(await save('2026-12-10', '2027-01-05'), /same year/);
+    assert.match(await save('2027-01-10', '2027-01-25'), /Saved/);
+    clean(page);
+  });
+  test('a secret can be entered, tested, used and removed, but never seen again', async () => {
+    const SECRET = 'TYPED-SECRET-VALUE';
+    const nowhere = async (page) => assert.ok(!(await page.run(`document.documentElement.outerHTML + [...document.querySelectorAll('input')].map((i) => i.value).join()`)).includes(SECRET));
+    const page = await show('data-no-secret');
+    assert.equal(await page.run(`[...document.querySelectorAll('button')].find((b) => b.textContent === 'Download now').getAttribute('aria-disabled')`), 'true');
+    await page.run(press('Add a secret'));
+    assert.match(await page.run(text('.c-box')), /select only ops:read.*full access.*only once/);
+    await page.run(press('Save', '.c-box'));
+    assert.match(await page.run(message), /The secret is missing/);
+    await page.run(fill('Client ID', 'abc'));
+    await page.run(fill('Secret', SECRET));
+    await page.run(press('Save', '.c-box'));
+    assert.match(await page.run(message), /The client ID is a number/);
+    await page.run(fill('Client ID', '57'));
+    await page.run(press('Test', '.c-box'));
+    await page.until(`${message}.includes('It works.')`);
+    await page.run(press('Save', '.c-box'));
+    await page.until(`${text('.c-box')}.includes('Saved on 5 January 2027')`);
+    await nowhere(page);
+    await page.run(press('Download now'));
+    await page.until(`document.querySelector('[role=progressbar]') !== null`);
+    await page.until(`${message}.includes('You no longer need the secret')`);
+    await page.run(press('Remove the secret'));
+    assert.match(await page.run(dialog), /You need a new one/);
+    await page.run(press('Remove', '.ui-dialog'));
+    await page.until(`${message}.includes('revoke the client in Orwell')`);
+    assert.match(await page.run(text('.c-box')), /Not set/);
+    await nowhere(page);
+    clean(page);
+  });
+});
+
+describe('sections', () => {
+  test('slides can be moved, switched and saved with the keyboard only', async () => {
+    const page = await show('overview');
+    await tabTo(page, 'Slides'); await page.key('Enter');
+    await page.until(`${heading} === 'Slides' && document.activeElement.textContent === 'Slides'`);
+    await tabTo(page, 'Move Distance');
+    await page.until(`${preview} === 'Distance'`);
+    await page.key('ArrowDown');
+    assert.equal(await page.run(focused), 'Move Distance', 'the focus moves along');
+    assert.equal(await page.run(text('.rows + [role=status]')), 'Distance, place 4 of 19');
+    await page.key('ArrowUp'); await page.key('ArrowUp');
+    assert.deepEqual((await page.run(names)).slice(0, 3), ['Welcome', 'Distance', 'Flights and hours']);
+    assert.equal(await page.run(bar), 'dirty');
+    await page.key('Enter');
+    await tabTo(page, 'Move down'); await page.key('Enter');
+    assert.equal(await page.run(focused), 'Move down');
+    assert.equal(await page.run(bar), null, 'back at the start: nothing to save');
+    await tabTo(page, 'Passengers'); await page.key(' ');
+    assert.equal(await page.run(`document.activeElement.getAttribute('aria-checked')`), 'true');
+    assert.equal(await page.run(`[...document.querySelectorAll('.row-number')].map((e) => e.textContent).join(' ')`), '1 2 3 4 Off 5 6 7 8 9 10 11 12 13 14 Off Off 15 16');
+    await tabTo(page, 'Save'); await page.key('Enter');
+    await page.until(`${bar} === 'saved'`);
+    await page.until(`${bar} === null`);
+    clean(page);
+  });
+  test('a slide can be dragged, and Escape puts it back', async () => {
+    const page = await show('slides', { ...WIDE, reducedMotion: false });
+    const at = (name) => page.run(`(() => { const r = document.querySelector('[aria-label="Move ${name}"]').getBoundingClientRect(); return [r.left + 22, r.top + 22]; })()`);
+    const drag = async (name, to) => {
+      const [x, y] = await at(name); const [, end] = await at(to);
+      await page.mouse('mousePressed', x, y);
+      for (let i = 1; i <= 8; i++) await page.mouse('mouseMoved', x, y + ((end - y + 6) * i) / 8);
+      return [x, end + 6];
+    };
+    const before = await page.run(names);
+    await drag('Welcome', 'Distance');
+    await page.key('Escape');
+    assert.deepEqual(await page.run(names), before);
+    await page.mouse('mouseReleased', 10, 10);
+    await new Promise((resolve) => setTimeout(resolve, 300)); // until the rows are back
+    const [x, y] = await drag('Welcome', 'Distance');
+    await page.mouse('mouseReleased', x, y);
+    assert.deepEqual((await page.run(names)).slice(0, 3), ['Flights and hours', 'Distance', 'Welcome']);
+    assert.equal(await page.run(`document.querySelector('.rows .is-open') === null`), true, 'dragging is no click');
+    await page.mouse('mousePressed', ...(await at('Cargo'))); await page.mouse('mouseReleased', ...(await at('Cargo')));
+    await page.until(`document.querySelector('.rows .is-open')?.textContent.includes('Move up')`);
+    clean(page);
+  });
+  test('unsaved changes are never lost by accident', async () => {
+    const page = await show('overview');
+    await page.run(press('More'));
+    await page.until(`${heading} === 'More'`);
+    await page.run(fill('Most pilots', '150'));
+    await page.run(press('Texts'));
+    assert.match(await page.run(dialog), /Leave without saving\?Your changes will be lost\.StayLeave/);
+    await page.key('Escape');
+    assert.equal(await page.run(heading), 'More');
+    await page.run('history.back()');
+    await page.until(`${dialog} !== ''`);
+    await page.run(press('Stay', '.ui-dialog'));
+    await page.until(`${heading} === 'More' && ${dialog} === ''`);
+    await page.run(press('Discard'));
+    assert.deepEqual(await page.run(`[${bar}, document.querySelector('.is-section .ui-input').value]`), [null, '200']);
+    await page.run(press('Texts'));
+    await page.until(`${heading} === 'Texts'`);
+    await page.run('history.back()');
+    await page.until(`${heading} !== 'Texts'`);
+    clean(page);
+  });
+  test('wrong values stop the saving, and the focus goes there', async () => {
+    const page = await show('more');
+    for (const [value, error] of [['0', /from 1 to 500/], ['501', /from 1 to 500/], ['many', /from 1 to 500/]]) {
+      await page.run(fill('Most pilots', value));
+      await page.run(press('Save'));
+      assert.match(await page.run(message), error, value);
+      assert.match(await page.run('document.activeElement.labels[0].textContent'), /Most pilots/);
+      assert.equal(await page.run(bar), 'dirty');
+    }
+    const slides = await show('slides-none');
+    assert.match(await slides.run(text('.is-filled')), /Choose at least one slide/);
+    await slides.run(press('Save'));
+    assert.equal(await slides.run(bar), 'dirty');
+    const own = await show('messages');
+    await own.run(fill('Link', 'javascript:alert(1)'));
+    await own.run(press('Save'));
+    assert.match(await own.run(message), /full address/);
+    const activity = await show('activities');
+    await activity.run(press('Add an activity'));
+    assert.equal(await activity.run('document.activeElement.labels[0].textContent'), 'vAMSYS ID', 'the focus goes to the new field');
+    await activity.run(press('Save'));
+    assert.match(await activity.run(message), /needs its ID and a name/);
+    for (const one of [page, slides, own, activity]) clean(one);
+  });
+  test('"Everyone else" always stays last in the titles', async () => {
+    const page = await show('titles');
+    assert.equal(await page.run(`document.querySelector('.rows > li:last-child .row-handle') === null`), true);
+    const handle = `document.querySelector('.rows > li:nth-child(6) .row-handle').focus()`;
+    await page.run(handle); await page.key('ArrowDown');
+    assert.equal((await page.run(names)).at(-1), 'All-Rounder');
+    await page.run(press('Edit Explorer'));
+    await page.run(press('Remove this rule'));
+    assert.ok(!(await page.run(names)).includes('Explorer'));
+    await page.run(press('Add a rule')); await page.run(press('Add Explorer again'));
+    assert.deepEqual((await page.run(names)).slice(-2), ['Explorer', 'All-Rounder']);
+    await page.run(press('Edit All-Rounder'));
+    assert.deepEqual(await page.run(`[...document.querySelectorAll('.is-open .row-detail button, .is-open .row-detail input')].length`), 1, 'it can only be renamed');
+    await page.run(fill('Your own title', 'Captain Anything'));
+    assert.equal((await page.run(names)).at(-1), 'Captain Anything');
+    await page.until(`${inPreview}.replaceAll('- ', '-').includes('Captain Anything')`);
+    clean(page);
+  });
+  test('the preview shows the slide of the field in use, with unsaved changes', async () => {
+    const page = await show('messages');
+    await page.run(fill('Thank-you message', 'Danke! <b>Team</b>'));
+    await page.until(`${preview} === 'Thank you' && ${inPreview}.includes('Danke! <b>Team</b>')`);
+    await page.run(fill('Label', 'Our forum'));
+    await page.until(`${preview} === 'Summary' && ${inPreview}.includes('Our forum')`);
+    await page.run(press('Next slide'));
+    assert.equal(await page.run(preview), 'Welcome', 'after the last slide comes the first');
+    const phone = await show('messages', { width: 390, height: 844 });
+    await tabTo(phone, 'Show the preview'); await phone.key('Enter');
+    assert.match(await phone.run(text('.preview-page[open]')), /Live preview.*Thank you/s);
+    await phone.key('Escape');
+    assert.equal(await phone.run(focused), 'Show the preview');
+    for (const one of [page, phone]) clean(one);
+  });
+  test('texts: own versions, plurals, and the way back to the standard text', async () => {
+    const page = await show('texts');
+    await page.run(fill('Search', 'hour in the air'));
+    assert.equal(await page.run(text('.text-count')), '1 text found');
+    await page.run(press('Edit flights.hours'));
+    await page.run(fill('One', 'hour aloft'));
+    await page.run(press('Save'));
+    assert.match(await page.run(message), /Both forms are needed/);
+    await page.run(fill('Several', 'hours aloft'));
+    await page.until(`${preview} === 'Flights and hours' && ${inPreview}.includes('hours aloft')`);
+    assert.equal(await page.run(`document.querySelector('.own-badge').hidden`), false);
+    await page.run(press('Save'));
+    await page.until(`${bar} === 'saved'`);
+    await page.run(press('Use the standard text again'));
+    assert.deepEqual(await page.run(`[document.querySelector('.own-badge').hidden, ${bar}]`), [true, 'dirty']);
+    clean(page);
+  });
+  test('consent texts and protected settings need a setup code', async () => {
+    const page = await show('texts');
+    await page.run(fill('Search', 'consent.agree'));
+    assert.match(await page.run(text('.text-list')), /Changing this needs a setup code/);
+    await page.run(press('Change consent.agree'));
+    await page.until(`${heading} === 'Protected settings' && document.activeElement.matches('textarea')`);
+    await page.cdp('Input.insertText', { text: 'nonsense' }); await page.key('Enter');
+    await page.until(`${message}.includes('This code isn’t right')`);
+    await page.run(fill('Setup code', CODE)); await page.run(press('Continue'));
+    await page.until(`${text('.ui-box')}.includes('open for 30 minutes')`);
+    assert.match(await page.run(text('.c-top')), /in 30 minutes/, 'the session ends together with them');
+    await page.run(fill('Redirect URI', 'https://example.com/other/'));
+    assert.match(await page.run(message), /isn’t the address you opened/);
+    await page.run(fill('Privacy policy link', 'example.com'));
+    await page.run(press('Save'));
+    assert.match(await page.run(message), /full address/);
+    await page.run(press('Discard'));
+    await page.run(press('Open in Texts'));
+    await page.until(`${heading} === 'Texts'`);
+    await page.run(press('Edit consent.agree'));
+    await page.run(fill('Your version', 'I agree'));
+    assert.equal(await page.run(bar), 'dirty');
+    clean(page);
+  });
+  test('nothing that is part of the consent text can change while Debrief is on', async () => {
+    const page = await show('slides-on');
+    assert.match(await page.run(text('.ui-box')), /Turn Debrief off to change this/);
+    await page.run(`document.querySelector('.rows .ui-toggle').click(); document.querySelector('.row-handle').focus()`);
+    await page.key('ArrowDown'); await page.key('Enter');
+    assert.deepEqual([(await page.run(names))[0], await page.run(bar), await page.run(`document.querySelector('.is-open') === null`)], ['Welcome', null, true]);
+    const activity = await show('activities-on');
+    assert.equal(await activity.run(`[...document.querySelectorAll('.activity input')].every((i) => i.readOnly)`), true);
+    await activity.run(press('Remove activity 1'));
+    assert.equal(await activity.run(`document.querySelectorAll('.activity').length`), 3);
+    const file = await show('slides-file');
+    assert.match(await file.run(text('.ui-box')), /custom\/config\.php/);
+    await file.run(`document.querySelector('.rows .ui-toggle').click()`);
+    assert.equal(await file.run(bar), null);
+    for (const one of [page, activity, file]) clean(one);
+  });
+  test('HTML in the settings is shown as text', async () => {
+    for (const state of ['overview', 'messages', 'texts', 'activities-error', 'slides', 'titles']) {
+      const page = await show(state, WIDE, 'evil');
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      assert.equal(await page.run('window.pwned ?? null'), null, state);
+      clean(page);
+    }
+  });
+  test('the bar for unsaved changes never covers what is in use', async () => {
+    const page = await show('titles-open', { width: 390, height: 600 });
+    for (let i = 0; i < 45; i++) {
+      await page.key('Tab');
+      const covered = await page.run(`(() => { const e = document.activeElement; const bar = document.querySelector('.save-bar'); if (!e.closest('.c-form')) return ''; return e.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1 ? e.outerHTML.slice(0, 90) : ''; })()`);
+      assert.equal(covered, '');
+    }
+    clean(page);
+  });
+});
+
+describe('login', () => {
+  test('log in, sign out, and the way in with the setup code', async () => {
+    const page = await show('login');
+    await tabTo(page, 'Log in with vAMSYS'); await page.key('Enter');
+    await page.until(`${text('.c-top')}.includes('30 minutes')`);
+    await page.run(press('Sign out'));
+    await page.until(`${heading} === 'Staff console'`);
+    await page.run(press('I can’t log in any more'));
+    await page.run(fill('Setup code', CODE)); await page.run(press('Continue'));
+    await page.until(`${text('.start-side p')} === 'Only the staff list is open.'`);
+    assert.equal(await page.run(`document.querySelector('nav')`), null, 'nothing else can be reached');
+    for (const id of [1001, 1008, 1015, 1022]) await page.run(press(`Remove ${id}`));
+    assert.match(await page.run(message), /Without staff, nobody can turn Debrief on/);
+    await page.run(fill('Add another pilot ID', '1030')); await page.run(press('Add'));
+    await page.run(press('Save'));
+    await page.until(`${heading} === 'Staff console' && document.querySelector('.is-login') !== null`);
+    clean(page);
+  });
+});
+
+describe('every state', () => {
+  for (const size of SIZES) test(`fits ${size[0]} pixels, also with texts that are 30% longer`, () => checkEveryState('staff/', 55, size));
+});

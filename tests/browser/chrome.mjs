@@ -86,13 +86,13 @@ export async function launch() {
           await run('document.fonts.ready.then(() => true)');
         },
         async key(key) {
-          const code = { ' ': 32, Tab: 9, Enter: 13, ArrowLeft: 37, ArrowRight: 39 }[key];
+          const code = { ' ': 32, Tab: 9, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key];
           const text = { ' ': ' ', Enter: '\r' }[key];
           await cdp('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, text });
           await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code });
         },
         async mouse(type, x, y) {
-          await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+          await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
         },
         async screenshot(full = false) {
           const { data } = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: full });

@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page, the console settings and the "Version" row have an approved design and aren't built yet. Updates aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are built in demo mode and wait for the owner's comparison. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -359,9 +359,9 @@ Everything except the layout, the animations and how statistics are calculated c
 - Changing slides can change which data is loaded. Say so before saving when a slide needs bookings or the pilot profile, and remind staff of the privacy policy.
 - Settings that change the consent text (VA name, slides, activities) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
 - **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell. Wherever a new secret is asked for, the help says: "Create a separate client in Orwell and select only ops:read. If you select nothing, the client gets full access. vAMSYS shows the secret only once."
-- **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, for example in `config.php`, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
+- **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
 - **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
-- **Single texts with a plural** ("hour in the air" and "hours in the air") can be replaced, too. Both forms are then needed.
+- **Single texts with a plural** ("hour in the air" and "hours in the air") can be replaced, too. Both forms are then needed. The thank-you message can have up to 400 characters.
 
 ### Setup page
 
@@ -453,7 +453,7 @@ return [
         // Only landings above this count, because very soft ones are often a technical fault.
         'landing_above_fpm' => 0,
     ],
-    // First match wins. 'name' => null uses the language file.
+    // First match wins, and 'all_rounder' must be the last. 'name' => null uses the language file.
     'titles' => [
         ['rule' => 'long_haul',   'name' => null, 'percent' => 30, 'minutes' => 360],
         ['rule' => 'night',       'name' => null, 'percent' => 40],
@@ -469,7 +469,8 @@ return [
     ],
     'thanks' => ['message' => 'Thank you for flying with us!', 'signed' => 'The Example Virtual team'],
     'button' => ['label' => 'Join our Discord', 'url' => 'https://example.com/discord'],
-    // Replaces single texts, for example 'welcome.heading' => 'Hello, {first_name}!'
+    // Replaces single texts, for example 'welcome.heading' => 'Hello, {first_name}!'.
+    // With a plural: 'flights.hours' => ['one' => 'hour', 'other' => 'hours']
     'texts' => [],
 ];
 ```
@@ -616,6 +617,10 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 | Trying to turn Debrief on while a check fails or the VA name is missing | The problem symbol with the reason below the switch |
 | A text with a plural | Two fields "Your version", labelled "One" and "Several" |
 | Debrief is on, before the opening or after the closing date | The texts that are already built |
+| "Save dates" and "Save appearance" worked | The tick with "Saved." below the button, for about 4 seconds |
+| Saving a new secret in the console | The buttons "Cancel" and "Save" below the result of "Test" |
+| Consent texts and the privacy policy link while Debrief is on | The locked text, because they are part of what pilots agreed to |
+| A title rule was removed | "Add a rule" opens the list with "Add again". On a phone, the button appears only then |
 
 Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
 
@@ -649,7 +654,7 @@ Also approved as built:
 - **Panel:** "Save all as images" and the messages about progress
 - **Staff console:** the question before turning off, and the logo fields after a choice
 - **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`)
-- **Pages without a VA look:** the list of wrong settings. "Debrief isn't set up yet" and the page that created a `config.php` are replaced by the setup page
+- **Pages without a VA look:** the list of wrong settings. "Debrief isn't set up yet" is replaced by the setup page in phase 3
 - **Small things:** the browser tab icon, and the double ring around the focused element. The map has its own approved focus outline, so there are two styles now
 
 ### Closed screen and staff console
@@ -737,7 +742,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    1. A check by the owner whether the real API sends the landing G-force. *Done on 1 January 2027: it doesn't (section 6).*
    2. Saving and sharing (section 9). *Built.*
    3. The map of the year, from its approved design (section 9). *Built and approved.*
-   4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. They replace the page that created a `config.php`. **Stop: the owner compares them with the design.**
+   4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built.* They replaced the page that created a `config.php`. **Stop: the owner compares them with the design.**
 3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**

@@ -41,10 +41,10 @@ describe('layout', () => {
     });
   }
   test('everything to click has a name, and pictures a description', async () => {
-    for (const path of ['#screen=story', '#screen=screens', 'staff/', 'settings/']) {
+    for (const path of ['#screen=story', '#screen=screens', 'staff/', 'setup/']) {
       const page = await open('demo', path);
       await page.until(`document.querySelectorAll('button').length > 1`);
-      assert.deepEqual(await page.run(`[...document.querySelectorAll('button, a, input, select, textarea')].filter((e) => !(e.getAttribute('aria-label') ?? e.textContent).trim() && !e.labels?.length && !e.getAttribute('aria-labelledby')).map((e) => e.outerHTML)`), [], path);
+      assert.deepEqual(await page.run(`[...document.querySelectorAll('button, a, input, select, textarea')].filter((e) => !e.matches('[aria-hidden=true]') && !(e.getAttribute('aria-label') ?? e.textContent).trim() && !e.labels?.length && !e.getAttribute('aria-labelledby')).map((e) => e.outerHTML)`), [], path);
       assert.equal(await page.run(`document.querySelectorAll('img:not([alt])').length`), 0);
       clean(page);
     }

@@ -18,7 +18,7 @@ final class Defaults
                 'distance' => 'nm',
                 'weight' => 'kg',
                 'demo' => false,
-                'settings_page' => true,
+                'updates' => true,
             ],
             'vamsys' => [
                 'pilot_client_id' => null,
@@ -34,6 +34,8 @@ final class Defaults
                 'welcome', 'flights', 'distance', 'airports', 'map', 'guess', 'aircraft',
                 'activities', 'month', 'records', 'longest', 'landing', 'title', 'thanks', 'summary',
             ],
+            // The order of all slides in the console. Only matters for the place of those that are off.
+            'slide_order' => [],
             'stats' => [
                 'statuses' => ['accepted', 'complete'],
                 'min_coverage' => 90,

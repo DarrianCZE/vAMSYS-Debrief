@@ -8,11 +8,11 @@ import { createZip } from './zip.js';
 const fileName = (ctx) => ctx.t('file.name', { year: ctx.year });
 const safe = (name) => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** One slide in its final state, without anything that only makes sense on screen. */
-export function stillPage({ data, module }, tone, ctx) {
+/** One slide in its final state. @param still leaves out what only makes sense on screen, such as buttons */
+export function stillPage({ data, module }, tone, ctx, still = true) {
   const slide = h('div', { class: `slide tone-${tone}` });
   const chromeTone = module.chromeTone ?? tone;
-  module.render(slide, data, { ...ctx, tone, still: true, next() {}, hold() {} });
+  module.render(slide, data, { ...ctx, tone, still, next() {}, hold() {} });
   return h('div', { class: 'stage is-still' }, h('div', { class: 'canvas' }, slide,
     h('div', { class: `chrome tone-${chromeTone}` }, h('div', { class: 'bars' }), h('div', { class: 'header' }, brand(ctx.va, ctx.isDark(chromeTone)), h('span', null, String(ctx.year))))));
 }

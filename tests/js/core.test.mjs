@@ -4,8 +4,6 @@ import test from 'node:test';
 import { contrast, palette, parseColour } from '../../public/assets/js/palette.js';
 import { createTexts } from '../../public/assets/js/texts.js';
 import { chooseTones } from '../../public/assets/js/story.js';
-import { ConfigError, readConfig, withDefaults, writeConfig } from '../../public/assets/js/config-file.js';
-import { checkConfig } from '../../public/assets/js/config-check.js';
 
 // Always the same "random" colours, so a failure can be repeated.
 let seed = 42;
@@ -74,53 +72,13 @@ test('two neighbouring slides never have the same background, whichever are skip
   }
 });
 
-const defaults = {
-  va: { website: '', privacy_url: '', timezone: 'UTC' }, app: { title: 'Your {year} Debrief', language: 'en', distance: 'nm', weight: 'kg', demo: false, settings_page: true },
-  vamsys: { pilot_client_id: null, redirect_uri: '', ops_client_id: null, ops_client_secret: null, rate_reserve: 20, visit_cost: null }, queue: { max_waiting: 200 }, staff: [], slides: ['welcome', 'summary'],
-  stats: { statuses: ['accepted'], min_coverage: 90, landing_above_fpm: 0 }, titles: [{ rule: 'night', name: null, percent: 40 }, { rule: 'all_rounder', name: null }],
-  activities: [], thanks: { message: '', signed: '' }, button: { label: '', url: '' }, texts: {},
-};
-test('a file that is opened and saved again stays the same', () => {
-  const config = { ...structuredClone(defaults), staff: [1, 2], activities: [{ id: 1, name: "L'été \\ ?>" }], texts: { 'a.b': 'x\ny' } };
-  const file = writeConfig(config);
-  const { config: read, unknown } = withDefaults(readConfig(file), defaults);
-  assert.deepEqual(read, config);
-  assert.deepEqual(unknown, []);
-  assert.equal(writeConfig(read), file);
-  assert.deepEqual(readConfig(file.replaceAll('\n', '\r\n')).staff, [1, 2], 'Windows line endings');
-});
-test('careful changes by hand can still be read', () => {
-  const read = readConfig('<?php\ndeclare(strict_types=1);\n# a note\nreturn array("staff" => array(1, 2,), /* x */ \'app\' => ["title" => "Say \\"hi\\"\\n", \'demo\' => TRUE]);\n');
-  assert.deepEqual(read, { staff: [1, 2], app: { title: 'Say "hi"\n', demo: true } });
-});
-test('anything that would have to run is refused', () => {
-  for (const body of ['return system("ls");', 'return ["a" => getenv("X")];', 'return ["a" => "x" . "y"];', 'return ["a" => "$x"];', 'return ["a" => "{$x}"];', '$x = 1; return [];', 'return ["a" => 1]; echo 1;', 'return ["a" => 1', "return ['a];",
-    'return ["a" => new X];', 'return ["a" => 1 2];', 'return ["a" => -];', 'return [\'a\' => 1, 2];', 'return ["a" => `ls`];', 'return ["a" => "\\x41"];', '// ?> x\nreturn ["a" => 1];', 'return ["a" => 0x1F];', 'return ' + '['.repeat(50) + ']'.repeat(50) + ';', 'return ["a" => <<<X\nX];']) {
-    assert.throws(() => readConfig(`<?php\n${body}`), ConfigError, body);
-  }
-  for (const file of ['', 'hello', '<html></html>', '<?php', '<?php return [];', '<?php return 5;', '{"a":1}']) assert.throws(() => readConfig(file), ConfigError, file);
-  assert.throws(() => withDefaults(readConfig("<?php return ['host' => 'x'];"), defaults), ConfigError, 'a file of another program');
-  assert.throws(() => withDefaults(readConfig("<?php return ['va' => 'x'];"), defaults), ConfigError);
-});
-test('mistakes are found while typing', () => {
-  const options = { home: 'https://debrief.example.com/', timezones: ['UTC'], limits: { night: ['percent'] } };
-  const paths = (change) => { const c = structuredClone(defaults); change(c); return checkConfig(c, options).filter((p) => !p.warning).map((p) => p.path); };
-  const fine = (c) => { c.va.privacy_url = 'https://example.com/p'; c.vamsys.pilot_client_id = 1; c.vamsys.redirect_uri = 'https://debrief.example.com/'; };
-  assert.deepEqual(paths(fine), []);
-  assert.deepEqual(paths(() => {}), ['va.privacy_url', 'vamsys.pilot_client_id', 'vamsys.redirect_uri']);
-  for (const [path, change] of [['va.website', (c) => { c.va.website = 'http://example.com'; }], ['button.url', (c) => { c.button = { label: 'x', url: 'javascript:alert(1)' }; }], ['staff', (c) => { c.staff = ['EX1']; }],
-    ['titles.0', (c) => { c.titles[0].percent = null; }], ['vamsys.ops_client_secret', (c) => { c.vamsys.ops_client_id = 5; }], ['activities', (c) => { c.activities = [{ id: null, name: '' }]; }], ['stats.landing_above_fpm', (c) => { c.stats.landing_above_fpm = '1.'; }]]) {
-    assert.deepEqual(paths((c) => { fine(c); change(c); }), [path]);
-  }
-  const c = structuredClone(defaults); fine(c); c.vamsys.redirect_uri = 'https://example.com/other/';
-  assert.ok(checkConfig(c, options).some((p) => p.warning && p.path === 'vamsys.redirect_uri'));
-});
 test('no script or style loads anything from another site', () => {
   for (const folder of ['js', 'css', 'slides']) {
     const url = new URL(`../../public/assets/${folder}/`, import.meta.url);
     for (const file of readdirSync(url)) {
       const text = readFileSync(new URL(file, url), 'utf8').replaceAll('http://www.w3.org/2000/svg', '').replace('https://www.naturalearthdata.com/', '').replace(/https:\/\/(debrief\.)?example\.com\b/g, '');
       assert.ok(!/https?:\/\/(?!\.)[a-z]/.test(text.replace(/placeholder: '[^']*'/g, '')), file);
+      if (folder === 'css') assert.ok(!/#a11212|\bred\b/i.test(text), `${file}: errors have a symbol, not a red text`);
       assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\beval\(|localStorage|indexedDB|document\.cookie/.test(text), file);
     }
   }

@@ -14,11 +14,14 @@ async function readLogo(file) {
   return URL.createObjectURL(file);
 }
 
-/** @param look { name, primary, secondary, logos }, changed in place while typing */
-export function createAppearance(look, preview) {
+/**
+ * @param look { name, primary, secondary, logos }, changed in place while typing
+ * @param nameLocked why the name can't be changed, or null
+ */
+export function createAppearance(look, preview, { nameLocked = null, onChange = () => {}, actions = null } = {}) {
   const mini = createMini(preview);
   const root = h('div', { class: 'look' });
-  const name = field('VA name', { value: look.name, required: true, maxlength: '60', oninput: (value) => { look.name = value; name.say(null); draw(); } });
+  const name = field('VA name', { value: look.name, required: true, maxlength: '60', locked: nameLocked, oninput: (value) => { look.name = value; name.say(null); draw(); } });
   const colours = {};
 
   const colour = (key, label) => {
@@ -60,13 +63,14 @@ export function createAppearance(look, preview) {
   function draw() {
     root.style.setProperty('--va-ink', palette(look.primary, look.secondary).ink);
     mini.update(look);
+    onChange();
   }
   root.append(
     h('div', { class: 'look-form' },
       h('div', { class: 'is-narrow' }, name.element),
       h('div', { class: 'look-row' }, colour('primary', 'Primary colour'), colour('secondary', 'Secondary colour')),
       h('p', { class: 'look-hint' }, 'Hex or RGB, like #00594F or 0, 89, 79. Text colours adjust by themselves.'),
-      h('div', { class: 'look-row' }, logo('light', 'Logo on light areas'), logo('dark', 'Logo on dark areas'))),
+      h('div', { class: 'look-row' }, logo('light', 'Logo on light areas'), logo('dark', 'Logo on dark areas')), actions),
     h('div', null, h('div', { class: 'ui-label' }, 'Live preview'), mini.element));
   draw();
   return { element: root, name, wrongColour: () => Object.values(colours).find((input) => input.getAttribute('aria-invalid') === 'true') };

@@ -147,6 +147,18 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Values from `custom/config.php` win and can't be changed in the browser; a broken `config.php` is explained to staff only
 - The demo saves nothing and refuses real-looking secrets
 
+**Console settings**
+- Every state of the console and the setup page fits 320, 390, 1000 and 1280 pixels, also with texts that are 30% longer, and everything to click has a name
+- The whole setup, and moving, switching and saving slides, work with the keyboard only. Dragging works with a mouse and a finger, and Escape cancels it
+- Slides that are off keep their place; `slides` alone decides what pilots see
+- "Everyone else" can be renamed, but not moved or removed, and the server refuses other lists, also from `config.php`
+- Slides, activities, the VA name, consent texts and the privacy policy link can't change while Debrief is on. The server checks this too, not only the page
+- Values from `config.php` are locked, and the explanation is shown once
+- Unsaved changes: leaving, going back and signing out ask first; the bar never covers the focused field
+- The live preview shows the slide of the field in use, with unsaved changes, in the VA's language and units
+- Errors have a symbol and a text in the calculated colours. There is no red in any style file
+- In Firefox, which the automatic tests don't cover, check every state by hand or with a script before a release
+
 **Landing limit**
 - Feet per minute with the VA's limit: just below, exactly at and just above it, and 0
 

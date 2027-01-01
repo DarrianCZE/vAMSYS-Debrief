@@ -1,149 +1,441 @@
-// The staff console. In phase 2 it only shows its look: every action stays on this page.
-import { brand } from './shapes.js';
-import { h, pageData, s } from './dom.js';
-import { applyPalette, palette, parseColour } from './palette.js';
+// The staff console: the main switch, the first page, the settings sections, and the login.
+// Everything that needs the server goes through "server", so the demo can use a made-up one.
+import { createAppearance } from './appearance.js';
+import { SECTIONS, WHILE_ON, fileBox } from './console-sections.js';
+import { h } from './dom.js';
+import { applyPalette, palette } from './palette.js';
+import { createPreview } from './preview.js';
+import { NO_STAFF, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
+import { arrowIcon, ask, box, button, code, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
 
-const data = pageData();
-const state = { on: false, opens: data.opens, closes: data.closes, name: data.va.name, primary: data.va.primary, secondary: data.va.secondary, logos: {} };
-const date = (day) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
-const waiting = () => (state.on && phase() === 'open' ? data.queue : 0);
-const phase = () => (data.today < state.opens ? 'before' : data.today > state.closes ? 'after' : 'open');
+const MINUTE = 60000;
+const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
+const LOGIN = {
+  refused: { kind: 'problem', title: 'You’re not on the staff list.', text: (id) => ['Your pilot ID is ', h('strong', null, String(id)), '. Send it to someone who can add you.'] },
+  ended: { text: () => 'You were signed out after 30 minutes. Log in again.' },
+  busy: { kind: 'warning', text: () => 'Too many people tried to log in. Wait a minute, then try again.' },
+};
+const read = (settings, path) => path.split('.').reduce((value, key) => value[key], settings);
+const write = (settings, path, value) => {
+  const keys = path.split('.');
+  const last = keys.pop();
+  keys.reduce((group, key) => group[key], settings)[last] = value;
+};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const button = (label, onclick, className = '') => h('button', { class: `c-button ${className}`, type: 'button', onclick }, label);
-const message = h('p', { class: 'c-message', role: 'status' });
-let messageTimer;
-function say(text) {
-  message.textContent = text;
-  clearTimeout(messageTimer);
-  messageTimer = setTimeout(() => { message.textContent = ''; }, 6000);
-}
-const demoOnly = (what) => () => say(`${what} This is a demo, so nothing was saved.`);
+/**
+ * @param server what needs the server, see console-demo.js
+ * @param data   everything the page shows, changed in place: va, year, today, dates, on, waiting, security,
+ *               airline, secret, settings, inFile, and what the sections choose from
+ */
+export function createConsole(root, { server, data }) {
+  let page = { dirty: () => false }; // what is open now
+  let sessionTimer = null;
+  const stopped = new AbortController();
+  const { signal } = stopped;
+  const staffName = () => `${data.va.name || 'Your VA'} staff`;
+  const paint = () => applyPalette(document.documentElement, palette(data.va.primary, data.va.secondary));
+  const phase = () => (data.today < data.dates.opens ? 'before' : data.today > data.dates.closes ? 'after' : 'open');
+  const inFile = (path) => data.inFile.some((entry) => entry === path || path.startsWith(`${entry}.`));
 
-// Status and main switch
-const title = h('h1', { class: 'c-status' });
-const explanation = h('p', { class: 'c-explanation' });
-const switchButton = h('button', { class: 'c-switch', type: 'button', role: 'switch', 'aria-labelledby': 'switch-label', onclick: toggle }, h('span', { class: 'c-knob' }));
-const switchLabel = h('span', { id: 'switch-label', class: 'c-switch-label' });
-const queue = h('div', { class: 'c-queue' });
-const confirmText = h('p');
-const confirm = h('dialog', { class: 'c-dialog', 'aria-labelledby': 'confirm-title' },
-  h('h2', { id: 'confirm-title' }, 'Turn Debrief off now?'), confirmText,
-  h('div', { class: 'c-row' },
-    button('Turn off', () => { confirm.close(); set(false); }, 'is-main'),
-    button('Keep it on', () => confirm.close())));
-
-function toggle() {
-  if (state.on && waiting() > 0) {
-    confirmText.textContent = `${waiting()} pilots are waiting or loading. They will see a friendly message, and nothing of theirs is kept.`;
-    confirm.showModal();
-  } else set(!state.on);
-}
-function set(on) {
-  if (on && !state.name.trim()) return say('Enter the VA name first. The consent text needs it.');
-  state.on = on;
-  update();
-}
-function update() {
-  title.textContent = state.on ? 'On' : 'Off';
-  explanation.textContent = !state.on
-    ? 'Pilots see the closed screen. Only staff can view their own Debrief, for testing.'
-    : { before: `Pilots can open it from ${date(state.opens)}.`, open: `Pilots can open it until the end of ${date(state.closes)}.`, after: `It closed at the end of ${date(state.closes)}. Change the dates to open it again.` }[phase()];
-  switchButton.setAttribute('aria-checked', String(state.on));
-  switchLabel.textContent = state.on ? 'Turn Debrief off' : 'Turn Debrief on';
-  queue.textContent = String(waiting());
-}
-
-// Dates
-const dateError = h('p', { class: 'c-error', role: 'alert' });
-const dateField = (key, label) => h('label', { class: 'c-field' }, label, h('input', { type: 'date', class: 'c-input', value: state[key], onchange: (event) => { draft[key] = event.target.value; } }));
-const draft = { opens: state.opens, closes: state.closes };
-function saveDates() {
-  const wrong = !draft.opens || !draft.closes ? 'Choose both dates.'
-    : draft.closes < draft.opens ? 'The closing date must be after the opening date.'
-    : draft.opens.slice(0, 4) !== draft.closes.slice(0, 4) ? 'Both dates must be in the same year, so the year shown can’t change while Debrief is open.' : '';
-  dateError.textContent = wrong;
-  if (wrong) return;
-  Object.assign(state, draft);
-  update();
-  demoOnly('The dates look right.')();
-}
-
-// Appearance with live preview
-const preview = h('div', { class: 'stage c-preview', role: 'img', 'aria-label': 'Preview of a slide in your colours' });
-function drawPreview() {
-  const colours = palette(state.primary, state.secondary);
-  applyPalette(document.documentElement, colours);
-  const dark = colours['on-primary'] === '#ffffff';
-  preview.replaceChildren(h('div', { class: 'canvas' }, h('div', { class: 'slide tone-primary' },
-    s('svg', { class: 'backdrop', viewBox: '0 0 390 844', preserveAspectRatio: 'none' },
-      s('path', { d: 'M0 560 C130 540 270 430 390 200 L390 844 L0 844 Z', class: 'fill-secondary' }),
-      s('path', { d: 'M0 524 C130 504 262 400 390 158 L390 200 C270 430 130 540 0 560 Z', class: 'fill-white' })),
-    h('div', { class: 'body split c-preview-body' },
-      h('div', null, h('div', { class: 'header' }, brand({ name: state.name || 'Your VA', logos: state.logos }, dark)), h('div', { class: 'number c-preview-number' }, '148'), h('p', { class: 'lead' }, 'flights, Alex.')),
-      h('div', { class: 'right on-secondary' }, h('div', { class: 'number c-preview-number' }, '312'), h('p', { class: 'lead' }, 'hours in the air'))))));
-}
-function colourField(key, label) {
-  const error = h('p', { class: 'c-error', id: `${key}-error`, role: 'alert' });
-  const picker = h('input', { type: 'color', class: 'c-swatch', value: state[key], 'aria-label': `${label}: colour picker`, oninput: () => { text.value = picker.value; apply(picker.value); } });
-  const text = h('input', { type: 'text', class: 'c-input c-colour', value: state[key], spellcheck: 'false', autocomplete: 'off', 'aria-describedby': `${key}-error`, oninput: () => apply(text.value) });
-  function apply(value) {
-    const colour = parseColour(value);
-    text.setAttribute('aria-invalid', String(!colour));
-    error.textContent = colour ? '' : 'Write it as #00594F or 0, 89, 79.';
-    if (!colour) return;
-    picker.value = colour;
-    state[key] = colour;
-    drawPreview();
+  function place(element, focus = true) {
+    root.replaceChildren(element);
+    scrollTo(0, 0);
+    if (focus) [...element.querySelectorAll('[data-heading]')].find((entry) => entry.offsetParent !== null)?.focus();
   }
-  return h('div', { class: 'c-field' }, h('label', { for: `field-${key}` }, label), h('div', { class: 'c-row' }, picker, Object.assign(text, { id: `field-${key}` })), error);
-}
-function logoField(key, label) {
-  const frame = h('div', { class: `c-logo is-${key}` }, 'Your logo');
-  const error = h('p', { class: 'c-error', role: 'alert' });
-  const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'sr-only', id: `logo-${key}`, onchange: async () => {
-    const file = input.files[0];
-    if (!file) return;
-    error.textContent = '';
-    try {
-      if (file.size > 1024 * 1024) throw new Error('The file is larger than 1 MB.');
-      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('Please use PNG, JPEG or WebP.');
-      const image = await createImageBitmap(file).catch(() => { throw new Error('This file isn’t a picture we can read.'); });
-      if (image.width > 2000 || image.height > 2000) throw new Error('The picture is larger than 2000 × 2000 pixels.');
-      state.logos[key] = URL.createObjectURL(file);
-      frame.replaceChildren(h('img', { src: state.logos[key], alt: `Chosen logo for ${key} areas` }));
-      drawPreview();
-    } catch (problem) { error.textContent = problem.message; }
-  } });
-  return h('div', { class: 'c-field' }, h('span', null, label), h('div', { class: 'c-row' }, frame, input, h('label', { class: 'c-button is-small', for: `logo-${key}` }, 'Choose', h('span', { class: 'sr-only' }, ` a ${label.toLowerCase()}`))), error);
-}
+  const heading = (tag, text, props = {}) => h(tag, { tabindex: '-1', 'data-heading': true, ...props }, text);
 
-const section = (heading, text, ...controls) => h('section', { class: 'c-section' }, h('div', { class: 'c-about' }, h('h2', null, heading), h('p', null, text)), controls);
+  /** Asks before unsaved changes get lost. */
+  const mayLeave = async () => !page.dirty() || ask('Leave without saving?', 'Your changes will be lost.', 'Leave', 'Stay');
+  async function go(target, options = {}) {
+    if (!(await mayLeave())) return false;
+    // The phone's "back" returns to the first page instead of leaving the console.
+    if (target !== page.id) history.pushState({ console: target }, '');
+    open(target, options);
+    return true;
+  }
+  const open = (target, options = {}) => (target === 'overview' ? showOverview(options) : showSection(target, options));
+  addEventListener('popstate', async () => {
+    const target = history.state?.console ?? 'overview';
+    if (!page.id || target === page.id) return;
+    if (page.dirty()) {
+      history.pushState({ console: page.id }, '');
+      if (!(await mayLeave())) return;
+    }
+    open(target);
+  }, { signal });
+  addEventListener('beforeunload', (event) => { if (page.dirty()) event.preventDefault(); }, { signal });
 
-document.getElementById('app').append(h('div', { class: 'console' },
-  h('div', { class: 'c-side' },
-    h('p', { class: 'c-va' }, `${state.name} staff`),
-    h('p', { class: 'c-year' }, `The ${data.year} Debrief is`), title, explanation,
-    h('div', { class: 'c-row c-switch-row' }, switchButton, switchLabel),
-    h('p', { class: 'c-hint' }, 'Off overrules the dates and takes effect at once.')),
-  h('main', { class: 'c-main' },
-    h('div', { class: 'c-top' }, h('span', null, 'You’ll be signed out in 28 minutes'), button('Sign out', demoOnly('You would be signed out now.'))),
-    message,
-    section('Dates', 'While the switch is on, Debrief opens and closes on these dates.', h('div', { class: 'c-row is-end' }, dateField('opens', 'Opens'), dateField('closes', 'Closes'), button('Save dates', saveDates)), dateError),
-    section('Test it yourself', 'View your own Debrief, even while it’s off. You’ll agree and log in like any pilot.', h('a', { class: 'c-button', href: '../?demo#screen=flow' }, 'View my Debrief')),
-    section('Airline data', `${data.airline.airports} airports and ${data.airline.aircraft} aircraft, downloaded ${date(data.airline.downloaded)}. No pilot data.`, button('Download now', demoOnly('The download would start now.'))),
-    section('Queue', 'Pilots waiting right now', queue),
-    section('Security check', 'All checks passed. Private files can’t be reached from the web.', button('Check again', demoOnly('The checks would run now.'))),
-    h('section', { class: 'c-appearance' },
-      h('h2', null, 'Appearance'),
-      h('div', { class: 'c-columns' },
-        h('div', { class: 'c-form' },
-          h('label', { class: 'c-field' }, 'VA name', h('input', { type: 'text', class: 'c-input c-name', value: state.name, maxlength: '60', oninput: (event) => { state.name = event.target.value; drawPreview(); } })),
-          h('div', { class: 'c-row is-top' }, colourField('primary', 'Primary colour'), colourField('secondary', 'Secondary colour')),
-          h('p', { class: 'c-note' }, 'Hex or RGB, like #00594F or 0, 89, 79. Text colours adjust by themselves.'),
-          h('div', { class: 'c-row is-top' }, logoField('light', 'Logo on light areas'), logoField('dark', 'Logo on dark areas')),
-          h('p', { class: 'c-note' }, 'PNG, JPEG or WebP, up to 1 MB. One logo is enough.'),
-          h('div', null, button('Save appearance', demoOnly('That would be your new look.'), 'is-main'))),
-        h('div', { class: 'c-preview-column' }, h('p', { class: 'c-label' }, 'Live preview'), preview)))),
-  confirm));
-update();
-drawPreview();
+  // --- The coloured side with the main switch ------------------------------------------------
+
+  function createSide(current) {
+    const status = heading(current ? 'p' : 'h1', '', { class: 'c-status', 'data-heading': !current });
+    const explanation = h('p', { class: 'c-explanation' });
+    const main = h('button', { class: 'c-switch', type: 'button', role: 'switch', 'aria-labelledby': 'switch-label', onclick: toggle }, h('span', { class: 'c-knob' }));
+    const label = h('span', { id: 'switch-label', class: 'c-switch-label' });
+    const reason = h('div', { class: 'c-reason' });
+    async function toggle() {
+      reason.replaceChildren();
+      if (!data.on) {
+        const problem = data.va.name.trim() === '' ? 'Enter the VA name first. The consent text needs it.' : data.security === 'failed' ? PRIVATE_FILES : null;
+        if (problem) return reason.replaceChildren(message('problem', problem));
+      } else if (data.waiting > 0 && !(await askTurnOff())) return undefined;
+      // Some fields are locked while Debrief is on, so the page is built again.
+      if (!(await mayLeave())) return undefined;
+      await server.turn(!data.on);
+      data.on = !data.on;
+      const at = scrollY;
+      open(page.id, { focus: false });
+      scrollTo(0, at);
+      return root.querySelector('.c-switch').focus();
+    }
+    status.textContent = data.on ? 'On' : 'Off';
+    explanation.textContent = !data.on ? 'Pilots see the closed screen. Only staff can view their own Debrief, for testing.'
+      : { before: `Pilots can open it from ${longDate(data.dates.opens)}.`, open: `Pilots can view their Debrief until ${longDate(data.dates.closes)}.`, after: `It closed at the end of ${longDate(data.dates.closes)}. Change the dates to open it again.` }[phase()];
+    main.setAttribute('aria-checked', String(data.on));
+    label.textContent = data.on ? 'Turn Debrief off' : 'Turn Debrief on';
+    return h('header', { class: current ? 'c-side only-wide' : 'c-side' },
+      h('p', { class: 'c-va' }, staffName()), h('p', { class: 'c-year' }, `The ${data.year} Debrief is`), status, explanation,
+      h('div', { class: 'c-switch-row' }, main, label), reason,
+      h('p', { class: 'c-hint' }, 'Off overrules the dates and takes effect at once.'),
+      h('nav', { class: 'c-nav only-wide', 'aria-label': 'Staff console' }, h('ul', null, [['overview', 'Overview'], ...Object.entries(SECTIONS).map(([id, { title }]) => [id, title])].map(([id, title]) =>
+        h('li', null, h('a', { href: `#${id}`, 'aria-current': id === (current ?? 'overview') ? 'page' : null, onclick: follow(id) }, title))))));
+  }
+  const follow = (id) => (event) => { event.preventDefault(); go(id); };
+  /** Approved as built, so it looks a little different from the newer dialogs. */
+  function askTurnOff() {
+    return new Promise((resolve) => {
+      const answer = (value) => () => { resolve(value); dialog.close(); };
+      const dialog = h('dialog', { class: 'c-dialog', 'aria-labelledby': 'confirm-title', onclose: () => { dialog.remove(); resolve(false); } },
+        h('h2', { id: 'confirm-title' }, 'Turn Debrief off now?'), h('p', null, `${data.waiting} pilots are waiting or loading. They will see a friendly message, and nothing of theirs is kept.`),
+        h('div', { class: 'button-line' }, button('Turn off', answer(true), { look: 'main' }), button('Keep it on', answer(false))));
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+  function sessionLine() {
+    const text = h('span');
+    const update = () => {
+      const left = Math.ceil((server.sessionEnds() - Date.now()) / MINUTE);
+      if (left <= 0) return showLogin('ended');
+      text.textContent = `You’ll be signed out in ${left} ${left === 1 ? 'minute' : 'minutes'}`;
+      return undefined;
+    };
+    clearInterval(sessionTimer);
+    sessionTimer = setInterval(update, 10000);
+    update();
+    return h('div', { class: 'c-top' }, text, button('Sign out', async () => { if (await mayLeave()) { await server.signOut(); showLogin(); } }));
+  }
+
+  // --- First page ------------------------------------------------------------------------------
+
+  const row = (title, text, control, ...more) => h('section', { class: 'c-row' }, h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', null, title), h('div', { class: 'c-text' }, text)), control), more);
+  /** "Saved." for a moment, for rows without the bar at the bottom. */
+  const saved = (host) => {
+    const note = message('fine', 'Saved.');
+    host.replaceChildren(note);
+    setTimeout(() => note.remove(), 4000);
+  };
+
+  function showOverview({ focus = true, adding = false, test = null } = {}) {
+    const dates = { ...data.dates };
+    const look = { ...data.va, logos: { ...data.va.logos } };
+    paint();
+    page = { id: 'overview', dirty: () => !same(dates, data.dates) || !same(look, data.va) };
+    place(h('div', { class: 'console' }, createSide(null), h('main', { class: 'c-main' },
+      sessionLine(), datesRow(dates),
+      row('Test it yourself', 'View your own Debrief, even while it’s off. You’ll agree and log in like any pilot.', h('a', { class: 'ui-button', href: server.testAddress }, 'View my Debrief')),
+      airlineRow({ adding, test }),
+      row('Queue', 'Pilots waiting right now', h('div', { class: 'c-queue' }, String(data.on && phase() === 'open' ? data.waiting : 0))),
+      securityRow(), appearanceRow(look),
+      h('section', { class: 'c-row c-settings only-phone' }, h('h2', null, 'Settings'), h('nav', { 'aria-label': 'Settings' }, h('ul', null, Object.entries(SECTIONS).map(([id, { title }]) =>
+        h('li', null, h('a', { href: `#${id}`, onclick: follow(id) }, h('span', null, title), arrowIcon.right())))))))), focus);
+  }
+
+  function datesRow(dates) {
+    const result = h('div', { class: 'ui-message-place' });
+    const input = (key, label) => h('label', { class: 'c-date' }, label, h('input', { type: 'date', class: 'ui-input', value: dates[key], onchange: (event) => { dates[key] = event.target.value; } }));
+    const save = async () => {
+      const wrong = !dates.opens || !dates.closes ? 'Choose both dates.'
+        : dates.closes < dates.opens ? 'The closing date must be after the opening date.'
+        : dates.opens.slice(0, 4) !== dates.closes.slice(0, 4) ? 'Both dates must be in the same year, so the year shown can’t change while Debrief is open.' : null;
+      if (wrong) return result.replaceChildren(message('problem', wrong));
+      await server.saveDates({ ...dates });
+      data.dates = { ...dates };
+      const old = root.querySelector('.c-side');
+      old.replaceWith(createSide(null));
+      return saved(result);
+    };
+    return row('Dates', 'While the switch is on, Debrief opens and closes on these dates.', h('div', { class: 'c-dates' }, input('opens', 'Opens'), input('closes', 'Closes'), button('Save dates', save)), result);
+  }
+
+  function securityRow() {
+    const text = h('div');
+    const again = button('Check again', async () => {
+      data.security = 'running';
+      draw();
+      data.security = await server.securityCheck();
+      draw();
+    });
+    const draw = () => {
+      setUsable(again, data.security !== 'running');
+      text.replaceChildren(data.security === 'fine' ? 'All checks passed. Private files can’t be reached from the web.' : data.security === 'running' ? message('waiting', 'Security check is running ...') : message('problem', PRIVATE_FILES));
+    };
+    draw();
+    return row('Security check', text, again);
+  }
+
+  function airlineRow({ adding: startAdding, test: shownTest }) {
+    const host = h('div', { class: 'c-row' });
+    const { airline, secret } = data;
+    let adding = startAdding;
+    let test = null;
+    const again = (selector) => { draw(); host.querySelector(selector)?.focus(); };
+    const remove = async () => {
+      if (!(await ask('Remove the secret?', 'You need a new one for the next download.', 'Remove'))) return;
+      await server.removeSecret();
+      secret.saved = null;
+      if (airline.state === 'done') airline.revoke = true;
+      airline.state = null;
+      test = null;
+      again('.secret-add');
+    };
+    const download = async () => {
+      airline.state = 'running';
+      airline.progress = [0, 1];
+      draw();
+      const result = await server.download((done, all) => { airline.progress = [done, all]; draw(); });
+      Object.assign(airline, result);
+      draw();
+    };
+    const open = () => { adding = true; draw(); host.querySelector('.c-box input').focus(); };
+    const small = (label, onclick, props = {}) => button(label, onclick, { look: `small ${props.class ?? ''}`, 'aria-label': props.name });
+
+    function secretForm() {
+      // The saved secret stays until the new one is saved.
+      const values = { opsClient: String(secret.client ?? ''), secretSaved: null };
+      const form = createSecretForm(values, server);
+      const close = () => { adding = false; again(secret.saved ? '.secret-replace' : '.secret-add'); };
+      const save = button('Save', async () => {
+        const wrong = form.check(true);
+        if (wrong) return wrong.input.focus();
+        secret.saved = await server.saveSecret(values.opsClient, form.secret.input.value);
+        form.secret.input.value = '';
+        secret.client = values.opsClient;
+        Object.assign(airline, { revoke: false, state: airline.state === 'done' ? null : airline.state });
+        return close();
+      }, { look: 'main' });
+      if (shownTest) form.show(shownTest);
+      return h('div', { class: 'c-box is-form' }, form.id.element, form.secret.element, h('div', { class: 'button-row' }, form.test, form.result), h('div', { class: 'button-line' }, button('Cancel', close), save));
+    }
+    function secretBox() {
+      if (adding) return secretForm();
+      return h('div', { class: 'c-box' }, h('span', { class: 'c-secret' }, secret.saved && symbol('locked'), h('span', null, `Secret for the download: ${secret.saved ? `Saved on ${longDate(secret.saved)}` : 'Not set'}`)),
+        h('div', { class: 'button-line' }, secret.saved ? [
+          small('Replace', open, { class: 'secret-replace', name: 'Replace the secret' }),
+          small('Test', async () => { test = 'testing'; draw(); test = await server.testSecret(secret.client, null); again('.secret-test'); }, { class: 'secret-test', name: 'Test the secret' }),
+          small('Remove', remove, { name: 'Remove the secret' }),
+        ] : small('Add', open, { class: 'secret-add', name: 'Add a secret' })));
+    }
+    function draw() {
+      const names = airline.downloaded && `${airline.airports} airports and ${airline.aircraft} aircraft, downloaded ${longDate(airline.downloaded)}. No pilot data.`;
+      const [done, all] = airline.progress ?? [0, 1];
+      const what = `Aircraft: ${done} of ${all} fleets`;
+      const label = { stopped: 'Continue', done: 'Remove the secret' }[airline.state] ?? 'Download now';
+      const action = button(label, airline.state === 'done' ? remove : download);
+      setUsable(action, airline.state === 'done' || (secret.saved !== null && airline.state !== 'running'));
+      const text = {
+        running: () => what,
+        stopped: () => message('warning', 'The download stopped halfway.'),
+        refused: () => message('problem', 'vAMSYS refused the secret.'),
+        silent: () => message('warning', 'vAMSYS didn’t answer. Try again in a minute.'),
+        positions: () => message('warning', 'The airport positions are missing. Download again to get the map of the year.'),
+        done: () => message('fine', `Downloaded: ${airline.airports} airports and ${airline.aircraft} aircraft. You no longer need the secret this year.`),
+      }[airline.state]?.() ?? names ?? (secret.saved ? 'No names yet. Without them, some slides are left out.' : 'Add a secret to download the names.');
+      const bar = () => {
+        const element = h('div', { class: 'c-progress', role: 'progressbar', 'aria-label': what, 'aria-valuemin': '0', 'aria-valuemax': String(all), 'aria-valuenow': String(done) }, h('div'));
+        element.firstChild.style.width = `${(100 * done) / all}%`;
+        return element;
+      };
+      host.replaceChildren(h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', null, 'Airline data'), h('div', { class: 'c-text' }, text)), action));
+      if (airline.state === 'running') host.append(h('div', { class: 'c-extra' }, bar()));
+      else if (!['stopped', 'done'].includes(airline.state)) host.append(h('div', { class: 'c-extra' }, airline.revoke && !secret.saved && !adding && message('note', 'Now revoke the client in Orwell, too.'), secretBox(), test && testMessage()));
+    }
+    const testMessage = () => {
+      const values = { opsClient: String(secret.client), secretSaved: secret.saved };
+      const form = createSecretForm(values, server);
+      form.show(test);
+      return form.result;
+    };
+    draw();
+    return host;
+  }
+
+  function appearanceRow(look) {
+    const result = h('div', { class: 'ui-message-place' });
+    const save = button('Save appearance', async () => {
+      if (look.name.trim() === '') {
+        form.name.say('problem', 'Enter the name of your VA. Pilots see it on the first screen.');
+        return form.name.input.focus();
+      }
+      if (form.wrongColour()) return form.wrongColour().focus();
+      await server.saveLook(look);
+      Object.assign(data.va, look, { logos: { ...look.logos } });
+      paint();
+      root.querySelector('.c-va').textContent = staffName();
+      return saved(result);
+    }, { look: 'main' });
+    const form = createAppearance(look, { texts: data.texts, year: data.year }, { nameLocked: data.on ? WHILE_ON : null, actions: [h('div', null, save), result] });
+    return h('section', { class: 'c-row' }, h('h2', null, 'Appearance'), form.element);
+  }
+
+  // --- Settings sections -------------------------------------------------------------------------
+
+  /** The bar that appears after a change and stays at the bottom of the window. */
+  function createBar(onSave, onDiscard) {
+    const status = h('div', { class: 'bar-status', role: 'status' });
+    const buttons = h('div', { class: 'button-line' });
+    const element = h('div', { class: 'save-bar', hidden: true }, status, buttons);
+    let timer;
+    return {
+      element,
+      /** @param state null, dirty, saving, saved or failed */
+      show(state) {
+        clearTimeout(timer);
+        element.hidden = state === null;
+        document.documentElement.classList.toggle('has-save-bar', state !== null);
+        if (state === null) return;
+        if (element.dataset.state !== state) {
+          element.dataset.state = state;
+          const icon = { saving: 'waiting', saved: 'fine', failed: 'problem' }[state];
+          status.replaceChildren(...[icon && symbol(icon, 24), h('span', null, { dirty: 'You have unsaved changes.', saving: 'Saving ...', saved: 'Saved.', failed: 'That couldn’t be saved. Nothing was changed.' }[state])].filter(Boolean));
+          if (state === 'saved') buttons.replaceChildren();
+          else if (buttons.children.length === 0) buttons.append(button('Discard', onDiscard), button('Save', onSave, { look: 'main' }));
+          [...buttons.children].forEach((one) => setUsable(one, state !== 'saving'));
+        }
+        if (state === 'saved') timer = setTimeout(() => { element.dataset.state = ''; this.show(null); }, 4000);
+      },
+    };
+  }
+
+  /** The bar must never cover what is in use. */
+  root.addEventListener('focusin', ({ target }) => {
+    const bar = root.querySelector('.save-bar:not([hidden])');
+    if (!bar || bar.contains(target)) return;
+    const hidden = target.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top;
+    if (hidden > 0) scrollBy(0, hidden);
+  }, { signal });
+
+  function showSection(id, options = {}) {
+    const section = SECTIONS[id];
+    const closed = id === 'protected' && !server.protectedOpen();
+    paint();
+    const saved_ = () => Object.fromEntries(section.paths.map((path) => [path, structuredClone(read(data.settings, path))]));
+    const draft = saved_();
+    options.edit?.(draft);
+    const merged = () => {
+      const all = structuredClone(data.settings);
+      for (const path of section.paths) write(all, path, structuredClone(draft[path]));
+      return all;
+    };
+    const preview = section.preview && createPreview({ story: data.story, settings: merged, look: () => data.va, texts: data.texts, start: section.preview });
+    const wholeInFile = section.lock && section.paths.some(inFile);
+    const dirty = () => !closed && (options.dirty === true || !same(draft, saved_()));
+    const bar = createBar(save, () => open(id, { ...options, edit: null, check: false, dirty: false, bar: null }));
+    page = { id, dirty };
+    const api = {
+      draft, options, server, go, inFile, on: data.on, settings: data.settings, texts: data.texts, standardTitles: data.standardTitles, languages: data.languages, timezones: data.timezones,
+      locked: Boolean(wholeInFile || (section.lock && data.on)), protectedOpen: server.protectedOpen(), protectedPaths: SECTIONS.protected.paths,
+      changed() { options.dirty = false; bar.show(dirty() ? 'dirty' : null); preview?.changed(); },
+      show: (slide, more) => preview?.show(slide, more),
+      async openProtected() { page = { id, dirty: () => false }; open('protected'); },
+    };
+    const built = section.build(api, options);
+    async function save() {
+      const wrong = built.check?.();
+      if (wrong) return (wrong.input ?? wrong).focus();
+      bar.show('saving');
+      const fine = await server.save(id, structuredClone(draft));
+      if (!fine) return bar.show('failed');
+      options.dirty = false;
+      for (const path of section.paths) write(data.settings, path, structuredClone(draft[path]));
+      bar.show('saved');
+      // "Save" is gone now, so the focus needs another place.
+      return [...root.querySelectorAll('[data-heading]')].find((entry) => entry.offsetParent !== null)?.focus({ preventScroll: true });
+    }
+    place(h('div', { class: 'console is-section' }, createSide(id),
+      h('header', { class: 'c-head only-phone' }, h('div', null, h('a', { href: '#overview', onclick: follow('overview') }, arrowIcon.left(), 'Overview'), h('span', null, `Debrief is ${data.on ? 'on' : 'off'}`)), heading('h1', section.title)),
+      h('main', { class: 'c-main' }, h('div', { class: 'only-wide' }, sessionLine()),
+        h('div', { class: 'c-title' }, heading('h1', section.title, { class: 'only-wide' }), section.intro && h('p', { class: 'section-text' }, section.intro)),
+        preview && preview.button,
+        h('div', { class: 'c-columns' }, h('div', { class: 'c-form' }, wholeInFile ? fileBox() : section.lock && data.on ? box('locked', WHILE_ON) : null, built.element), preview && preview.element),
+        bar.element)), options.focus !== false);
+    preview?.show(options.slide ?? section.preview, options.open && id === 'titles' ? { rule: draft.titles.find(({ rule }) => rule === options.open) } : {});
+    if (options.preview) preview.open();
+    if (options.bar) bar.show(options.bar);
+    else if (dirty()) bar.show('dirty');
+    else bar.show(null);
+    if (options.check) built.check?.();
+    if (options.focus !== false) built.focus?.focus();
+  }
+
+  // --- Login ---------------------------------------------------------------------------------------
+
+  /** @param kind refused, ended, busy, or null */
+  function showLogin(kind = null, { id = null, focus = true } = {}) {
+    clearInterval(sessionTimer);
+    document.documentElement.classList.remove('has-save-bar');
+    paint();
+    page = { dirty: () => false };
+    const { kind: icon = null, title = 'Staff console', text = null } = LOGIN[kind] ?? {};
+    const login = button('Log in with vAMSYS', async () => {
+      setUsable(login, false);
+      const answer = await server.login();
+      if (answer.error) showLogin(answer.error, answer);
+      else { Object.assign(data, answer.data ?? {}); open('overview'); }
+    }, { look: 'on-primary' });
+    place(h('div', { class: `full-page is-login${icon === 'problem' ? ' is-refused' : ''}` }, fullStands(),
+      h('div', { class: 'full-name' }, icon === 'problem' ? staffName() : data.va.name),
+      h('main', null, icon && symbol(icon, 52), heading('h1', title), text && h('p', { role: icon ? 'alert' : 'status' }, text(id)), login,
+        h('div', { class: 'login-help' }, h('a', { class: 'ui-link', href: '#code', onclick: (event) => { event.preventDefault(); showRecover(); } }, 'I can’t log in any more')))), focus);
+  }
+
+  /** The way in for the owner if nobody on the staff list can log in. It opens the staff list and nothing else. */
+  function showRecover({ error = null, list = false, dirty: forced = false, focus = true } = {}) {
+    clearInterval(sessionTimer);
+    paint();
+    const frame = (text, ...main) => h('div', { class: 'setup-page is-recover' },
+      h('header', { class: 'start-side' }, h('div', { class: 'row' }, heading('h1', 'Staff console'), h('div', { class: 'only-phone' }, planeIcon(76, 0))), h('p', null, text), sideStand()),
+      h('main', { class: 'start-main' }, h('div', { class: 'start-content' }, main)));
+    if (!list) {
+      page = { dirty: () => false };
+      const entry = createCodeEntry({ label: 'Continue', server, onAccepted: () => showRecover({ list: true }) });
+      if (error) entry.show(error);
+      place(frame('I can’t log in any more', h('p', { class: 'setup-text' }, 'Open your server’s files and copy the code from this file: ', code('var/setup-code.php')),
+        entry.control.element, h('div', null, entry.start), h('p', { class: 'fine-print' }, 'The code opens only the staff list.')), focus);
+      return;
+    }
+    const ids = [...data.settings.staff];
+    const nobody = h('div', { class: 'ui-message-place' });
+    const dirty = () => forced || !same(ids, data.settings.staff);
+    page = { dirty };
+    const bar = createBar(async () => {
+      bar.show('saving');
+      if (!(await server.save('staff', { staff: [...ids] }))) return bar.show('failed');
+      forced = false;
+      data.settings.staff = [...ids];
+      return showLogin();
+    }, () => { forced = false; showRecover({ list: true }); });
+    const staff = createStaffList(ids, () => {
+      nobody.replaceChildren(...(ids.length === 0 ? [message('warning', NO_STAFF)] : []));
+      bar.show(dirty() ? 'dirty' : null);
+    });
+    place(frame('Only the staff list is open.', h('h2', { class: 'recover-title' }, 'Who may manage Debrief?'), staff.list, nobody, h('div', { class: 'is-narrow' }, staff.other.element), bar.element), focus);
+    staff.draw();
+  }
+
+  return {
+    showOverview, showSection, showLogin, showRecover,
+    stop() { stopped.abort(); clearInterval(sessionTimer); document.documentElement.classList.remove('has-save-bar'); },
+  };
+}

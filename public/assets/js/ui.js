@@ -32,7 +32,7 @@ export const box = (kind, text, ...more) =>
   h('div', { class: `ui-box ${{ problem: 'is-filled', warning: 'is-outlined' }[kind] ?? 'is-pale'}`, role: role(kind) },
     h('div', { class: 'ui-box-main' }, symbol(kind, 28), h('div', { class: 'ui-box-text' }, text)), more);
 
-/** @param look main, line (default), or small */
+/** @param look main, line (default), small, on-primary */
 export const button = (label, onclick, { look = 'line', ...props } = {}) =>
   h('button', {
     class: `ui-button is-${look}`, type: 'button', ...props,
@@ -44,22 +44,33 @@ export const setUsable = (element, usable) => (usable ? element.removeAttribute(
 export const code = (text) => h('code', { class: 'ui-code' }, text);
 
 let count = 0;
+const newId = () => `u${++count}`;
+const lockLine = (text, id = null) => h('div', { class: 'ui-locked', id }, symbol('locked', 18), h('span', null, text));
+const arrow = (turn) => s('svg', { class: 'ui-arrow', viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true' }, s('path', { d: 'M10 16 L10 4 M4.6 9.2 L10 3.8 L15.4 9.2', transform: `rotate(${turn} 10 10)` }));
+export const arrowIcon = { left: () => arrow(-90), right: () => arrow(90) };
+
 /**
  * A text field with its label, help and message.
  *
  * @param hideHelp hides the help while a message is shown, because it could contradict it
  * @param beside   an element next to the input, such as a button
+ * @param unit     a text after a number
+ * @param options  [[value, label], ...] makes it a list to choose from
+ * @param locked   why it can't be changed, or null
  */
-export function field(label, { value = '', help = null, hideHelp = false, type = 'text', numeric = false, rows = 0, width = '', required = false, beside = null, oninput = () => {}, ...props } = {}) {
-  const id = `u${++count}`;
-  const input = h(rows ? 'textarea' : 'input', {
-    id, class: `ui-input ${width}`, type: rows ? null : type, rows: rows || null, inputmode: numeric ? 'numeric' : null, value,
-    autocomplete: type === 'password' ? 'new-password' : 'off', spellcheck: 'false', 'aria-required': required ? 'true' : null, oninput: () => oninput(input.value), ...props,
+export function field(label, { value = '', help = null, hideHelp = false, type = 'text', numeric = false, rows = 0, width = '', required = false, beside = null, unit = null, options = null, locked = null, oninput = () => {}, ...props } = {}) {
+  const id = newId();
+  const shared = { id, class: `ui-input ${width}${locked ? ' is-locked' : ''}`, value, oninput: () => oninput(input.value), ...props };
+  const input = options ? h('select', { ...shared, disabled: locked !== null }, options.map(([key, text]) => h('option', { value: key }, text))) : h(rows ? 'textarea' : 'input', {
+    type: rows ? null : type, rows: rows || null, inputmode: numeric ? 'numeric' : null, readonly: locked !== null,
+    autocomplete: type === 'password' ? 'new-password' : 'off', spellcheck: 'false', 'aria-required': required ? 'true' : null, ...shared,
   });
+  const body = options ? h('span', { class: 'ui-select' }, input, s('svg', { viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true' }, s('path', { d: 'M4 7 L10 13 L16 7' })))
+    : unit ? h('div', { class: 'ui-unit' }, input, h('span', null, unit)) : beside ? h('div', { class: 'ui-beside' }, h('div', { class: 'ui-grow' }, input), beside) : input;
   const helpText = help && h('div', { class: 'ui-help', id: `${id}-help` }, help);
   const place = h('div', { class: 'ui-message-place' });
   const describe = (ids) => (ids.length ? input.setAttribute('aria-describedby', ids.join(' ')) : input.removeAttribute('aria-describedby'));
-  const element = h('div', { class: 'ui-field' }, h('label', { for: id }, label), beside ? h('div', { class: 'ui-beside' }, h('div', { class: 'ui-grow' }, input), beside) : input, helpText, place);
+  const element = h('div', { class: 'ui-field' }, h('label', { for: id }, label), body, helpText, locked && lockLine(locked, `${id}-locked`), place);
   const control = {
     element,
     input,
@@ -73,11 +84,42 @@ export function field(label, { value = '', help = null, hideHelp = false, type =
       if (helpText) helpText.hidden = !showHelp;
       input.toggleAttribute('aria-invalid', false);
       if (kind === 'problem') input.setAttribute('aria-invalid', 'true');
-      describe([showHelp && `${id}-help`, kind && `${id}-message`].filter(Boolean));
+      describe([showHelp && `${id}-help`, locked && `${id}-locked`, kind && `${id}-message`].filter(Boolean));
     },
   };
-  describe(helpText ? [`${id}-help`] : []);
+  describe([helpText && `${id}-help`, locked && `${id}-locked`].filter(Boolean));
   return control;
+}
+
+/** One of a few, as round buttons. */
+export function choice(label, options, { value, locked = null, onchange = () => {} }) {
+  const name = newId();
+  return h('fieldset', { class: 'ui-choice' }, h('legend', null, label), h('div', null, options.map(([key, text]) =>
+    h('label', null, h('input', { type: 'radio', name, value: key, checked: key === value, disabled: locked !== null, onchange: () => onchange(key) }), text))), locked && lockLine(locked));
+}
+
+/** A switch. Locked ones stay focusable, and the text nearby says why. */
+export function toggle(label, checked, onchange, { locked = false } = {}) {
+  const element = h('button', { class: 'ui-toggle', type: 'button', role: 'switch', 'aria-checked': String(checked), 'aria-label': label, 'aria-disabled': locked ? 'true' : null, onclick: () => {
+    if (locked) return;
+    const on = element.getAttribute('aria-checked') !== 'true';
+    element.setAttribute('aria-checked', String(on));
+    onchange(on);
+  } }, h('span', { 'aria-hidden': 'true' }), h('span', { 'aria-hidden': 'true' }, s('svg', { viewBox: '0 0 24 24', width: 24, height: 24 }, s('path', { d: 'M7 12.4 L10.6 16 L17 8.6' }))));
+  return element;
+}
+
+/** Asks before something that can't be undone. Escape means "cancel". */
+export function ask(title, text, ok, cancel = 'Cancel') {
+  return new Promise((resolve) => {
+    let answer = false;
+    const close = (value) => () => { answer = value; dialog.close(); };
+    const id = newId();
+    const dialog = h('dialog', { class: 'ui-dialog', 'aria-labelledby': id, onclose: () => { dialog.remove(); resolve(answer); } },
+      h('h2', { id, tabindex: '-1', autofocus: true }, title), h('p', null, text), h('div', { class: 'ui-dialog-buttons' }, button(cancel, close(false)), button(ok, close(true), { look: 'main' })));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
 }
 
 export const isUrl = (value) => {
