@@ -43,4 +43,5 @@ If a document is wrong or contradicts another, say so and propose a fix. Don't s
 - Work in the phases in DESIGN.md, section 11. Stop where it says to stop.
 - Run the tests before saying something works, and show the result.
 - Update the documents in the same change as the behaviour they describe.
+- For a change to the look or a slide, show the owner two or three options in demo mode first. After the choice, update DESIGN.md, the pictures in `docs/design/` and the files in `docs/design/source/`. Say so if it needs more vAMSYS requests or new pilot data, because that affects the queue, the consent text and GDPR.md.
 - Move an item out of the *unverified* list only after the owner confirms it from a live test.

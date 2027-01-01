@@ -1,0 +1,55 @@
+// Design reference: calculates every colour from the VA's two colours.
+// The rules are explained in docs/DESIGN.md, section 9. Try other colours with
+// ?primary=5b1a6e&secondary=7fe0b0 at the end of a page's address.
+
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// amount 0 gives a, 1 gives b
+const mix = (a, b, amount) => {
+  const x = toRgb(a);
+  const y = toRgb(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, '0')).join('');
+};
+
+// WCAG 2 relative luminance and contrast ratio
+const luminance = (hex) => {
+  const [r, g, b] = toRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const x = luminance(a);
+  const y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+function palette(primary, secondary) {
+  const white = '#ffffff';
+  const black = '#000000';
+  const darker = contrast(primary, white) >= contrast(secondary, white) ? primary : secondary;
+  let ink = darker;
+  for (let t = 0; contrast(ink, white) < 9 && t <= 1; t += 0.05) ink = mix(darker, black, t);
+  const textOn = (area) => (contrast(white, area) >= 4.5 ? white : contrast(ink, area) >= 4.5 ? ink : black);
+  const button = contrast(primary, white) >= 3 ? primary : ink;
+  return {
+    primary,
+    secondary,
+    ink,
+    'on-primary': textOn(primary),
+    'on-secondary': textOn(secondary),
+    'track-primary': mix(primary, textOn(primary), 0.35),
+    'track-secondary': mix(secondary, textOn(secondary), 0.35),
+    soft: mix(ink, white, 0.2),
+    button,
+    'on-button': textOn(button),
+  };
+}
+
+if (typeof document !== 'undefined') {
+  const query = new URLSearchParams(location.search);
+  const pick = (name, fallback) => (/^[0-9a-f]{6}$/i.test(query.get(name) ?? '') ? '#' + query.get(name) : fallback);
+  const colours = palette(pick('primary', '#00594f'), pick('secondary', '#ffc72c'));
+  for (const [name, value] of Object.entries(colours)) document.documentElement.style.setProperty('--' + name, value);
+}

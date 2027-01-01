@@ -369,7 +369,7 @@ Also in `custom/`: `theme/` (optional fonts, backgrounds and SVG logos), `lang/`
 
 ![Three Livery screens](design/livery.png)
 
-The same screens in other VA colours: [design/livery-colours.png](design/livery-colours.png). All names and numbers are made up. The pictures show the style, not exact measurements. The other slides follow the same language.
+The same screens in other VA colours: [design/livery-colours.png](design/livery-colours.png). All names and numbers are made up. The exact shapes, sizes and colour calculation are in [design/source/](design/source/README.md), as plain HTML that opens in a browser. The other slides follow the same language.
 
 - **Typeface:** Archivo, self-hosted, in heavy weights for numbers and headings. Check and include its licence.
 - **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
