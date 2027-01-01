@@ -5,8 +5,8 @@ Status: in review with the owner. Nothing has been built yet.
 | Review step | Status |
 |---|---|
 | 1. Story and slides (sections 6 and 7) | Approved, 1 January 2027 |
-| 2. Look (section 9) | Name and colour rules agreed. Livery is the working direction, awaiting the owner's yes |
-| 3. What each VA can change (section 8) | Open |
+| 2. Look (section 9) | Approved, 1 January 2027 |
+| 3. What each VA can change (section 8) | Approved, 1 January 2027 |
 | 4. Technical side (sections 3, 4, 5 and 10) | Open |
 
 Development starts only when all four steps are approved.
@@ -32,6 +32,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 9 | Licence Apache-2.0 | Chosen by the owner |
 | 10 | Each VA sets a primary and a secondary colour, and the whole design adapts | Owner requirement |
 | 11 | The app is called Debrief | Chosen by the owner; the review pilots do after a flight |
+| 12 | A settings page creates the configuration file; there is no admin area | VA owners may not know PHP, and no accounts means much less to secure |
 
 ## 3. Flow
 
@@ -186,6 +187,27 @@ Needs at least 5 flights; otherwise skip the slide.
 
 ## 8. Configuration
 
+| | Settings |
+|---|---|
+| **Required** | VA name, logo, two colours, privacy policy link, vAMSYS client ID, redirect URI |
+| **Optional** | App title, year, slides and their order, all texts, pilot titles, featured activities, thank-you message, final button, units, language, time zone, Operations API client |
+| **Fixed** | Layout, animations, and how statistics are calculated, so the numbers mean the same at every VA |
+
+### Settings page
+
+A page with a form and a live preview of the slides, using made-up data. The VA owner fills it in, downloads the finished `config.php`, and uploads it to `custom/` with the logo.
+
+- It runs entirely in the browser. Nothing entered is sent anywhere, including the Operations API secret, and the page can't read or change anything on the server.
+- It never shows the settings of the running installation, so it needs no login. It can be switched off or deleted.
+- The owner can open an existing `config.php` from their computer to change it. Parse only the format this page writes, never run the file, and explain clearly when it can't be read.
+- Escape every value correctly for PHP, because it ends up in a file that the server runs.
+- Check for mistakes while typing: missing required settings, invalid colours, links without HTTPS, and a redirect URI that doesn't match the address of the page.
+- It lists the remaining steps, such as registering the vAMSYS client.
+
+Editing the file by hand must always remain possible.
+
+### File format
+
 Everything VA-specific lives in `custom/`, which updates never overwrite. Proposed format:
 
 ```php
@@ -239,7 +261,7 @@ Also in `custom/`: `theme/` (logo, and optional fonts and backgrounds), `lang/` 
 
 ## 9. Look and behaviour
 
-**Working direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Tail fins and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
+**Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Tail fins and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
 ![Three Livery screens](design/livery.png)
 
@@ -288,7 +310,7 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 ## 11. Build phases
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. **Stop for approval.**
-2. **Demo mode.** Made-up pilots, all slides, the themes and a theme switcher, without login. **Stop for design approval.**
+2. **Demo mode and settings page.** Made-up pilots, all slides, several colour pairs, and the settings page with its live preview, without login. **Stop for design approval.**
 3. **Login and live data**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Hardening.** Fix what the live test shows, then complete the tests in TESTING.md.
 5. **Release.** Installation guide for VA owners, privacy text, version 1.0.

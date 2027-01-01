@@ -41,6 +41,12 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Security headers are present
 - `custom/` can't be opened in a browser
 
+**Settings page**
+- Values with quotes, backslashes, `<?php`, `?>`, `$`, line breaks and emoji produce a valid file with exactly the same values, and never run as code
+- Opening a file and saving it again changes nothing
+- Broken, hand-edited and unrelated files are refused with a clear message and are never run
+- No network requests are made while filling in the form
+
 **Colours**
 - Text contrast is at least 4.5:1 for thousands of random colour pairs
 - Difficult pairs: both dark, both pale, two identical colours, black and white, pale primary with dark secondary
