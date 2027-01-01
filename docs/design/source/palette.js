@@ -39,6 +39,10 @@ function palette(primary, secondary) {
   // Routes use the secondary colour only where it stands out from both the sea and the land
   const route = contrast(secondary, primary) >= 3 && contrast(secondary, land) >= 2.4 ? secondary : text;
   const button = contrast(primary, white) >= 3 ? primary : ink;
+  // Lines, buttons and symbols on primary: the secondary colour only where it can be seen
+  const line = contrast(secondary, primary) >= 3 ? secondary : text;
+  // An area in the text colour of another one, such as the current section or the button in the band
+  const onReverse = (area) => (textOn(area) === white ? ink : white);
   return {
     primary,
     secondary,
@@ -52,12 +56,24 @@ function palette(primary, secondary) {
     'map-route': route,
     button,
     'on-button': textOn(button),
+    tint: mix(ink, white, 0.92),
+    'line-primary': line,
+    'on-line-primary': textOn(line),
+    'on-reverse-primary': onReverse(primary),
+    'on-reverse-secondary': onReverse(secondary),
   };
 }
 
 if (typeof document !== 'undefined') {
   const query = new URLSearchParams(location.search);
   const pick = (name, fallback) => (/^[0-9a-f]{6}$/i.test(query.get(name) ?? '') ? '#' + query.get(name) : fallback);
-  const colours = palette(pick('primary', '#00594f'), pick('secondary', '#ffc72c'));
-  for (const [name, value] of Object.entries(colours)) document.documentElement.style.setProperty('--' + name, value);
+  const root = document.documentElement;
+  // Pages without a VA look, such as the setup, name their own default colours
+  const own = (name, fallback) => (root.dataset[name] ? '#' + root.dataset[name] : fallback);
+  const set = (prefix, colours) => {
+    for (const [name, value] of Object.entries(colours)) root.style.setProperty('--' + prefix + name, value);
+  };
+  set('', palette(pick('primary', own('primary', '#00594f')), pick('secondary', own('secondary', '#ffc72c'))));
+  // The colours the owner enters during the setup, for the preview there
+  set('va-', palette('#00594f', '#ffc72c'));
 }
