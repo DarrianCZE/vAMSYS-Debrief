@@ -1,16 +1,28 @@
 # vAMSYS Wrapped
 
-A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual airline, shown as full-screen, tap-through story slides.
+A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual airline (VA), shown as full-screen, tap-through story slides.
 
 > 🚧 **In development.** Not ready for use yet.
 
 - **Made for your VA:** your own logo, colours, texts, languages and choice of slides
-- **Private by design:** flight data is fetched live from vAMSYS and is gone when the pilot closes the page
+- **No pilot data stored:** data is fetched live from vAMSYS and is gone when the pilot closes the page
 - **Easy to host:** plain PHP 8.2+, with no database, framework or build step
 - **Extendable:** each slide is a self-contained module
 
-Each virtual airline hosts its own copy and registers its own vAMSYS OAuth client.
+Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 
-*This is an unofficial community project, not affiliated with or endorsed by vAMSYS.*
+## Documentation
 
-Licensed under Apache-2.0.
+| Document | Contents |
+|---|---|
+| [docs/DESIGN.md](docs/DESIGN.md) | What is built and why: architecture, slides, configuration, security |
+| [docs/VAMSYS-API.md](docs/VAMSYS-API.md) | The vAMSYS API facts this project depends on |
+| [docs/VAMSYS-SETUP.md](docs/VAMSYS-SETUP.md) | Registering API clients, privacy policy requirements, vAMSYS rules |
+| [docs/TESTING.md](docs/TESTING.md) | Automated tests and the live test checklist |
+| [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |
+
+## Disclaimer
+
+This is an unofficial community project. It is not operated, run or endorsed by vAMSYS. vAMSYS is a registered trade mark of its owner.
+
+Licensed under [Apache-2.0](LICENSE).

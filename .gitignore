@@ -1,0 +1,14 @@
+# VA-specific configuration and secrets
+/custom/*
+!/custom/README.md
+
+# vAMSYS OpenAPI files: local reference only, not ours to redistribute
+/docs/vendor/
+
+# Local and editor files
+.env
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

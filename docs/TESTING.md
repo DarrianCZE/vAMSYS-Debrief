@@ -1,0 +1,61 @@
+# Testing
+
+Automated tests use mock responses only and never contact vAMSYS. They must run with one command, without extra services.
+
+## Automated tests
+
+**Statistics**
+- Year boundaries: `31 Dec 23:59:59`, `1 Jan 00:00:00`, and a flight crossing midnight at New Year
+- Times with a UTC offset other than zero
+- Every status, deleted flights, and flights without `departure_time`
+- Null values in every nullable field
+- Landing rates of null, 0, positive, -1 and -900
+- Ties for route, month, aircraft type and longest flight
+- No flights, 1 flight, 2 flights, 1,500 flights
+- Bookings missing for some flights, just above and just below the coverage limit
+
+**API client**
+- Several pages, an empty page, and stopping at the first flight before the year
+- A null `departure_time` in the middle of a page doesn't stop fetching
+- A repeated cursor doesn't cause an endless loop
+- 400 `invalid_grant`, 400 `invalid_client`, 401, 404 for a name, 429, 500, timeout
+- HTML with HTTP 200, invalid JSON, unknown extra fields
+- Few requests remaining: optional calls are skipped
+- No Operations API client: the slides listed in DESIGN.md are skipped
+
+**Privacy**
+- The response to the browser has no token, email, surname or raw flight list
+- No files are created or changed during a visit
+- No cookies, `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
+- Errors and logs contain no code, token or pilot data
+
+**Security**
+- Wrong, missing or reused `state` is rejected
+- The server refuses other origins, other methods, oversized bodies and any URL or path as input
+- HTML in first name, airport name, badge name and configuration text is shown as text
+- Security headers are present
+- `custom/` can't be opened in a browser
+
+**Configuration and interface**
+- Missing or wrong settings give a clear setup error
+- Installation in a subfolder works
+- All slides work with the keyboard, with reduced motion and at 320 px width
+- Long names and long translations don't break the layout
+
+## Demo pilots
+
+Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no flights, one without landing data, and one without an Operations API client.
+
+## Live test checklist (owner only)
+
+- [ ] Log in and check that the consent page shows the right scopes and privacy policy
+- [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`
+- [ ] Check the top route, smoothest landing and longest flight by hand
+- [ ] Check aircraft types against the logbook
+- [ ] Reload: the app asks for a new login
+- [ ] Refuse consent: a friendly message appears
+- [ ] Revoke access in vAMSYS, then try again
+- [ ] Test with a pilot who has many flights; note the time and number of requests
+- [ ] Count requests in the Orwell API log
+- [ ] Test on iPhone, Android and desktop, and save the summary image
+- [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository

@@ -1,0 +1,39 @@
+# Agent instructions
+
+vAMSYS Wrapped is a self-hosted PHP web app that shows a virtual airline pilot their year in review as story slides. Any vAMSYS virtual airline (VA) can host its own branded copy.
+
+## Read before changing anything
+
+1. `docs/DESIGN.md`: the source of truth for what is built and how
+2. `docs/VAMSYS-API.md`: API facts, including what is still unverified
+3. `docs/VAMSYS-SETUP.md`: vAMSYS rules the app must respect
+4. `docs/TESTING.md`: what must be tested
+5. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
+
+If a document is wrong or contradicts another, say so and propose a fix. Don't silently work around it.
+
+## Hard rules
+
+- **Never call the live vAMSYS API.** Use mock data. The owner does all live testing.
+- **Never store pilot data or tokens:** no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exception is in DESIGN.md, section 4.
+- **Never put secrets in the repository.** Real configuration lives in `custom/`, which is gitignored.
+- **Nothing VA-specific in the code:** no real VA names, logos, colours, airports or fleets. Use fictional VAs in demos and tests.
+- **Don't commit or push.** The owner does that.
+- **Don't guess API behaviour.** Anything marked *unverified* in VAMSYS-API.md must fail safely.
+- **Read-only:** only the endpoints listed in DESIGN.md, section 5, may be called.
+
+## Code
+
+- PHP 8.2+, `declare(strict_types=1)`, no framework and no Composer runtime dependencies.
+- Vanilla JavaScript modules and CSS, no build step, no CDN or other third-party requests.
+- Must run on ordinary shared hosting and under any subpath.
+- Statistics are pure functions with no network or clock access, so they can be tested.
+- Comments explain why, not what.
+- Escape all API and configuration text on output.
+
+## Working style
+
+- Work in the phases in DESIGN.md, section 11. Stop where it says to stop.
+- Run the tests before saying something works, and show the result.
+- Update the documents in the same change as the behaviour they describe.
+- Move an item out of the *unverified* list only after the owner confirms it from a live test.

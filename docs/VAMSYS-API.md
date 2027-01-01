@@ -1,0 +1,164 @@
+# vAMSYS API reference for this project
+
+Our own summary of what this app uses, based on the Pilot API and Operations API OpenAPI files (version 3.0.0) and the [vAMSYS API documentation](https://vamsys.co.uk/docs/orwell/api), checked on 1 January 2027. It is not official documentation.
+
+The full interactive documentation is on your vAMSYS instance at `/docs/pilot` and `/docs/operations`. Put your own copies of the OpenAPI files in `docs/vendor/` for local reference; that folder is gitignored.
+
+## Basics
+
+| | Pilot API | Operations API |
+|---|---|---|
+| Base URL | `https://vamsys.io/api/v3/pilot` | `https://vamsys.io/api/v3/operations` |
+| Used here for | The pilot's own data | Airport and fleet names only |
+| Login | Authorization Code + PKCE (S256) | Client Credentials |
+| Client secret | None | Yes, server only |
+| Access token lifetime | 1 hour | Use `expires_in`: the documentation says 24 hours, the OpenAPI file says 7 days |
+
+- Send `Authorization: Bearer {token}` **and** `Accept: application/json` on every call. Without the `Accept` header, vAMSYS can answer with an HTML redirect and HTTP 200, so also check the content type before parsing.
+- **Rate limit:** 100 requests per minute per airline, shared by all its clients on both APIs. See `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+- Most endpoints are marked *experimental* and may change. Ignore unknown fields and tolerate missing ones.
+
+## Pilot login
+
+**1. Send the pilot to** `GET https://vamsys.io/oauth/authorize`
+
+| Parameter | Value |
+|---|---|
+| `client_id` | The VA's Pilot API client ID |
+| `redirect_uri` | Exactly as registered |
+| `response_type` | `code` |
+| `scope` | `identity:basic pilot:read flights:read` |
+| `state` | Random value, checked on return |
+| `code_challenge` | `BASE64URL(SHA256(code_verifier))` |
+| `code_challenge_method` | `S256` |
+
+The verifier is 43–128 characters from `A-Z a-z 0-9 - . _ ~`.
+
+**2. vAMSYS returns** `?code=…&state=…`. The code must be used within 60 seconds.
+
+**3. Exchange it** with `POST https://vamsys.io/oauth/token`, urlencoded body: `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, `code_verifier`. The response has `token_type`, `expires_in`, `access_token` and `refresh_token`.
+
+Errors return HTTP 400: `invalid_grant` (code expired or verifier mismatch) or `invalid_client` (client ID wrong or client deactivated). API calls return 401 when the token is no longer valid.
+
+**Scopes**
+
+| Scope | Gives | Needed for |
+|---|---|---|
+| `identity:basic` | Name and email; always required | First name |
+| `flights:read` | Bookings, PIREPs, claims, logbook | All flight slides |
+| `pilot:read` | Profile, rank, statistics, badges | Badge slide only |
+
+Request `pilot:read` only when a slide that needs it is switched on.
+
+## Pagination
+
+Cursor only. Parameters: `page[size]` (default 15) and `page[cursor]`. The next cursor is in `meta.next_cursor`, and null means the last page. Pages must be fetched one after another. No total is returned.
+
+## Pilot API endpoints
+
+### `GET /user`
+
+Returns `data` with `id`, `first_name`, `last_name`, `email`, and `networks`, `discord`, `social` and `pilot` depending on scopes. Use `first_name` only.
+
+### `GET /pireps`
+
+Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or `departure_time` (prefix `-` for descending). **There is no date filter.**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | int | PIREP ID |
+| `booking_id` | int, null | Links to the booking |
+| `route_id`, `aircraft_id` | int, null | IDs only |
+| `departure_id`, `arrival_id` | int, null | Airport IDs only |
+| `callsign`, `flight_number` | string, null | |
+| `departure_time`, `arrival_time` | ISO 8601, null | Actual takeoff and landing |
+| `flight_time` | int, null | **Minutes**, takeoff to landing |
+| `block_time` | int, null | **Minutes** |
+| `credits` | int, null | Credited time in minutes |
+| `distance` | int, null | Nautical miles |
+| `fuel_used` | int, null | Kilograms |
+| `landing_rate` | int, null | Feet per minute, normally negative |
+| `network` | string, null | For example `VATSIM` |
+| `type` | string | `regular` or `claim` |
+| `status` | string | For example `accepted` |
+| `points`, `score` | int, null | Without and with bonus points |
+| `deleted_at` | ISO 8601, null | Set when deleted |
+
+Not included: airport codes or names, aircraft type, fleet ID, landing G-force, passengers and cargo.
+
+### `GET /bookings?filter[status]=completed`
+
+Completed bookings, meaning those that became a PIREP. Same pagination and sorting as PIREPs. Useful fields: `id`, `pirep_id`, `fleet_id`, `passengers`, `cargo` (kg), `departure_time` (booked, not actual).
+
+This is the only Pilot API link from a flight to its `fleet_id`. Because the booked and actual times differ, read a few days past the start of the year when matching.
+
+### `GET /badges`
+
+All badges earned, newest first: `id`, `name`, `description`, `image_url`, `earned_at`. Filter by `earned_at`.
+
+### Endpoints we deliberately don't use
+
+- `GET /statistics`: has "last year" and "year to date" totals, but is tied to today's date, so it can't show any chosen year. Useful for comparing totals in a live test.
+- `GET /statistics/breakdown`: has aircraft type names and a day/night split, but no stated period, so it is probably all-time. Don't present it as yearly data.
+
+## Operations API endpoints
+
+Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_credentials`, `client_id`, `client_secret`, `scope`.
+
+| Call | Useful fields |
+|---|---|
+| `GET /airports/{airport_id}` | `name`, `icao`, `iata`, `country`, `latitude`, `longitude` |
+| `GET /fleet/{fleet_id}` | `name`, `code` (ICAO type code) |
+
+A 404 is normal for something the VA has removed. Show the slide without the name or skip it. Aircraft can't be looked up by ID alone, because the path also needs the fleet ID.
+
+## Traps
+
+- **Units differ between the APIs.** Flight time is in minutes here, but in seconds on Operations API PIREPs. Fuel is in kg on PIREPs, but in lbs in `/statistics`.
+- The same field has different names: `distance` and `flight_time` here, `flight_distance` and `flight_length` in the Operations API. Don't copy code between them.
+
+## Unverified
+
+Confirm these in a live test. Until then, the app must handle either answer.
+
+1. All possible `status` values. `accepted` and `complete` count towards vAMSYS statistics; `rejected`, `invalidated` and `failed` also exist. The value format returned by the Pilot API is only known for `accepted`.
+2. Whether `filter[status]` accepts several values.
+3. The maximum `page[size]`.
+4. Where flights without `departure_time` are sorted.
+5. Whether the PIREP list includes deleted flights.
+6. Whether completed bookings stay available for a whole year, and whether `booking_id` is filled in for every flight.
+7. Exact `network` values, and whether offline flights return `Offline` or null.
+8. Whether `landing_rate` can be 0 or positive.
+9. Whether token requests count towards the rate limit.
+10. The exact `scope` value for a read-only Operations API token (`ops:read` expected; the OpenAPI file mentions `*`).
+
+## Example response
+
+Invented values in the documented format, for building mock data:
+
+```json
+{
+  "data": [
+    {
+      "id": 900001, "booking_id": 800001, "route_id": 700001, "aircraft_id": 600001,
+      "callsign": "EXV12A", "flight_number": "EV1201",
+      "departure_id": 501, "arrival_id": 502,
+      "departure_time": "2026-07-14T08:12:00+00:00",
+      "arrival_time": "2026-07-14T10:31:00+00:00",
+      "block_time": 158, "flight_time": 139, "distance": 912,
+      "fuel_used": 5480, "landing_rate": -142, "network": "VATSIM",
+      "type": "regular", "status": "accepted", "need_reply": false,
+      "points": 85, "credits": 139, "score": 100, "acars_software": "2.0.0",
+      "created_at": "2026-07-14T10:45:00+00:00",
+      "updated_at": "2026-07-14T10:46:00+00:00",
+      "deleted_at": null
+    }
+  ],
+  "links": [],
+  "meta": {
+    "path": "https://vamsys.io/api/v3/pilot/pireps", "per_page": 15,
+    "next_cursor": null, "next_cursor_url": null,
+    "prev_cursor": null, "prev_cursor_url": null
+  }
+}
+```
