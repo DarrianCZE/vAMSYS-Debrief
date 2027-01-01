@@ -2,7 +2,7 @@ Paste everything below the line into Claude Code, opened in the repository folde
 
 ---
 
-Read AGENTS.md, then every file in docs/, including docs/vendor/ the pictures in docs/design/ and the HTML files in docs/design/source/. The design is approved by me, and these documents replace any earlier prompt or chat.
+Read AGENTS.md, then every file in docs/, including docs/vendor/, the pictures in docs/design/ and the HTML files in docs/design/source/. The design is approved by me, and these documents replace any earlier prompt or chat.
 
 Do phase 1 from docs/DESIGN.md, section 11:
 
