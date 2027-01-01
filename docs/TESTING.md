@@ -66,7 +66,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - HTML in the VA name is shown as text everywhere, including the consent text and the summary image
 - No logo, one logo and two logos, on light and dark areas
 - Debrief can't be turned on without a VA name
-- The download continues after an interruption, and only airports, fleets and aircraft are requested
+- The download continues after an interruption, and only airports, fleets and aircraft are requested. Of each airport, only the listed fields are kept
 
 **Queue**
 - With room, the pilot continues without seeing the waiting screen
@@ -104,6 +104,22 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A changed or damaged file in `var/` never runs as code
 - Each security check in the console fails when its problem is created on purpose, and critical ones block turning Debrief on
 - `custom/` and `var/` can't be opened in a browser
+
+**Map of the year**
+- Statistics: both directions count as one route, flights back to the same airport are no route, ties, and the most flown route
+- Skipped without airline data, with one airport, without a position for the main base, and just below the coverage limit; shown exactly at it, and with 1 and 2 flights
+- Missing, impossible and 0, 0 positions; a names file from before the map still works, and the console suggests a new download
+- The download makes the same number of requests as before
+- One route, hundreds of routes, short-haul and worldwide pilots, across the 180° meridian, near both poles, and airports on exactly opposite sides of the Earth: no broken numbers, and the first view always shows the main base
+- No code covers another one or an airport, and never more than 7
+- On the globe: a tap changes the slide, a drag never does, and it starts after about 6 pixels. On the heading, beside the globe and at the bottom: swipes work as before
+- Arrow keys turn the globe only while it has the focus; "Reset view" brings back the first view; the focus outline is visible
+- Turning pauses the story, and it stays paused
+- With reduced motion, the map is finished at once and doesn't roll on
+- When nothing moves, nothing is drawn; turning makes no request and stores nothing
+- Saved images and the PDF show the first view, also after turning, with "beyond the horizon" and without the hint and button
+- The browser gets no dates, times or single flights; screen readers get the routes, the most flown one and the main base
+- Text on land and sea is readable with thousands of colour pairs
 
 **Saving and sharing**
 - Saving and printing cause no network request, and the page address has no login code or other parameters
@@ -189,6 +205,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [ ] Set up a new installation from an empty folder, only in the browser
 - [ ] Run the check for the landing G-force and send only its output
+- [ ] Turn the globe on an old phone: it stays smooth, and taps and swipes still change the slide
 - [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
 - [ ] On the real hosting: update, go back, and repair an interrupted update by hand
 

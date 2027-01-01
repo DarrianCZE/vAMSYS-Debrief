@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing. The setup page, the "Version" row and the new console settings wait for a visual design. Updates and the landing unit aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing. The map of the year has an approved design and isn't built yet. The setup page, the "Version" row and the new console settings wait for a visual design. Updates and the landing unit aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -36,7 +36,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 15 | A queue before the vAMSYS login shares out the request limit | Owner requirement; many pilots will open Debrief just after it is announced |
 | 16 | Debrief shows only the last full calendar year and is off by default. Staff turn it on for a limited time | Owner requirement; it is a yearly event, not a permanent service |
 | 17 | A small staff console, with vAMSYS login and a list of allowed pilot IDs. It can change harmless settings. Everything that decides who gets in or where logins go also needs a setup code from the server | The Pilot API doesn't say who is staff. This limits the damage if a staff account is taken over |
-| 18 | Only airports, fleets and aircraft are downloaded, no routes and no flights | The slides don't need routes, and flights are personal data. See GDPR.md |
+| 18 | Only airports, fleets and aircraft are downloaded, no routes and no flights | The slides don't need the timetable, and flights are personal data. The routes on the map come from the pilot's own flights. See GDPR.md |
 | 19 | VA name, logos and colours are set in the staff console | Owner requirement; staff can change them with a live preview, without touching files |
 | 20 | Debrief is one folder | Owner requirement; easy to install. Only `public/` inside it is meant for the web (section 12) |
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
@@ -47,6 +47,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 26 | Staff can update Debrief in the console, and go back if a release was withdrawn. Nothing is ever installed automatically | Owner requirement; VA owners should get security fixes without FTP |
 | 27 | Every release is signed with a key that exists only on the owner's computer | Someone who takes over the GitHub account still can't send code to the VAs' servers |
 | 28 | Settings are stored as data in `var/`, never as code. `custom/config.php` stays optional | The app must never run a file it wrote |
+| 29 | A map of the year on a globe, on by default, drawn by our own code from positions in the airline data | Owner requirement. The positions are in the airport list that is downloaded anyway, so it needs no more requests, no map service and no new pilot data |
 
 ## 3. Flow
 
@@ -77,7 +78,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Queue: random ticket numbers, times and status; also the last remaining request count and when it was seen | `var/` on the server | The visit is done, or the ticket expires within minutes; contains no pilot data |
 | Access token, raw API responses | PHP process memory | The request ends |
 | Operations API token | PHP process memory of one download step | The step ends. Each step gets a new token |
-| Names file: airports, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
+| Names file: airports with their positions, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
@@ -94,7 +95,8 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 
 ### Names file
 
-- Holds only: airport ID, ICAO, IATA and name; fleet ID, name and type code; aircraft ID, fleet ID and registration. Drop every other field.
+- Holds only: airport ID, ICAO, IATA, name, latitude and longitude; fleet ID, name and type code; aircraft ID, fleet ID and registration. Drop every other field.
+- **Positions may be missing,** for single airports or in a file from before the map. Everything else then works as usual. Treat values outside the possible range, and exactly 0, 0, as missing. If a file has no positions at all, the console suggests a new download.
 - **Always downloads the complete lists, and never because of a visit.** The file must not reveal what any pilot looked up.
 - Staff download it in the console with "Download now". A command-line script, for example run weekly by cron, is optional. It also catches aircraft that leave the fleet during the year, but the secret must then stay on the server. There is no web address that starts it without a staff login.
 - In the console, work in small steps, one short request after another, so shared hosts don't stop it. Show progress, and continue after an interruption. Each step requests its own token, because tokens are never stored.
@@ -217,6 +219,8 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Airports visited | Distinct IDs across `departure_id` and `arrival_id` |
 | Main base | Airport with the most departures and landings together |
 | Top airports | Most landings, main base left out |
+| Routes | Distinct pairs of two different airports, both directions together. A flight that starts and lands at the same airport is no route |
+| Most flown route | The pair with the most flights |
 | Registration | PIREP `aircraft_id` → names file → registration |
 | Aircraft type | PIREP `aircraft_id` → names file → fleet name and type code. Fleets with the same type code count as one type |
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
@@ -254,24 +258,23 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 2 | Flights and hours | Two big numbers | Works |
 | 3 | Distance | Total, and trips around the Earth | Works |
 | 4 | Airports | Number visited, main base, then the top 3 others | Shows only the number |
-| 5 | Guess first | "Which aircraft did you fly most?" with up to 3 answers | Skipped |
-| 6 | Aircraft | Top 3 types and top 3 registrations, with flight counts | Skipped |
-| 7 | Activities | Featured activities flown, and whether completed | Works |
-| 8 | Busiest month | Month and number of flights | Works |
-| 9 | Records | Most flights in one day, longest run of flying days | Works |
-| 10 | Longest flight | Time, distance and airports | Works without the airports |
-| 11 | Smoothest landing | Landing rate and airport | Works without the airport |
-| 12 | Pilot title | For example "Night Owl" | Works |
-| 13 | Thank you | Short message from the VA's staff | Works |
-| 14 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
+| 5 | Map of the year | A globe with all routes, the number of different routes, and the most flown one | Skipped |
+| 6 | Guess first | "Which aircraft did you fly most?" with up to 3 answers | Skipped |
+| 7 | Aircraft | Top 3 types and top 3 registrations, with flight counts | Skipped |
+| 8 | Activities | Featured activities flown, and whether completed | Works |
+| 9 | Busiest month | Month and number of flights | Works |
+| 10 | Records | Most flights in one day, longest run of flying days | Works |
+| 11 | Longest flight | Time, distance and airports | Works without the airports |
+| 12 | Smoothest landing | Landing rate and airport | Works without the airport |
+| 13 | Pilot title | For example "Night Owl" | Works |
+| 14 | Thank you | Short message from the VA's staff | Works |
+| 15 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
 
 **Off by default:** passengers carried and cargo (both need the bookings; passengers belongs after distance), online networks, badges earned this year, and custom static slides.
 
-**Left for version 2:** a map of the year. It would look best, but needs the position of every airport flown to. Test the API's page size first.
-
 ### Details
 
-- **Length:** about 6 seconds per slide, roughly 85 seconds in total. The guess slide waits for a tap and can be skipped.
+- **Length:** about 6 seconds per slide, roughly 90 seconds in total. The guess slide waits for a tap and can be skipped.
 - **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone. Everywhere, show the IATA code, and the ICAO code only for airports that have no other.
 - **Long names:** VAs choose the names of airports and aircraft themselves, and some are long. The IATA code is the large text, and the airport's name is small below it. Names of airports and aircraft can use two lines, then end with an ellipsis. Never break a word in the middle.
 - **Guess first:** the answers are the pilot's own top types in random order. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
@@ -299,7 +302,7 @@ Needs at least 5 flights; otherwise skip the slide.
 ### Few or no flights
 
 - **No flights:** one friendly screen with an invitation to fly, plus the VA's button.
-- **1–2 flights:** welcome, flights and hours, distance, longest flight, thank you and summary only.
+- **1–2 flights:** welcome, flights and hours, distance, map of the year, longest flight, thank you and summary only.
 
 ## 8. Configuration and staff
 
@@ -439,9 +442,9 @@ return [
     'queue' => ['max_waiting' => 200],
     // Pilot IDs, not usernames. The staff login shows people their own ID.
     'staff' => [1001, 1002],
-    'slides' => ['welcome', 'flights', 'distance', 'airports', 'guess', 'aircraft',
-                 'activities', 'month', 'records', 'longest', 'landing', 'title',
-                 'thanks', 'summary'],
+    'slides' => ['welcome', 'flights', 'distance', 'airports', 'map', 'guess',
+                 'aircraft', 'activities', 'month', 'records', 'longest', 'landing',
+                 'title', 'thanks', 'summary'],
     'stats' => [
         'statuses'          => ['accepted', 'complete'],
         'min_coverage'      => 90, // percent
@@ -515,7 +518,7 @@ Progress is written down before every step. The console continues or undoes an i
 
 ## 9. Look and behaviour
 
-**Who designs.** Claude Design makes all visual design, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Everything else on screen was built without a drawn design, is listed below, and stays as it is until the owner decides. The rule is in `AGENTS.md`.
+**Who designs.** Claude Design makes all visual design, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
 
 **Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Tail fins and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
@@ -527,7 +530,48 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 - **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
 - **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm. Two neighbours never have the same one, also when slides are skipped.
 - **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
-- **One progress bar segment per active slide.** The pictures show 15, from before the passengers slide was switched off.
+- **One progress bar segment per active slide.** The pictures show 15, the number of slides that are on by default.
+
+### Map of the year
+
+![Regional pilot, worldwide pilot, after turning, few flights, other colours, and the saved image](design/map.png)
+
+The look is approved. `map.html` in [design/source/](design/source/README.md) works, unlike the other files there. The app takes over its drawing and maths from `globe.js`, adapted to our code style.
+
+**The picture**
+
+- Always a globe (orthographic projection), never a flat map. The first view zooms to the area the pilot flew in, or shows the whole globe for worldwide pilots. It never zooms closer than `bestView()` allows, so the area stays recognisable.
+- Every route is a great circle, never a straight line. From directly above, great circles look straight, so the globe is always seen at an angle, and the lines are raised like a flight.
+- One line for each route, in both directions together. Thicker means more flights.
+- A ring marks the main base. The base and the most flown airports have their code, up to 7, on the side facing away from the base. Leave out a code that would cover another one or an airport.
+- At the bottom: the number of different routes, and the most flown one.
+- The lines draw in one after another. With reduced motion, the finished map is there at once.
+- Colours: see "Map" in the table below. The land is Natural Earth, which is in the public domain; the source is named in `globe-land.js` and the README. No map service, tiles, library or other third-party request.
+
+**Turning it**
+
+- Dragging turns the globe in every direction, with touch and mouse. A drag counts only if it starts on the globe itself, below the heading and above the curve, and after about 6 pixels. So a tap still changes the slide, and swiping on the heading, beside the globe or at the bottom works as usual. A drag on the globe never changes the slide.
+- Turning pauses the story until the pilot continues it.
+- The globe can be focused with the keyboard. The arrow keys then turn it, and everywhere else they change the slide as before.
+- The hint says "Drag to look around", or "Drag to see 2 more airports" when some are on the far side. After turning, "Reset view" replaces it and brings back the first view.
+- After a drag, the globe rolls on a little, but not with reduced motion.
+- Turning only redraws the picture. It loads nothing, sends nothing and isn't remembered. Draw only while something moves, so old phones stay smooth.
+
+**When it is skipped:** without airline data, with fewer than 2 airports, without a position for the main base, or when the positions are missing for too many flights (the coverage limit in section 6, counted over flights whose two airports are both known).
+
+**Special cases**
+
+- **Main base on the far side:** with airports all over the world, the first view could hide the base. Turn it just far enough to show the base. Example: two airports on exactly opposite sides of the Earth would otherwise both be on the edge.
+- **Exactly opposite airports:** every direction is equally short. Always choose the same one, so the picture doesn't change.
+- **Flights back to the same airport** have no line, but the airport is on the map.
+- **Airports without a position** aren't drawn. Their routes still count in the number at the bottom.
+- **One route:** the text says "route" instead of "different routes", and shows its airports without "Most flown".
+
+**Saved images and PDF** always show the first view, without the hint or button. If airports are on the far side, they say "2 airports beyond the horizon".
+
+**Screen readers** get a text with the number of routes, the most flown one and the main base. Nothing important is available only by turning the globe.
+
+**What the browser gets:** for each airport its code, position and number of flights, and for each route its two airports and number of flights. No dates, times or single flights. Never request the recorded path of a flight (`GET /pireps/{id}/positions` and `/profile`).
 
 ### Saving and sharing
 
@@ -535,7 +579,7 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 
 The look is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html`, `saved-image.html` and `pdf.html`.
 
-- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so that button and the messages about progress have no drawn design yet. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there.
+- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so that button and the messages about progress have no drawn design yet. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there. The globe is already a canvas and is copied as it is.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
 - **Image:** the summary as a PNG, in the proportions of a slide. Use the phone's share menu where available, and a download otherwise.
 - **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Debrief 2026.zip`, with numbered names such as `01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
@@ -545,9 +589,9 @@ The look is approved. Exact shapes are in [design/source/](design/source/README.
 - File name and page title are neutral, such as "Debrief 2026", because browsers can print them on the page.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
-### Built without a drawn design
+### Approved as built
 
-The owner looks at these in demo mode and decides which of them go to Claude Design. Don't rebuild any of them before that.
+These have no drawing in `docs/design/`. The demo shows what they look like, and the owner approved that. Don't change their look without a new design.
 
 | Slide | Idea |
 |---|---|
@@ -566,17 +610,17 @@ The owner looks at these in demo mode and decides which of them go to Claude Des
 | Consent, loading and messages | The same style but quieter, with the parked or flying plane |
 | Cargo, online networks, badges | Stacked containers; the bars of the aircraft slide; a list of round badges |
 
-Also built without a drawing:
+Also approved as built:
 
-- **Around the slides:** the pause button in the header, the arrows beside the slide on a desktop, the grey background there, the change from one slide to the next, and how the digits flip
-- **Queue:** "You're next", the note when the connection drops, the circling planes, and the sentence about the vAMSYS page above "Log in with vAMSYS"
+- **Around the slides:** the pause button in the header, the arrows beside the slide on a desktop, the grey background there, and the change from one slide to the next
+- **Queue:** how "You're next" and the note about a lost connection look, and the sentence about the vAMSYS page above "Log in with vAMSYS"
 - **Logo:** its place and size in the header, and its white or dark shape when only one logo exists
 - **Long names:** the airport code with a small name below it in the bars, and two lines for long aircraft names
 - **Panel:** "Save all as images" and the messages about progress
 - **Staff console:** the switch when it is on, the question before turning off, messages and errors, and the logo fields after a choice
 - **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`), and the red for errors (`#a11212`)
 - **Pages without a VA look:** "Debrief isn't set up yet" and the list of wrong settings. The page that created a `config.php` is replaced by the setup page
-- **Small things:** the browser tab icon, and the double ring around the focused element
+- **Small things:** the browser tab icon, and the double ring around the focused element. The map has its own approved focus outline, so there are two styles now
 
 ### Closed screen and staff console
 
@@ -659,7 +703,8 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built.* Added afterwards, in this order:
    1. A check the owner runs to see whether the real API sends the landing G-force (section 6).
    2. Saving and sharing (section 9). *Built.*
-   3. Claude Design draws every setup step, the new console settings, and the "Version" row with its dialogs, all from one prompt. **Stop: the owner approves the design.** Then build the setup page and the console settings exactly like that in demo mode, with made-up data. They replace the page that created a `config.php`.
+   3. The map of the year, from its approved design (section 9). **Stop: the owner looks at it in demo mode.**
+   4. Claude Design draws every setup step, the new console settings, and the "Version" row with its dialogs, all from one prompt. **Stop: the owner approves the design.** Then build the setup page and the console settings exactly like that in demo mode, with made-up data. They replace the page that created a `config.php`.
 3. **Consent, queue, login, live data, staff console, setup page, airline data download and the landing unit**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**
    1. Build the "Version" row and its dialogs from the approved design, with made-up data.

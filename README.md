@@ -26,6 +26,11 @@ Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 | [docs/RELEASING.md](docs/RELEASING.md) | How releases are made, signed and withdrawn, and how to repair an update by hand |
 | [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |
 
+## Credits
+
+- Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License 1.1
+- Land outlines: [Natural Earth](https://www.naturalearthdata.com/), public domain
+
 ## Disclaimer
 
 This is an unofficial community project. It is not operated, run or endorsed by vAMSYS. vAMSYS is a registered trade mark of its owner and is mentioned only to say which platform Debrief works with.

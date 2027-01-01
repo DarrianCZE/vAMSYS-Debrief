@@ -53,7 +53,7 @@ Enter the client ID on the setup page. There is no secret. Once the client is ac
 
 ## 4. Create the Operations API client (optional)
 
-Needed only for downloading airport names, aircraft types and registrations.
+Needed only for downloading airport names and positions, aircraft types and registrations. Without them, slides such as the map of the year are left out.
 
 1. Create an **Operations API** client.
 2. Select **only `ops:read`**. If you select nothing, the client gets unrestricted access to your airline.

@@ -31,7 +31,7 @@ Handling data for a few seconds still counts as processing, so GDPR applies even
 
 Removing names doesn't make flights anonymous. To show a pilot their own year, the data must lead back to that pilot, and then it is still personal data ([GDPR, Article 4](https://eur-lex.europa.eu/eli/reg/2016/679/oj), points 1 and 5). Without any code, the combination of aircraft, route and time can still point to one flight, which the VA can look up in vAMSYS. See also the EU Court of Justice's judgment in case C-413/23 P and the European Data Protection Board's [draft Guidelines 02/2026 on anonymisation](https://www.edpb.europa.eu/system/files/2026-09/edpb_guidelines_202602_anonymisation_v1_en_0.pdf).
 
-The names file holds only airports, aircraft types and registrations. It is downloaded as a whole, so it doesn't show what any pilot looked up.
+The names file holds only airports with their positions, aircraft types and registrations. It is downloaded as a whole, so it doesn't show what any pilot looked up.
 
 ## Airline data
 
@@ -39,6 +39,8 @@ Staff can download airports, fleets and aircraft. These aren't about people. Two
 
 - **Routes and timetable:** not personal data, but no slide needs them.
 - **Flown flights (PIREPs):** personal data, because each one belongs to a pilot. Downloading them for the whole airline would also include pilots who never agreed.
+
+The map of the year needs nothing more. It is drawn from the flights the pilot has agreed to, already loaded for the other slides, and the airports' positions. The browser gets each route only once, with its number of flights and without dates. The recorded path of a flight is never requested, and turning the globe sends nothing.
 
 ## Saved and shared Debriefs
 

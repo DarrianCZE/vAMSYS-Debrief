@@ -118,6 +118,7 @@ The pilot's **most recent** logbook entry for one activity: `activity_id`, `stat
 
 - `GET /statistics`: has "last year" and "year to date" totals, but is tied to today's date, so it can't show any chosen year. Useful for comparing totals in a live test.
 - `GET /statistics/breakdown`: has aircraft type names and a day/night split, but no stated period, so it is probably all-time. Don't present it as yearly data.
+- `GET /pireps/{id}/positions` and `GET /pireps/{id}/profile`: the recorded path of one flight. The map of the year doesn't need it, and it would cost one request per flight.
 
 ## Operations API endpoints
 
@@ -125,7 +126,7 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 
 | Call | Fields we keep |
 |---|---|
-| `GET /airports` | `id`, `icao`, `iata`, `name` |
+| `GET /airports` | `id`, `icao`, `iata`, `name`, `latitude`, `longitude` (the last two can be null) |
 | `GET /fleet` | `id`, `name`, `code` (ICAO type code) |
 | `GET /fleet/{fleet_id}/aircraft` | `id`, `fleet_id`, `registration` |
 
