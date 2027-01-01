@@ -42,7 +42,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
 | 22 | Each installation gets its own subdomain | On a shared address, a hole in the VA's website could read results or act as staff. See SECURITY.md |
 | 23 | The staff login uses `GET /profile`, not `GET /user` | It gives the pilot ID without name or email |
-| 24 | Landings that are too soft don't count, above a limit in feet per minute that each VA sets | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them. G-force isn't possible, see section 6 |
+| 24 | Landings that are too soft don't count. Each VA sets the limit in feet per minute | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them. G-force isn't possible, see section 6 |
 | 25 | Pilots can save the summary as an image, all slides as images in a ZIP file, and all slides as a PDF, each with or without their name | Owner requirement; all are made in the browser only |
 | 26 | Staff can update Debrief in the console, and go back if a release was withdrawn. Nothing is ever installed automatically | Owner requirement; VA owners should get security fixes without FTP |
 | 27 | Every release is signed with a key that exists only on the owner's computer | Someone who takes over the GitHub account still can't send code to the VAs' servers |
@@ -227,7 +227,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
-| Smoothest landing | The negative `landing_rate` closest to zero that is above the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. |
+| Smoothest landing | The negative `landing_rate` closest to zero that is harder than the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. |
 | Longest flight | Highest `flight_time` |
 | Busiest month | Most flights, by `departure_time` in UTC |
 | Networks | Group by `network` exactly as returned; leave null out of the split |
@@ -235,7 +235,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 
 The year and busiest month use UTC. Where the pilot's own time zone matters, the browser sends its time zone name; check it against PHP's list and fall back to the VA's configured zone. It is used for the request and not stored.
 
-**Landing limit.** Staff can set how hard a landing must be to count, for example only above 50 feet per minute. 0 counts every landing.
+**Landing limit.** Staff can set how hard a landing must be to count, for example harder than −50 feet per minute: −51 counts, −50 doesn't. 0 counts every landing. Landing rates are always shown and entered as negative numbers. A limit without a minus means the same, because some phones have no minus on their number keys.
 
 **Why there is no G-force.** Some VAs grade landings by G-force, so the owner checked the real API on 1 January 2027: neither `GET /pireps` nor `GET /pireps/{id}` sends it. Single flights have it only in the Operations API, which we never use for flights, and `GET /statistics` has only an average. So there is no switch that couldn't work. Check again when vAMSYS updates its API. Never calculate G-force from feet per minute, and never present an average as the smoothest landing.
 
@@ -450,7 +450,7 @@ return [
     'stats' => [
         'statuses'          => ['accepted', 'complete'],
         'min_coverage'      => 90, // percent
-        // Only landings above this count, because very soft ones are often a technical fault.
+        // Only landings harder than this count, for example -50, because very soft ones are often a technical fault.
         'landing_above_fpm' => 0,
     ],
     // First match wins, and 'all_rounder' must be the last. 'name' => null uses the language file.
@@ -617,7 +617,7 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 | Trying to turn Debrief on while a check fails or the VA name is missing | The problem symbol with the reason below the switch |
 | A text with a plural | Two fields "Your version", labelled "One" and "Several" |
 | Debrief is on, before the opening or after the closing date | The texts that are already built |
-| "Save dates" and "Save appearance" worked | The tick with "Saved." below the button, for about 4 seconds |
+| Something was saved | The button itself says "Saved!" for about 4 seconds, or until the next change. This is the same for every button that saves, also in the bar at the bottom, where it replaces the drawn tick with "Saved." (owner's decision) |
 | Saving a new secret in the console | The buttons "Cancel" and "Save" below the result of "Test" |
 | Consent texts and the privacy policy link while Debrief is on | The locked text, because they are part of what pilots agreed to |
 | A title rule was removed | "Add a rule" opens the list with "Add again". On a phone, the button appears only then |

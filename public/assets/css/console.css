@@ -72,6 +72,8 @@
 .part-line .ui-toggle { margin-left: auto; }
 
 .save-bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: auto; padding: 16px 0; border-top: 3px solid var(--ink); background: #ffffff; /* open rows are wider than the bar */ box-shadow: -13px 0 #ffffff, 13px 0 #ffffff; }
+.save-bar[data-state='saved'] .bar-status > span { opacity: 0; }
+.save-bar[data-state='saved'] .ui-button:first-child { visibility: hidden; }
 .bar-status { flex: 1 1 200px; display: flex; gap: 10px; align-items: center; font-size: 17px; line-height: 1.35; font-weight: 800; }
 
 /* The preview */

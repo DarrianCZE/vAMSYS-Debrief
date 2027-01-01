@@ -14,6 +14,8 @@ const show = async (state, options = WIDE, server = 'demo') => {
 };
 const press = (label, inside = 'body') => `[...document.querySelectorAll(${JSON.stringify(`${inside} button, ${inside} a`)})].find((b) => b.offsetParent && (b.getAttribute('aria-label') ?? b.textContent) === ${JSON.stringify(label)}).click()`;
 const fill = (label, value, nth = 0) => `(() => { const e = [...document.querySelectorAll('input, textarea, select')].filter((i) => i.offsetParent && (i.labels?.[0]?.textContent.startsWith(${JSON.stringify(label)}) || i.getAttribute('aria-label') === ${JSON.stringify(label)}))[${nth}]; e.focus(); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`;
+/** The label of the button that saves, inside one part of the page. */
+const label = (part) => `([...document.querySelectorAll('${part} button')].find((b) => b.offsetParent && /^Save/.test(b.textContent))?.textContent ?? '')`;
 const names = `[...document.querySelectorAll('.rows .row-name')].map((e) => e.textContent)`;
 const bar = `(document.querySelector('.save-bar:not([hidden])')?.dataset.state ?? null)`;
 const dialog = `(document.querySelector('.ui-dialog[open], .c-dialog[open]')?.textContent ?? '')`;
@@ -50,7 +52,9 @@ describe('main switch and first page', () => {
     assert.equal(await page.run(`document.documentElement.style.getPropertyValue('--primary')`), '#00594f', 'the page changes only when it is saved');
     assert.equal(await page.run(`document.querySelector('.look .mini').style.getPropertyValue('--primary')`), '#5b1a6e');
     await page.run(press('Save appearance'));
-    await page.until(`document.documentElement.style.getPropertyValue('--primary') === '#5b1a6e' && ${message}.includes('Saved.')`);
+    await page.until(`document.documentElement.style.getPropertyValue('--primary') === '#5b1a6e' && ${label('.look')} === 'Saved!'`);
+    await page.run(fill('Secondary colour', '#ffc72d'));
+    assert.equal(await page.run(label('.look')), 'Save appearance', 'after the next change, there is something to save again');
     await page.run(fill('Secondary colour', 'yellow'));
     assert.match(await page.run(message), /#00594F/);
     clean(page);
@@ -61,7 +65,10 @@ describe('main switch and first page', () => {
     assert.match(await save('', '2027-01-31'), /Choose both dates/);
     assert.match(await save('2027-01-10', '2027-01-05'), /after the opening date/);
     assert.match(await save('2026-12-10', '2027-01-05'), /same year/);
-    assert.match(await save('2027-01-10', '2027-01-25'), /Saved/);
+    assert.equal(await save('2027-01-10', '2027-01-25'), '', 'the old message is gone');
+    assert.equal(await page.run(`${label('.c-dates')}`), 'Saved!');
+    assert.equal(await page.run(text('.c-dates [role=status]')), 'Saved.', 'screen readers hear it');
+    await page.until(`${label('.c-dates')} === 'Save dates'`);
     clean(page);
   });
   test('a secret can be entered, tested, used and removed, but never seen again', async () => {
@@ -118,7 +125,8 @@ describe('sections', () => {
     assert.equal(await page.run(`[...document.querySelectorAll('.row-number')].map((e) => e.textContent).join(' ')`), '1 2 3 4 Off 5 6 7 8 9 10 11 12 13 14 Off Off 15 16');
     await tabTo(page, 'Save'); await page.key('Enter');
     await page.until(`${bar} === 'saved'`);
-    await page.until(`${bar} === null`);
+    assert.equal(await page.run(focused), 'Saved!', 'the button says so and keeps the focus');
+    await page.until(`${bar} === null && document.activeElement.textContent === 'Slides'`);
     clean(page);
   });
   test('a slide can be dragged, and Escape puts it back', async () => {
@@ -205,6 +213,24 @@ describe('sections', () => {
     await page.run(fill('Your own title', 'Captain Anything'));
     assert.equal((await page.run(names)).at(-1), 'Captain Anything');
     await page.until(`${inPreview}.replaceAll('- ', '-').includes('Captain Anything')`);
+    clean(page);
+  });
+  test('the landing limit is always negative, also when it is typed without a minus', async () => {
+    const page = await show('titles');
+    const input = `[...document.querySelectorAll('input')].find((i) => i.labels[0]?.textContent.startsWith('Only count landings')).value`;
+    for (const typed of ['50', '-50', '−50', ' - 50 ']) {
+      await page.run(fill('Only count landings', typed));
+      assert.equal(await page.run(input), '−50', typed);
+    }
+    await page.run(press('Save'));
+    await page.until(`${bar} === 'saved'`);
+    for (const wrong of ['-501', '501', 'soft', '', '--5', '1.5']) {
+      await page.run(fill('Only count landings', wrong));
+      await page.run(press('Save'));
+      assert.match(await page.run(message), /from −500 to 0/, wrong);
+    }
+    await page.run(fill('Only count landings', '0'));
+    assert.equal(await page.run(input), '0');
     clean(page);
   });
   test('the preview shows the slide of the field in use, with unsaved changes', async () => {

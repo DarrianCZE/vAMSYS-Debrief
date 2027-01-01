@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { applyPalette, palette } from './palette.js';
 import { createPreview } from './preview.js';
 import { NO_STAFF, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
-import { arrowIcon, ask, box, button, code, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
+import { arrowIcon, ask, box, button, code, createSaved, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
 
 const MINUTE = 60000;
 const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
@@ -130,12 +130,6 @@ export function createConsole(root, { server, data }) {
   // --- First page ------------------------------------------------------------------------------
 
   const row = (title, text, control, ...more) => h('section', { class: 'c-row' }, h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', null, title), h('div', { class: 'c-text' }, text)), control), more);
-  /** "Saved." for a moment, for rows without the bar at the bottom. */
-  const saved = (host) => {
-    const note = message('fine', 'Saved.');
-    host.replaceChildren(note);
-    setTimeout(() => note.remove(), 4000);
-  };
 
   function showOverview({ focus = true, adding = false, test = null } = {}) {
     const dates = { ...data.dates };
@@ -154,8 +148,8 @@ export function createConsole(root, { server, data }) {
 
   function datesRow(dates) {
     const result = h('div', { class: 'ui-message-place' });
-    const input = (key, label) => h('label', { class: 'c-date' }, label, h('input', { type: 'date', class: 'ui-input', value: dates[key], onchange: (event) => { dates[key] = event.target.value; } }));
-    const save = async () => {
+    const input = (key, label) => h('label', { class: 'c-date' }, label, h('input', { type: 'date', class: 'ui-input', value: dates[key], onchange: (event) => { dates[key] = event.target.value; saved.back(); } }));
+    const save = button('Save dates', async () => {
       const wrong = !dates.opens || !dates.closes ? 'Choose both dates.'
         : dates.closes < dates.opens ? 'The closing date must be after the opening date.'
         : dates.opens.slice(0, 4) !== dates.closes.slice(0, 4) ? 'Both dates must be in the same year, so the year shown can’t change while Debrief is open.' : null;
@@ -164,9 +158,11 @@ export function createConsole(root, { server, data }) {
       data.dates = { ...dates };
       const old = root.querySelector('.c-side');
       old.replaceWith(createSide(null));
-      return saved(result);
-    };
-    return row('Dates', 'While the switch is on, Debrief opens and closes on these dates.', h('div', { class: 'c-dates' }, input('opens', 'Opens'), input('closes', 'Closes'), button('Save dates', save)), result);
+      result.replaceChildren();
+      return saved.show();
+    });
+    const saved = createSaved(save);
+    return row('Dates', 'While the switch is on, Debrief opens and closes on these dates.', h('div', { class: 'c-dates' }, input('opens', 'Opens'), input('closes', 'Closes'), save, saved.live), result);
   }
 
   function securityRow() {
@@ -272,7 +268,6 @@ export function createConsole(root, { server, data }) {
   }
 
   function appearanceRow(look) {
-    const result = h('div', { class: 'ui-message-place' });
     const save = button('Save appearance', async () => {
       if (look.name.trim() === '') {
         form.name.say('problem', 'Enter the name of your VA. Pilots see it on the first screen.');
@@ -283,18 +278,22 @@ export function createConsole(root, { server, data }) {
       Object.assign(data.va, look, { logos: { ...look.logos } });
       paint();
       root.querySelector('.c-va').textContent = staffName();
-      return saved(result);
+      return saved.show();
     }, { look: 'main' });
-    const form = createAppearance(look, { texts: data.texts, year: data.year }, { nameLocked: data.on ? WHILE_ON : null, actions: [h('div', null, save), result] });
+    const saved = createSaved(save);
+    const form = createAppearance(look, { texts: data.texts, year: data.year }, { nameLocked: data.on ? WHILE_ON : null, onChange: saved.back, actions: h('div', null, save, saved.live) });
     return h('section', { class: 'c-row' }, h('h2', null, 'Appearance'), form.element);
   }
 
   // --- Settings sections -------------------------------------------------------------------------
 
+  const focusHeading = () => [...root.querySelectorAll('[data-heading]')].find((entry) => entry.offsetParent !== null)?.focus({ preventScroll: true });
   /** The bar that appears after a change and stays at the bottom of the window. */
   function createBar(onSave, onDiscard) {
     const status = h('div', { class: 'bar-status', role: 'status' });
-    const buttons = h('div', { class: 'button-line' });
+    const discard = button('Discard', onDiscard);
+    const save = button('Save', () => element.dataset.state !== 'saved' && onSave(), { look: 'main' });
+    const buttons = h('div', { class: 'button-line' }, discard, save);
     const element = h('div', { class: 'save-bar', hidden: true }, status, buttons);
     let timer;
     return {
@@ -307,13 +306,18 @@ export function createConsole(root, { server, data }) {
         if (state === null) return;
         if (element.dataset.state !== state) {
           element.dataset.state = state;
-          const icon = { saving: 'waiting', saved: 'fine', failed: 'problem' }[state];
+          const icon = { saving: 'waiting', failed: 'problem' }[state];
           status.replaceChildren(...[icon && symbol(icon, 24), h('span', null, { dirty: 'You have unsaved changes.', saving: 'Saving ...', saved: 'Saved.', failed: 'That couldn’t be saved. Nothing was changed.' }[state])].filter(Boolean));
-          if (state === 'saved') buttons.replaceChildren();
-          else if (buttons.children.length === 0) buttons.append(button('Discard', onDiscard), button('Save', onSave, { look: 'main' }));
-          [...buttons.children].forEach((one) => setUsable(one, state !== 'saving'));
+          // The button itself says "Saved!". The text beside it is then only for screen readers.
+          save.textContent = state === 'saved' ? 'Saved!' : 'Save';
+          [discard, save].forEach((one) => setUsable(one, state !== 'saving'));
         }
-        if (state === 'saved') timer = setTimeout(() => { element.dataset.state = ''; this.show(null); }, 4000);
+        if (state === 'saved') timer = setTimeout(() => {
+          // The button disappears, so the focus needs another place.
+          if (element.contains(document.activeElement)) focusHeading();
+          element.dataset.state = '';
+          this.show(null);
+        }, 4000);
       },
     };
   }
@@ -359,9 +363,7 @@ export function createConsole(root, { server, data }) {
       if (!fine) return bar.show('failed');
       options.dirty = false;
       for (const path of section.paths) write(data.settings, path, structuredClone(draft[path]));
-      bar.show('saved');
-      // "Save" is gone now, so the focus needs another place.
-      return [...root.querySelectorAll('[data-heading]')].find((entry) => entry.offsetParent !== null)?.focus({ preventScroll: true });
+      return bar.show('saved');
     }
     place(h('div', { class: 'console is-section' }, createSide(id),
       h('header', { class: 'c-head only-phone' }, h('div', null, h('a', { href: '#overview', onclick: follow('overview') }, arrowIcon.left(), 'Overview'), h('span', null, `Debrief is ${data.on ? 'on' : 'off'}`)), heading('h1', section.title)),

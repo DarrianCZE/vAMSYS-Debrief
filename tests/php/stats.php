@@ -84,6 +84,8 @@ test('the smoothest landing ignores null, 0 and positive rates', function () use
     same(null, $rate([null, 0, 12]));
     same(-51, $rate([-49, -50, -51, -1], 50), 'only landings above the limit count');
     same(null, $rate([-50, -1], 50));
+    same(-51, $rate([-49, -50, -51, -1], -50), 'the limit means the same with a minus');
+    same(null, $rate([-50, -1, 60, 900], -50), 'a positive rate never counts, however high');
 });
 test('main base and top airports', function () use ($stats): void {
     $s = $stats([pirep(['departure_id' => 1, 'arrival_id' => 2]), pirep(['departure_id' => 2, 'arrival_id' => 1]), pirep(['departure_id' => 1, 'arrival_id' => 3])]);

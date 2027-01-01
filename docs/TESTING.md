@@ -11,7 +11,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A transfer PIREP with hundreds of hours doesn't count; neither do a missing airport or a flight of more than 24 hours; exactly 24 hours counts
 - Types `scheduled`, `regular` and `claim` count, and so does an unknown type; `transfer` and `invite` don't
 - Null values in every nullable field
-- Landing rates of null, 0, positive, -1 and -900; the VA's limit in feet per minute and in G, exactly at it and just above; G chosen but not sent
+- Landing rates of null, 0, positive, -1 and -900; the VA's limit in feet per minute, just below, exactly at it and just above
 - Ties for airport, month, aircraft type, registration and longest flight
 - Main base left out of the top airports; a pilot with one airport only
 - Every pilot title, exactly at and just below its limit, and fewer than 5 flights
@@ -160,7 +160,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - In Firefox, which the automatic tests don't cover, check every state by hand or with a script before a release
 
 **Landing limit**
-- Feet per minute with the VA's limit: just below, exactly at and just above it, and 0
+- Feet per minute with the VA's limit: just below, exactly at and just above it, and 0. Written as -50 and as 50, it means the same
 
 **Updates, with a fake GitHub and throwaway keys**
 - Update, rollback, the "oldest safe version" limit, and no safe version left

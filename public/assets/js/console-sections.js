@@ -26,9 +26,12 @@ const RULES = {
 const LIMITS = { percent: [1, 100], minutes: [1, 2000], flights: [1, 2000] };
 
 const isWhole = (value, [min, max]) => Number.isInteger(value) && value >= min && value <= max;
-const rangeText = ([min, max]) => `Use a whole number from ${min} to ${max}.`;
+const rangeText = ([min, max]) => `Use a whole number from ${String(min).replace('-', '−')} to ${max}.`;
 /** A whole number, or the text as it was typed, so the check can point at it. */
 const parse = (text) => (/^\d{1,9}$/.test(text.trim()) ? Number(text.trim()) : text);
+/** Landing rates are always negative. "50" means -50, because some phones have no minus on their number keys. */
+const parseRate = (text) => { const value = parse(text.trim().replace(/^[-−–]\s*/, '')); return Number.isInteger(value) ? -value || 0 : text; };
+const showRate = (value) => String(value).replace('-', '−');
 /** Shows or clears a message, and returns the control if something is wrong. */
 const judge = (control, error) => { control.say(error ? 'problem' : null, error); return error ? control : null; };
 const firstWrong = (results) => results.find(Boolean) ?? null;
@@ -36,12 +39,12 @@ const firstWrong = (results) => results.find(Boolean) ?? null;
 const showing = (element, show) => { element.addEventListener('focusin', show); return element; };
 
 /** A number with its unit, its limits and an explanation if it is wrong. */
-function numberField(api, path, label, unit, range, { help = null, slide = null } = {}) {
-  const control = field(label, { value: String(api.draft[path]), width: 'is-number', numeric: true, unit, help, locked: api.inFile(path) ? IN_FILE : null, oninput: (value) => {
-    api.draft[path] = parse(value);
+function numberField(api, path, label, unit, range, { help = null, slide = null, read = parse, write = String } = {}) {
+  const control = field(label, { value: write(api.draft[path]), width: 'is-number', numeric: true, unit, help, locked: api.inFile(path) ? IN_FILE : null, oninput: (value) => {
+    api.draft[path] = read(value);
     if (isWhole(api.draft[path], range)) control.say(null);
     api.changed();
-  } });
+  }, onchange: () => { if (isWhole(api.draft[path], range)) control.input.value = write(api.draft[path]); } });
   if (slide) showing(control.element, () => api.show(slide));
   return { element: control.element, check: () => judge(control, isWhole(api.draft[path], range) ? null : rangeText(range)) };
 }
@@ -206,7 +209,7 @@ export const SECTIONS = {
             rows.find(fresh).querySelector('.row-edit').focus();
           }, { look: 'small', 'aria-label': `Add ${standardName(entry)} again` }))));
       }
-      const landing = numberField(api, 'stats.landing_above_fpm', 'Only count landings above', 'feet per minute', [0, 500], { slide: 'landing', help: 'Very soft landings are often a technical fault. 0 counts every landing.' });
+      const landing = numberField(api, 'stats.landing_above_fpm', 'Only count landings harder than', 'feet per minute', [-500, 0], { slide: 'landing', read: parseRate, write: showRate, help: 'Very soft landings are often a technical fault. With −50, landings from −1 to −50 are left out. 0 counts every landing.' });
       if (open) rows.setOpen(list.find(({ rule }) => rule === open));
       if (open) show(list.find(({ rule }) => rule === open));
       drawMissing();

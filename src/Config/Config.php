@@ -127,7 +127,7 @@ final class Config
         $this->checkNumber('vamsys.visit_cost', $v['vamsys']['visit_cost'], 1, 60, true);
         $this->checkNumber('queue.max_waiting', $v['queue']['max_waiting'], 1, 500);
         $this->checkNumber('stats.min_coverage', $v['stats']['min_coverage'], 0, 100);
-        $this->checkNumber('stats.landing_above_fpm', $v['stats']['landing_above_fpm'], 0, 500);
+        $this->checkNumber('stats.landing_above_fpm', $v['stats']['landing_above_fpm'], -500, 500);
         $secret = $v['vamsys']['ops_client_secret'];
         if ($secret !== null && !is_string($secret)) {
             $this->errors[] = '"vamsys.ops_client_secret" must be text or null.';

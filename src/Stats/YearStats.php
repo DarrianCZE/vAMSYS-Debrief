@@ -243,11 +243,11 @@ final class YearStats
 
     /**
      * Landings at or below the VA's limit are left out, because very soft ones are often a
-     * technical fault.
+     * technical fault. Rates are negative. The limit may be written as -50 or 50; both mean the same.
      */
     public function smoothestLanding(): ?Flight
     {
-        $limit = -$this->options['stats']['landing_above_fpm'];
+        $limit = -abs($this->options['stats']['landing_above_fpm']);
         return $this->best(
             static fn (Flight $a, Flight $b): int => $b->landingRate <=> $a->landingRate ?: $b->minutes <=> $a->minutes ?: $a->id <=> $b->id,
             static fn (Flight $f): bool => $f->landingRate !== null && $f->landingRate < $limit,

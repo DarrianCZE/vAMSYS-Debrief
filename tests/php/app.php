@@ -65,7 +65,7 @@ test('wrong settings give a clear error and never show the value', function () u
     foreach ([
         ['va', 'website', 'http://secret-value.example'], ['va', 'website', 'javascript:secret-value'], ['va', 'timezone', 'secret-value'], ['app', 'language', 'secret-value'], ['app', 'distance', 'secret-value'],
         ['app', 'demo', 'secret-value'], ['vamsys', 'pilot_client_id', 'secret-value'], ['vamsys', 'ops_client_secret', 'secret-value'], ['vamsys', 'rate_reserve', -1],
-        ['queue', 'max_waiting', 0], ['stats', 'statuses', []], ['stats', 'landing_above_fpm', -50], ['stats', 'landing_above_fpm', 'secret-value'], ['stats', 'unknown', 'secret-value'], ['button', 'url', 'secret-value'],
+        ['queue', 'max_waiting', 0], ['stats', 'statuses', []], ['stats', 'landing_above_fpm', -501], ['stats', 'landing_above_fpm', 501], ['stats', 'landing_above_fpm', 'secret-value'], ['stats', 'unknown', 'secret-value'], ['button', 'url', 'secret-value'],
     ] as [$section, $key, $value]) {
         $errors = Config::fromArray(array_replace_recursive($valid, [$section => [$key => $value]]))->errors();
         yes($errors !== [], "$section.$key");
@@ -76,6 +76,11 @@ test('wrong settings give a clear error and never show the value', function () u
     }
     yes(Config::fromArray(['slides' => ['welcome', 'welcome']] + $valid)->errors() !== [], 'a slide twice');
     yes(Config::fromArray(['activities' => array_fill(0, 11, ['id' => 1, 'name' => 'x'])] + $valid)->errors() !== [], '11 activities');
+});
+test('the landing limit can be written with or without a minus', function () use ($valid): void {
+    foreach ([-500, -50, 0, 50, 500] as $limit) {
+        same([], Config::fromArray(['stats' => ['landing_above_fpm' => $limit]] + $valid)->errors());
+    }
 });
 test('a missing or broken file is no crash', function (): void {
     same(null, Config::load(__DIR__ . '/missing.php'));

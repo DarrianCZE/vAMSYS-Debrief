@@ -27,6 +27,8 @@ $settings['slides'] = array_values(array_intersect($settings['slide_order'], $se
 $settings['staff'] = [1001, 1008, 1015, 1022];
 // Never the secret, in no form.
 $settings['vamsys'] = ['pilot_client_id' => 42, 'redirect_uri' => 'https://debrief.example.com/', 'rate_reserve' => $settings['vamsys']['rate_reserve']];
+// Older and hand-written settings may have it without the minus.
+$settings['stats']['landing_above_fpm'] = -abs($settings['stats']['landing_above_fpm']);
 foreach (['texts', 'activities', 'titles'] as $list) {
     $settings[$list] = $list === 'texts' ? (object) $settings[$list] : array_values($settings[$list]);
 }
