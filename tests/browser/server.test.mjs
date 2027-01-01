@@ -17,7 +17,7 @@ describe('server', () => {
   test('wrong settings are named, but their values never shown', async () => {
     const { status, body } = await get('broken', '');
     assert.equal(status, 503);
-    assert.match(body, /va\.website/);
+    assert.match(body, /va\.privacy_url/);
     assert.ok(!body.includes(SECRET));
   });
   test('with real settings, Debrief is closed and the demo is off', async () => {

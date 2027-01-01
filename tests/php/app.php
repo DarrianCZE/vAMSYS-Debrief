@@ -63,7 +63,7 @@ test('required settings are needed, except in demo mode', function (): void {
 });
 test('wrong settings give a clear error and never show the value', function () use ($valid): void {
     foreach ([
-        ['va', 'website', 'http://secret-value.example'], ['va', 'website', 'javascript:secret-value'], ['va', 'timezone', 'secret-value'], ['app', 'language', 'secret-value'], ['app', 'distance', 'secret-value'],
+        ['va', 'privacy_url', 'http://secret-value.example'], ['va', 'privacy_url', 'javascript:secret-value'], ['va', 'timezone', 'secret-value'], ['app', 'language', 'secret-value'], ['app', 'distance', 'secret-value'],
         ['app', 'demo', 'secret-value'], ['vamsys', 'pilot_client_id', 'secret-value'], ['vamsys', 'ops_client_secret', 'secret-value'], ['vamsys', 'rate_reserve', -1],
         ['queue', 'max_waiting', 0], ['stats', 'statuses', []], ['stats', 'landing_above_fpm', -501], ['stats', 'landing_above_fpm', 501], ['stats', 'landing_above_fpm', 'secret-value'], ['stats', 'unknown', 'secret-value'], ['button', 'url', 'secret-value'],
     ] as [$section, $key, $value]) {

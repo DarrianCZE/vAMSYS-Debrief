@@ -46,7 +46,6 @@ $data = [
     'weight' => $settings['app']['weight'],
     'va' => [
         'name' => $setup->demo ? DemoPilots::VA : '',
-        'website' => $settings['va']['website'],
         'primary' => Setup::NEUTRAL[0],
         'secondary' => Setup::NEUTRAL[1],
     ],

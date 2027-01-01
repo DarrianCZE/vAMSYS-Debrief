@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are built in demo mode and wait for the owner's comparison. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are built in demo mode and approved. Phase 3 is under way. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -66,7 +66,7 @@ If Debrief is closed, visitors see only the closed screen. The server then refus
 6. **The request ends.** Token and raw flights disappear with the PHP process. If the pilot closes the page while loading, the server notices it before the next vAMSYS call and stops.
 7. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed. Only what the pilot saves as an image or PDF remains, on the pilot's own device (section 9).
 
-"No thanks" goes to the VA's website. Refusing at vAMSYS leads back to a friendly page. So do the vAMSYS answers `no_pilot` (no pilot account at this VA) and `account_banned`, each with its own text.
+"No thanks" and refusing at vAMSYS both lead to a friendly page that says nothing was loaded. So do the vAMSYS answers `no_pilot` (no pilot account at this VA) and `account_banned`, each with its own text.
 
 Stream progress to the browser as newline-delimited JSON, so the loading screen can show real steps. Some hosts buffer output, so it must also work when everything arrives at once.
 
@@ -352,7 +352,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 
 ### Settings
 
-Everything except the layout, the animations and how statistics are calculated can be set in the browser. Those three stay fixed, so the numbers mean the same at every VA.
+Everything except the layout, the animations and how statistics are calculated can be set in the browser. Those three stay fixed, so the numbers mean the same at every VA. Two rare settings are only in `config.php`: the PIREP statuses that count, and the expected requests per visit.
 
 **Where.** The everyday rows and the "Version" row are on the first page of the console. The settings are eight sections of their own: Slides, Activities, Titles and landing, Messages to pilots, Texts, Language and units, More, and Protected settings. On a desktop they are listed below the main switch, on a phone at the end of the first page.
 
@@ -419,7 +419,6 @@ For people who prefer files. `custom/config.php` may contain any of the settings
 // custom/config.php: optional. Leave out everything you want to set in the browser.
 return [
     'va' => [
-        'website'     => 'https://example.com',
         'privacy_url' => 'https://example.com/privacy',
         'timezone'    => 'UTC', // opening dates, and if the browser sends none
     ],
@@ -661,7 +660,7 @@ Also approved as built:
 
 ![Closed screen](design/closed.png)
 
-**Closed:** a parked plane on its stand, seen from above, with the lead-in line in the secondary colour. Two texts: "The {year} Debrief isn't open yet" with the opening date, if one is set, and "The {year} Debrief has landed" after it has closed. The button leads to the VA's website.
+**Closed:** a parked plane on its stand, seen from above, with the lead-in line in the secondary colour. Two texts: "The {year} Debrief isn't open yet" with the opening date, if one is set, and "The {year} Debrief has landed" after it has closed. There is no button, although the picture shows one: the VA itself gives its pilots the link, so nobody needs a way back to its website (owner's decision).
 
 ![Staff console](design/staff-console.png)
 
@@ -742,7 +741,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    1. A check by the owner whether the real API sends the landing G-force. *Done on 1 January 2027: it doesn't (section 6).*
    2. Saving and sharing (section 9). *Built.*
    3. The map of the year, from its approved design (section 9). *Built and approved.*
-   4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built.* They replaced the page that created a `config.php`. **Stop: the owner compares them with the design.**
+   4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
 3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**

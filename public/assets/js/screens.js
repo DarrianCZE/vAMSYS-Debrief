@@ -176,8 +176,7 @@ export function closedScreen(ctx, { landed, opens = null }) {
     element: screen(ctx, { tone: 'primary', name: 'closed', back: parked() },
       h('div', { class: 'bottom' },
         h('h1', { class: 'heading-large' }, heading),
-        h('p', { class: 'note' }, text),
-        ctx.va.website && link(t('closed.button'), ctx.va.website, 'button is-accent'))),
+        h('p', { class: 'note' }, text))),
   };
 }
 
@@ -200,7 +199,6 @@ export function messageScreen(ctx, id, { onAgain = null, firstName = '', button:
       h('p', { class: 'note gap' }, t(`message.${id}.text`, values)),
       h('div', { class: 'actions wide-gap' },
         onAgain && button(t('message.again'), onAgain, 'button is-accent'),
-        extra && link(extra.label, extra.url, 'button is-accent'),
-        !extra && va.website && link(t('message.website'), va.website, onAgain ? 'button is-outline' : 'button is-accent')))),
+        extra && link(extra.label, extra.url, 'button is-accent')))),
   };
 }

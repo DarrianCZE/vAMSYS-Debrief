@@ -25,7 +25,7 @@ const SERVERS = {
   fresh: {},
   demo: { config: DEMO },
   closed: { config: VALID },
-  broken: { config: `<?php return ['va' => ['website' => '${SECRET}'], 'app' => ['language' => '${SECRET}']];` },
+  broken: { config: `<?php return ['va' => ['privacy_url' => '${SECRET}'], 'app' => ['language' => '${SECRET}']];` },
   evil: { config: EVIL_CONFIG },
   long: { config: LONG },
   secret: { config: `<?php return ['app' => ['demo' => true], 'vamsys' => ['ops_client_id' => 7, 'ops_client_secret' => '${SECRET}']];` },

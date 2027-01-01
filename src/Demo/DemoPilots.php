@@ -113,7 +113,7 @@ final class DemoPilots
     public static function settings(): array
     {
         return [
-            'va' => ['website' => 'https://example.com', 'privacy_url' => 'https://example.com/privacy', 'timezone' => 'UTC'],
+            'va' => ['privacy_url' => 'https://example.com/privacy', 'timezone' => 'UTC'],
             'activities' => [
                 ['id' => 101, 'name' => 'Summer Island Tour'],
                 ['id' => 102, 'name' => 'Northern Lights Challenge'],

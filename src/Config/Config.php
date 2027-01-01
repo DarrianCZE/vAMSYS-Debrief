@@ -93,7 +93,7 @@ final class Config
         $v = $this->values;
         $demo = $v['app']['demo'] === true;
 
-        foreach (['va.website', 'va.privacy_url', 'vamsys.redirect_uri', 'button.url'] as $path) {
+        foreach (['va.privacy_url', 'vamsys.redirect_uri', 'button.url'] as $path) {
             [$section, $key] = explode('.', $path);
             $required = in_array($path, ['va.privacy_url', 'vamsys.redirect_uri'], true) && !$demo;
             $this->checkUrl($path, $v[$section][$key], $required);

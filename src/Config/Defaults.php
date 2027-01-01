@@ -11,7 +11,7 @@ final class Defaults
     public static function all(): array
     {
         return [
-            'va' => ['website' => '', 'privacy_url' => '', 'timezone' => 'UTC'],
+            'va' => ['privacy_url' => '', 'timezone' => 'UTC'],
             'app' => [
                 'title' => 'Your {year} Debrief',
                 'language' => 'en',
