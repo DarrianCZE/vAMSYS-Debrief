@@ -54,6 +54,8 @@ Refresh tokens last 30 days. We drop them at once. There is no documented way to
 
 Request an optional scope only when a slide that needs it is switched on.
 
+The vAMSYS permission screen lists only the scopes we ask for, not everything the client may ask for (confirmed in a live test). So pilots don't see `pilot:read` unless the badge slide is on. Above the list, vAMSYS shows a general text that goes further than what we ask for: it also mentions the pilot profile and performing actions for the pilot. For `flights:read`, the list names bookings, PIREPs, claims, comments and the logbook.
+
 ## Pagination
 
 Cursor only. Parameters: `page[size]` (default 15; 100 works, confirmed in a live test) and `page[cursor]`. The next cursor is in `meta.next_cursor`, and null means the last page. Pages must be fetched one after another. No total is returned.
@@ -153,7 +155,6 @@ Confirm these in a live test. Until then, the app must handle either answer.
 12. How the rate limit resets: at a fixed minute or gradually. Both headers do appear on Pilot API responses.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.
-15. Whether the vAMSYS permission screen lists only the scopes Debrief asks for, or all scopes the client may ask for. In the second case, pilots would also see `pilot:read`.
 
 **Measured in the live test on 1 January 2027:** one page of 100 PIREPs took 0.5 seconds.
 
