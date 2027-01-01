@@ -7,6 +7,9 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [flights.html](flights.html) | Flights and hours |
 | [aircraft.html](aircraft.html) | Aircraft types and registrations |
 | [summary.html](summary.html) | Summary |
+| [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
+| [saved-image.html](saved-image.html) | The image that "Share as image" creates |
+| [pdf.html](pdf.html) | Sample PDF with three slides. Print it to see the result |
 | [queue-waiting.html](queue-waiting.html) | Waiting in the queue |
 | [queue-turn.html](queue-turn.html) | Your turn |
 | [closed.html](closed.html) | Closed |
@@ -22,5 +25,11 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 - Phone screens have a fixed size of 390 × 844 here. The app must fit every screen.
 - Nothing works or moves here. Behaviour and animations are described in `docs/DESIGN.md`.
 - All names and numbers are made up.
+
+**Saving and sharing** ([picture](../saving.png)):
+
+- Saved files leave out the progress bar and buttons. Only the summary gets new spacing, to fill the free space.
+- With "Show my name" off, "Alex, your 2026 title is" becomes "Your 2026 title is", and "flights, Alex." becomes "flights". Every text with a name needs such a version.
+- `pdf.html` was tested only in Chromium, with its own page size and on A4. Test the other browsers. A white line thinner than a pixel can remain at the bottom edge; fix it if it shows.
 
 The other slides have no drawing yet and follow the same style. If the approved look changes, update these files and the pictures with it.
