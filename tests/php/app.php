@@ -149,3 +149,16 @@ test('the map is skipped when it would be wrong', function () use ($registry): v
     same(null, $map($flights, [1 => $place(1, null)] + $all), 'no position for the main base');
     yes(!preg_match('/2026|"N\d|minutes|day/', json_encode($map($flights, $all))), 'only codes, positions and counts');
 });
+test('aircraft names always come from the VA\'s own fleets, in the guess too', function () use ($registry): void {
+    $settings = Defaults::all();
+    $fleets = [1 => ['name' => 'Zeppelin NT', 'code' => 'ZEPP'], 2 => ['name' => 'Flying Boat', 'code' => 'BOAT'], 3 => ['name' => 'Never Flown', 'code' => 'NONE']];
+    $names = new Names([], $fleets, [10 => ['fleet_id' => 1, 'registration' => 'EX-AAA'], 20 => ['fleet_id' => 2, 'registration' => 'EX-BBB'], 30 => ['fleet_id' => 3, 'registration' => 'EX-CCC']]);
+    $pireps = array_map(static fn (int $i): array => ['id' => $i, 'aircraft_id' => $i < 4 ? 10 : 20, 'departure_id' => 1, 'arrival_id' => 2, 'departure_time' => '2026-05-05T10:00:00Z', 'flight_time' => 60, 'status' => 'accepted'], range(1, 5));
+    $stats = new YearStats($pireps, 2026, $names, new DateTimeZone('UTC'), $settings);
+    $context = new SlideContext('Alex', 2026, $settings, $names, static fn (array $x): array => $x);
+    same(['Zeppelin NT', 'Flying Boat'], $registry->get('guess')->data($stats, $context)['options'], 'only types the pilot flew');
+    same(['Zeppelin NT', 'Flying Boat'], array_column($registry->get('aircraft')->data($stats, $context)['types'], 'name'));
+    foreach (['lang/en.php', 'slides/guess/Slide.php', 'slides/aircraft/Slide.php', 'public/assets/slides/guess.js', 'public/assets/slides/aircraft.js'] as $file) {
+        yes(!preg_match('/A3\d0|A2\d0|7\d7-|Boeing|Airbus/', (string) file_get_contents(DEBRIEF_ROOT . "/$file")), "$file contains a fixed aircraft name");
+    }
+});
