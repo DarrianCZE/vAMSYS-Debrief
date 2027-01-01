@@ -22,7 +22,8 @@ if (!$setup->demo && ($setup->config === null || $setup->config->errors() !== []
     if ($errors === null) {
         $body .= '<p>Create the file <code>config.php</code> on the settings page and upload it to the <code>custom</code> folder.</p>'
             . '<p class="setup-links"><a class="button" href="settings/">Open the settings page</a>'
-            . '<a class="button is-outline" href="?demo">Look at the demo</a></p>';
+            . '<a class="button is-outline" href="?demo">Look at the demo</a>'
+            . '<a class="button is-outline" href="setup/?demo">Preview the new setup</a></p>';
     } else {
         $body .= '<p>Please correct this in <code>custom/config.php</code>:</p><ul>';
         foreach ($errors as $error) {

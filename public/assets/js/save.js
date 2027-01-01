@@ -9,7 +9,7 @@ const fileName = (ctx) => ctx.t('file.name', { year: ctx.year });
 const safe = (name) => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** One slide in its final state, without anything that only makes sense on screen. */
-function page({ data, module }, tone, ctx) {
+export function stillPage({ data, module }, tone, ctx) {
   const slide = h('div', { class: `slide tone-${tone}` });
   const chromeTone = module.chromeTone ?? tone;
   module.render(slide, data, { ...ctx, tone, still: true, next() {}, hold() {} });
@@ -21,7 +21,7 @@ function page({ data, module }, tone, ctx) {
 async function layOut(className, slides, ctx, withName) {
   document.querySelector(`.${className}`)?.remove();
   const pageCtx = withName ? ctx : ctx.withoutName();
-  const stages = slides.map(({ slide, tone }) => page(slide, tone, pageCtx));
+  const stages = slides.map(({ slide, tone }) => stillPage(slide, tone, pageCtx));
   const host = h('div', { class: className, 'aria-hidden': 'true', inert: true }, stages.map((stage) => h('div', { class: 'print-page' }, stage)));
   document.body.append(host);
   host.querySelectorAll('.slide').forEach((slide) => slide.layOut?.());
