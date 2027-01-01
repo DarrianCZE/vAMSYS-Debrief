@@ -2,6 +2,10 @@
 /custom/*
 !/custom/README.md
 
+# Downloaded names
+/var/*
+!/var/.gitkeep
+
 # vAMSYS OpenAPI files: local reference only, not ours to redistribute
 /docs/vendor/
 

@@ -1,0 +1,77 @@
+# GDPR
+
+How Debrief handles personal data, and what each VA must do itself. Written for the EU's General Data Protection Regulation (GDPR), checked on 1 January 2027.
+
+> This is a practical guide, not legal advice. The software can support compliance, but can't guarantee it. Each VA is responsible for its own installation and should have this checked by someone qualified.
+
+## What Debrief does
+
+| Principle | How |
+|---|---|
+| Nothing before consent | No data is requested from vAMSYS until the pilot agrees |
+| One purpose | Data is used only to create that pilot's own presentation |
+| As little data as possible | Only the calls the chosen slides need. Surname and email arrive with the login, can't be avoided, and are dropped at once |
+| No storage | Flights and tokens exist only while one request runs. Results exist only in the open browser page |
+| No tracking | No analytics, no third-party requests, no cookies |
+
+## Data flow
+
+1. The pilot agrees on the Debrief consent screen.
+2. The pilot logs in at vAMSYS and approves the listed permissions.
+3. The VA's server receives the data, calculates the results and discards the data when the request ends.
+4. The browser shows the results until the page is closed.
+5. If the pilot saves the summary image, it is created in the browser and belongs to the pilot. The server never sees it.
+
+Handling data for a few seconds still counts as processing, so GDPR applies even though nothing is stored.
+
+## Why flights aren't stored without names
+
+Removing names doesn't make flights anonymous. To show a pilot their own year, the data must lead back to that pilot, and then it is still personal data ([GDPR, Article 4](https://eur-lex.europa.eu/eli/reg/2016/679/oj), points 1 and 5). Without any code, the combination of aircraft, route and time can still point to one flight, which the VA can look up in vAMSYS. See also the EU Court of Justice's judgment in case C-413/23 P and the European Data Protection Board's [draft Guidelines 02/2026 on anonymisation](https://www.edpb.europa.eu/system/files/2026-09/edpb_guidelines_202602_anonymisation_v1_en_0.pdf).
+
+The names file holds only airports, aircraft types and registrations. It is downloaded as a whole, so it doesn't show what any pilot looked up.
+
+**Rule for contributors:** any new stored data, statistic across pilots, cache or log needs a new look at this document first.
+
+## Consent
+
+Consent is the legal basis (GDPR, Article 6(1)(a)). The consent screen must:
+
+- say who is responsible, what is loaded, why, and that it isn't stored
+- link to the VA's privacy policy
+- explain how to withdraw
+- need a clear action: a button, nothing ticked in advance
+- offer "No thanks" just as clearly, with no disadvantage
+- contain nothing unrelated, such as newsletters
+
+Default text:
+
+> **Your {year} Debrief**
+> To create it, {va_name} will load your first name, flights, bookings and activity progress from vAMSYS. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page removes it and ends its use. You can also withdraw access in vAMSYS at any time.
+
+List only the data the chosen slides really use.
+
+**Proof of consent.** The VA must be able to show that consent was given (Article 7(1)). Debrief keeps no list of who agreed, because that list would itself be personal data. Instead, it is built so that nothing can load without consent:
+
+- the login can't start before the pilot agrees
+- the server refuses requests without the current version of the consent text
+- automated tests check both
+- old versions of the text are kept, with their dates; the version is a fingerprint (hash) of the full text shown, so any change creates a new one
+
+The owner chose this approach knowing that a regulator might ask for more. VAs should have it checked.
+
+**Withdrawing.** Closing the page is enough, because nothing remains. The next visit asks again.
+
+**Age.** vAMSYS requires users to be at least 18 (Terms of Service, section 2) but doesn't check. Debrief therefore has no age check or parental consent.
+
+## Checklist for each VA
+
+- [ ] Add Debrief to the privacy policy; starting text is in [VAMSYS-SETUP.md](VAMSYS-SETUP.md)
+- [ ] Check that the consent text matches the slides in use, and keep old versions
+- [ ] Have a data processing agreement with the hosting provider
+- [ ] Choose hosting in the EU or EEA, or check the rules for transfers
+- [ ] Set how long web server logs are kept; they contain IP addresses
+- [ ] Switch off server features that record request contents or error details
+- [ ] Add Debrief to the records of processing activities, where required
+- [ ] Use a separate, read-only Operations API client, and protect its secret
+- [ ] Know who answers pilots' requests and what to do after a data breach
+- [ ] Have someone qualified check the setup before launch

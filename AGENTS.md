@@ -4,22 +4,24 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-The design is still in review. Don't write application code until the table at the top of `docs/DESIGN.md` shows all four steps as approved.
+The design is approved. Development follows the phases in `docs/DESIGN.md`, section 11, starting with the plan. Note the current phase here as the work moves on.
 
 ## Read before changing anything
 
 1. `docs/DESIGN.md`: the source of truth for what is built and how
 2. `docs/VAMSYS-API.md`: API facts, including what is still unverified
 3. `docs/VAMSYS-SETUP.md`: vAMSYS rules the app must respect
-4. `docs/TESTING.md`: what must be tested
-5. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
+4. `docs/GDPR.md`: privacy rules; binding for every change
+5. `docs/TESTING.md`: what must be tested
+6. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
 
 If a document is wrong or contradicts another, say so and propose a fix. Don't silently work around it.
 
 ## Hard rules
 
 - **Never call the live vAMSYS API.** Use mock data. The owner does all live testing.
-- **Never store pilot data or tokens:** no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exception is in DESIGN.md, section 4.
+- **Load nothing before consent,** and never weaken that check.
+- **Never store pilot data or tokens,** not even without names: no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exception is in DESIGN.md, section 4.
 - **Never put secrets in the repository.** Real configuration lives in `custom/`, which is gitignored.
 - **This repository is public.** Never add personal information or details of a real VA, its pilots or staff: no names, email addresses, client IDs, server addresses, logos, colours, routes, registrations or screenshots. This covers code, tests, documents, examples and commit messages. Use fictional VAs, pilots and data.
 - **Don't commit or push.** The owner does that.

@@ -1,15 +1,15 @@
-Paste this into Claude Code, opened in the repository folder. Then delete this file.
+Paste everything below the line into Claude Code, opened in the repository folder. Delete this file once phase 1 is approved.
 
 ---
 
-Read AGENTS.md, then every file in docs/, including docs/vendor/ if it exists. These documents replace any earlier prompt for this project.
+Read AGENTS.md, then every file in docs/, including docs/vendor/ and the pictures in docs/design/. The design is approved by me, and these documents replace any earlier prompt or chat.
 
 Do phase 1 from docs/DESIGN.md, section 11:
 
-1. Check our documents against the OpenAPI files in docs/vendor/. List anything wrong, missing or contradictory. If the files aren't there, tell me.
-2. Challenge the design. Point out risks, especially long requests on shared hosting, the rate limit, and matching PIREPs to bookings for aircraft types.
-3. Propose the file structure, the interface for slide modules, and the final configuration format.
-4. Describe your visual direction for the slides in a few sentences, with colours and fonts for the default theme.
-5. List the questions only I can answer.
+1. Check our documents against the OpenAPI files in docs/vendor/. List anything wrong, missing or contradictory. If the files aren't there, stop and tell me.
+2. Point out risks that could change the design, especially long requests on shared hosting, the rate limit, and anything that could weaken docs/GDPR.md. Don't reopen approved decisions without a concrete reason.
+3. Propose the file structure, the interface for slide modules, the exact config.php format, and how you'll run the tests.
+4. Describe in a few sentences how you'll design the slides that have no picture yet, in the Livery style.
+5. List the questions only I can answer, most important first.
 
 Write no application code yet. Wait for my approval before phase 2.

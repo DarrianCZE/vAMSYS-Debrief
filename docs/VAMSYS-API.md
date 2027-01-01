@@ -9,7 +9,7 @@ The full interactive documentation is on your vAMSYS instance at `/docs/pilot` a
 | | Pilot API | Operations API |
 |---|---|---|
 | Base URL | `https://vamsys.io/api/v3/pilot` | `https://vamsys.io/api/v3/operations` |
-| Used here for | The pilot's own data | Airport and fleet names only |
+| Used here for | The pilot's own data | Weekly lists of airports, fleets and aircraft only |
 | Login | Authorization Code + PKCE (S256) | Client Credentials |
 | Client secret | None | Yes, server only |
 | Access token lifetime | 1 hour | Use `expires_in`: the documentation says 24 hours, the OpenAPI file says 7 days |
@@ -85,13 +85,13 @@ Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or 
 | `points`, `score` | int, null | Without and with bonus points |
 | `deleted_at` | ISO 8601, null | Set when deleted |
 
-Not included: airport codes or names, aircraft type, fleet ID, landing G-force, passengers and cargo.
+Not included: airport codes or names, aircraft type, registration, fleet ID, landing G-force, passengers and cargo.
 
 ### `GET /bookings?filter[status]=completed`
 
 Completed bookings, meaning those that became a PIREP. Same pagination and sorting as PIREPs. Useful fields: `id`, `pirep_id`, `fleet_id`, `passengers`, `cargo` (kg), `departure_time` (booked, not actual).
 
-This is the only Pilot API link from a flight to its `fleet_id`. Because the booked and actual times differ, read a few days past the start of the year when matching.
+Used for passengers and cargo. Because the booked and actual times differ, read a few days past the start of the year when matching.
 
 ### `GET /badges`
 
@@ -112,13 +112,13 @@ The pilot's **most recent** logbook entry for one activity: `activity_id`, `stat
 
 Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_credentials`, `client_id`, `client_secret`, `scope`.
 
-| Call | Useful fields |
+| Call | Fields we keep |
 |---|---|
-| `GET /airports/{airport_id}` | `name`, `icao`, `iata`, `country`, `latitude`, `longitude` |
-| `GET /fleet/{fleet_id}` | `name`, `code` (ICAO type code) |
-| `GET /fleet/{fleet_id}/aircraft/{aircraft_id}` | `registration`, `name` |
+| `GET /airports` | `id`, `icao`, `iata`, `name` |
+| `GET /fleet` | `id`, `name`, `code` (ICAO type code) |
+| `GET /fleet/{fleet_id}/aircraft` | `id`, `fleet_id`, `registration` |
 
-A 404 is normal for something the VA has removed. Show the slide without the name or skip it. Aircraft can't be looked up by ID alone, because the path also needs the fleet ID. Take it from the booking. An aircraft moved to another fleet since the flight may return 404.
+All three use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
 
 ## Traps
 
@@ -134,7 +134,7 @@ Confirm these in a live test. Until then, the app must handle either answer.
 3. The maximum `page[size]`.
 4. Where flights without `departure_time` are sorted.
 5. Whether the PIREP list includes deleted flights.
-6. Whether completed bookings stay available for a whole year, and whether `booking_id` is filled in for every flight.
+6. Whether completed bookings stay available for a whole year, and whether `booking_id` and `aircraft_id` are filled in for every flight.
 7. Exact `network` values, and whether offline flights return `Offline` or null.
 8. Whether `landing_rate` can be 0 or positive.
 9. Whether token requests count towards the rate limit.

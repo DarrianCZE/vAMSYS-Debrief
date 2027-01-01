@@ -17,20 +17,33 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Guess slide with 1, 2 and 3 types
 - Activity progress: 404, in progress, completed, unknown status, dated in another year, and a deleted activity
 - No flights, 1 flight, 2 flights, 1,500 flights
-- Bookings missing for some flights, just above and just below the coverage limit
+- Bookings or names missing for some flights, just above and just below the coverage limit
 
 **API client**
 - Several pages, an empty page, and stopping at the first flight before the year
 - A null `departure_time` in the middle of a page doesn't stop fetching
 - A repeated cursor doesn't cause an endless loop
-- 400 `invalid_grant`, 400 `invalid_client`, 401, 404 for a name, 429, 500, timeout
+- 400 `invalid_grant`, 400 `invalid_client`, 401, 404, 429, 500, timeout
 - HTML with HTTP 200, invalid JSON, unknown extra fields
 - Few requests remaining: optional calls are skipped
-- No Operations API client: the slides listed in DESIGN.md are skipped
+- No names file: the slides listed in DESIGN.md are skipped
+
+**Names refresh**
+- Only the allowed fields are written
+- An interrupted or failed refresh leaves the old file unchanged
+- Entries that vAMSYS no longer returns are kept
+- A visit never starts a refresh or changes the file, and unknown IDs aren't recorded
+- The refresh address does nothing without a key or with a wrong one, and never runs twice at once
+
+**Consent**
+- Before agreement there is no request to vAMSYS and no `state` or verifier
+- The server refuses a missing, old or invented consent version before calling vAMSYS
+- "No thanks" loads nothing
+- The screen lists exactly the data that the active slides use
 
 **Privacy**
 - The response to the browser has no token, email, surname or raw flight list
-- No files are created or changed during a visit
+- No files are created or changed during a visit, including the names file
 - No cookies, `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
 - Errors and logs contain no code, token or pilot data
 
@@ -39,7 +52,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The server refuses other origins, other methods, oversized bodies and any URL or path as input
 - HTML in first name, airport name, badge name and configuration text is shown as text
 - Security headers are present
-- `custom/` can't be opened in a browser
+- `custom/` and `var/` can't be opened in a browser
 
 **Settings page**
 - Values with quotes, backslashes, `<?php`, `?>`, `$`, line breaks and emoji produce a valid file with exactly the same values, and never run as code
@@ -60,7 +73,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 
 ## Demo pilots
 
-Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no flights, one without landing data, and one without an Operations API client.
+Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no flights, one without landing data, and one without a names file.
 
 ## Live test checklist (owner only)
 

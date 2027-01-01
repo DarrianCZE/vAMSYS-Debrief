@@ -14,9 +14,9 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 - pilots' rights, and how to complain to an authority
 - international transfers
 
-A starting point to adapt and check:
+A starting point to adapt and check. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
 
-> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights, bookings and activity progress at our airline and, if enabled, your profile and badges. We use your first name, flight and activity data only to create your personal presentation. We do not store this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. You can withdraw access at any time in your vAMSYS account. The lawful basis is [your consent].
+> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights, bookings and activity progress at our airline and, if enabled, your profile and badges. We use your first name, flight and activity data only to create your personal presentation. We discard your surname and email address immediately. We do not store any of this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. The lawful basis is your consent, which you give before anything is loaded. You can withdraw it at any time by closing the page, or by removing access in your vAMSYS account.
 
 ## 2. Create the Pilot API client (required)
 
@@ -34,7 +34,7 @@ Copy the client ID into `custom/config.php`. There is no secret.
 
 ## 3. Create the Operations API client (optional)
 
-Needed only to show airport names, aircraft types and registrations.
+Needed only for the weekly download of airport names, aircraft types and registrations.
 
 1. Create an **Operations API** client.
 2. Select **only `ops:read`**. If you select nothing, the client gets unrestricted access to your airline.

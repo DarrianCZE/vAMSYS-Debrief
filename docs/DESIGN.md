@@ -1,15 +1,13 @@
 # Design
 
-Status: in review with the owner. Nothing has been built yet.
+Status: design approved by the owner on 1 January 2027. Nothing has been built yet.
 
 | Review step | Status |
 |---|---|
-| 1. Story and slides (sections 6 and 7) | Approved, 1 January 2027 |
-| 2. Look (section 9) | Approved, 1 January 2027 |
-| 3. What each VA can change (section 8) | Approved, 1 January 2027 |
-| 4. Technical side (sections 3, 4, 5 and 10) | Open |
-
-Development starts only when all four steps are approved.
+| 1. Story and slides (sections 6 and 7) | Approved |
+| 2. Look (section 9) | Approved |
+| 3. What each VA can change (section 8) | Approved |
+| 4. Technical side and GDPR (sections 3, 4, 5 and 10, and GDPR.md) | Approved |
 
 ## 1. Goal
 
@@ -25,7 +23,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 2 | One installation serves one VA | A Pilot API token covers only one airline |
 | 3 | Plain PHP, vanilla JS, no database | Runs on cheap shared hosting |
 | 4 | The server does login, fetching and statistics in one request | The token never reaches the browser and never needs storing |
-| 5 | Names of airports and aircraft types come live from the Operations API | The Pilot API returns only IDs |
+| 5 | Names of airports, aircraft types and registrations are stored on the server and refreshed weekly | The Pilot API returns only IDs. Names aren't personal data, and looking them up for each visit would use too many requests |
 | 6 | The Operations API client is optional | The app must still work without it, with fewer names |
 | 7 | Pilot data comes only from the Pilot API | The pilot sees and consents to what is shared |
 | 8 | GUI ships in English; VAs can add languages | Keeps version 1 small |
@@ -33,20 +31,24 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 10 | Each VA sets a primary and a secondary colour, and the whole design adapts | Owner requirement |
 | 11 | The app is called Debrief | Chosen by the owner; the review pilots do after a flight |
 | 12 | A settings page creates the configuration file; there is no admin area | VA owners may not know PHP, and no accounts means much less to secure |
+| 13 | Nothing is loaded until the pilot agrees on a consent screen | Owner requirement; consent is the legal basis. See GDPR.md |
+| 14 | Flights are not stored, not even without names | A flight that can be linked back to a pilot is still personal data. See GDPR.md |
 
 ## 3. Flow
 
-1. **Start page.** Explains what is shown and that nothing is stored. Button: log in with vAMSYS.
-2. **Login.** The browser creates `state` and the PKCE verifier, then redirects to vAMSYS.
+1. **Consent screen.** Says what is loaded, why, and that it isn't stored, with a link to the VA's privacy policy. Buttons: "Agree and continue" and "No thanks", equally easy to find. Before the pilot agrees, nothing is requested from vAMSYS.
+2. **Login.** Only after agreement, the browser creates `state` and the PKCE verifier and redirects to vAMSYS, which shows its own permission screen.
 3. **Callback.** The browser checks `state`, removes the code from the URL with `history.replaceState`, and deletes the temporary values.
-4. **One POST to our server**, with the code and verifier in the body. While that request runs, PHP:
+4. **One POST to our server**, with the code, the verifier, the time zone name and the version of the consent text the pilot agreed to. The server refuses the request if that version is missing or not the current one. While the request runs, PHP:
    1. exchanges the code for an access token and ignores the refresh token
-   2. fetches the pilot's name, PIREPs and completed bookings
+   2. fetches the pilot's name, PIREPs, bookings and activity progress, as far as the slides need them
    3. calculates the statistics
-   4. resolves the few airport and fleet names the slides need
+   4. adds names from the stored names file
    5. returns only the finished slide data
 5. **The request ends.** Token and raw flights disappear with the PHP process.
 6. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed.
+
+"No thanks" goes to the VA's website. Refusing at vAMSYS leads back to a friendly page.
 
 Stream progress to the browser as newline-delimited JSON, so the loading screen can show real steps. Some hosts buffer output, so it must also work when everything arrives at once.
 
@@ -56,9 +58,21 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 |---|---|---|
 | `state` and PKCE verifier | `sessionStorage` (the only exception) | The callback has read them |
 | Access token, raw API responses | PHP process memory | The request ends |
-| Operations API token | PHP process memory | The request ends |
+| Operations API token | PHP process memory of the names refresh | The refresh ends |
+| Names file: airports, aircraft types, registrations | `var/` on the server | Replaced weekly; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
 | VA configuration | `custom/` on the server | The VA changes it; contains no pilot data |
+
+### Names file
+
+- Holds only: airport ID, ICAO, IATA and name; fleet ID, name and type code; aircraft ID, fleet ID and registration. Drop every other field.
+- **Always downloads the complete lists, and never because of a visit.** The file must not reveal what any pilot looked up.
+- A command-line script refreshes it, run weekly by cron. For hosts without cron, offer a refresh address protected by a long random key.
+- Write to a temporary file and swap it in only when complete. If a refresh fails, keep the old file and report the problem in the script's output.
+- Keep entries that vAMSYS no longer returns, so flights from earlier in the year still have names.
+- Stay above the request reserve and wait when needed. It may take several minutes for a large fleet.
+- Block web access to the file.
+- If the file is missing, or an ID isn't in it, follow the "without an Operations API client" column in section 7.
 
 Also required:
 
@@ -67,32 +81,39 @@ Also required:
 - Return the pilot's first name only. `GET /user` also returns surname and email; drop them immediately.
 - The web server's access log will contain the callback URL with the authorization code. The code is single-purpose, expires after 60 seconds and is useless without the verifier. Mention normal web server logs in the privacy text.
 
-## 5. API calls per visit
+## 5. API calls
 
-Only these may be called:
+Only these may be called.
 
-| Call | API | Count |
-|---|---|---|
-| `POST /oauth/token` (authorization code) | OAuth | 1 |
-| `GET /user` | Pilot | 1 |
-| `GET /pireps` | Pilot | 1 per page |
-| `GET /bookings?filter[status]=completed` | Pilot | 1 per page, only if an aircraft or passenger slide is on |
-| `GET /activities/{id}/progress` | Pilot | 1 per featured activity, up to 10 |
-| `GET /badges` | Pilot | 1, only if the badge slide is on |
-| `POST /oauth/token` (client credentials) | OAuth | 1, only if an Operations API client is configured |
-| `GET /airports/{id}` | Operations | up to about 7 |
-| `GET /fleet/{id}` | Operations | up to 3 |
-| `GET /fleet/{fleet_id}/aircraft/{aircraft_id}` | Operations | up to 3 |
+**For each visit, with the pilot's token**
 
-**Problem to solve in review step 4:** with every slide on, this is about 30 requests per pilot. At 100 per minute for the whole airline, only about three pilots a minute can open the app, and fewer if other tools are running.
+| Call | Count |
+|---|---|
+| `POST /oauth/token` (authorization code) | 1 |
+| `GET /user` | 1 |
+| `GET /pireps` | 1 per page |
+| `GET /bookings?filter[status]=completed` | 1 per page, only if the passenger or cargo slide is on |
+| `GET /activities/{id}/progress` | 1 per featured activity, up to 10 |
+| `GET /badges` | 1, only if the badge slide is on |
+
+**Weekly, with the Operations API client**
+
+| Call | Count |
+|---|---|
+| `POST /oauth/token` (client credentials) | 1 |
+| `GET /airports` | 1 per page |
+| `GET /fleet` | 1 per page |
+| `GET /fleet/{fleet_id}/aircraft` | 1 or more per fleet |
 
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
 
-- Fetch names only for items that are shown, never the whole airport or fleet list.
+- **Estimate:** about 11 requests for a pilot with 150 flights, assuming 100 flights per page and 5 featured activities. With a reserve of 20, that is about 7 pilots a minute. With the default page size of 15 it would be far fewer, so test the maximum page size early.
+- Recommend 5 featured activities to VAs; allow up to 10.
 - Never use the Operations API to read pilots, PIREPs or bookings, even though `ops:read` allows it.
-- Read `X-RateLimit-Remaining`. Below a configurable reserve (default 20), skip optional calls first.
+- Read `X-RateLimit-Remaining`. Below the reserve (default 20), skip optional calls first.
 - On `429`, or if required calls can't finish, show "It's busy, please try again in a minute". Never show partial numbers as if they were complete.
 - Set timeouts per call and for the whole request. Measure how long a heavy flyer takes, because shared hosts may stop long requests.
+- Advise VAs to announce Debrief to pilots in groups.
 
 ## 6. Statistics rules
 
@@ -111,8 +132,8 @@ Flights without `departure_time` are left out. Sort by `-departure_time` and sto
 | Airports visited | Distinct IDs across `departure_id` and `arrival_id` |
 | Main base | Airport with the most departures and landings together |
 | Top airports | Most landings, main base left out |
-| Aircraft type | PIREP `booking_id` → booking `fleet_id` → fleet `name` and `code` |
-| Registration | PIREP `aircraft_id` with the booking's `fleet_id` → aircraft `registration` |
+| Registration | PIREP `aircraft_id` → names file → registration |
+| Aircraft type | PIREP `aircraft_id` → names file → fleet name and type code. Fleets with the same type code count as one type |
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
@@ -124,7 +145,7 @@ Flights without `departure_time` are left out. Sort by `-departure_time` and sto
 
 The year and busiest month use UTC. Where the pilot's own time zone matters, the browser sends its time zone name; check it against PHP's list and fall back to the VA's configured zone. It is used for the request and not stored.
 
-Break ties by more flight time, then by the lower ID, so results are always the same. If a statistic covers only part of the flights (for example, bookings missing for some), skip its slide when coverage is below a configurable share (default 90%).
+Break ties by more flight time, then by the lower ID, so results are always the same. If a statistic covers only part of the flights (for example, bookings or names missing for some), skip its slide when coverage is below a configurable share (default 90%).
 
 ## 7. Slides
 
@@ -235,6 +256,8 @@ return [
         'ops_client_id'     => null,
         'ops_client_secret' => null,
         'rate_reserve'      => 20,
+        // Only for refreshing names through a web address. At least 32 random characters.
+        'refresh_key'       => null,
     ],
     'theme' => [
         'primary'   => '#00594F',
@@ -301,19 +324,20 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 
 - HTTPS only. Show a setup error otherwise.
 - Strict Content-Security-Policy: own origin only, no inline scripts, no framing.
-- Hardcode the vAMSYS host. Accept only the code and verifier from the browser, never URLs or paths, so the server can't be used as a proxy.
+- Hardcode the vAMSYS host. Accept only the values listed in section 3 from the browser, never URLs or paths, so the server can't be used as a proxy.
 - Accept the POST only from the app's own origin, as JSON, with a size limit.
+- The refresh address compares its key in constant time, runs only once at a time, returns no data, and does nothing when no key is set.
 - Verify TLS certificates and don't follow redirects on API calls.
-- Treat the Operations API secret as sensitive: even a read-only client can read pilot data.
+- Use the Operations API secret only in the names refresh. Treat it as sensitive: even a read-only client can read pilot data.
 - Show no error details to pilots.
 
 ## 11. Build phases
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. **Stop for approval.**
 2. **Demo mode and settings page.** Made-up pilots, all slides, several colour pairs, and the settings page with its live preview, without login. **Stop for design approval.**
-3. **Login and live data**, tested only against mock responses. **Stop for the owner's live test.**
+3. **Consent, login, live data and names refresh**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Hardening.** Fix what the live test shows, then complete the tests in TESTING.md.
-5. **Release.** Installation guide for VA owners, privacy text, version 1.0.
+5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0.
 
 ## 12. Open questions
 
