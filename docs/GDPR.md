@@ -13,7 +13,7 @@ How Debrief handles personal data, and what each VA must do itself. Written for 
 | As little data as possible | Only the calls the chosen slides need. Surname and email arrive with the login, can't be avoided, and are dropped at once |
 | No storage | Flights and tokens exist only while one request runs. Results exist only in the open browser page |
 | Anonymous queue | The queue holds only random ticket numbers, times and status, for minutes. No names, pilot IDs or IP addresses |
-| No tracking | No analytics, no third-party requests, no cookies for pilots |
+| No tracking | No analytics, no third-party requests, no cookies for pilots. The browser's time zone is used for the calculation and not stored |
 | Open only when needed | Off by default, and open for a limited time each year |
 
 ## Data flow
@@ -43,11 +43,11 @@ Staff can download airports, fleets and aircraft. These aren't about people. Two
 ## Staff
 
 - The settings contain the pilot IDs of staff. That is personal data: tell staff about it, and remove people who leave.
-- A staff login loads the person's name, email address and pilot profile from vAMSYS. Only the pilot ID is compared; everything is then dropped.
+- A staff login loads the person's pilot profile from vAMSYS, such as pilot ID, rank and hub, but no name or email address. Only the pilot ID is compared; everything is then dropped.
 - One cookie keeps staff signed in for up to 30 minutes. It is needed for the console and used for nothing else.
 - The legal basis is usually the VA's legitimate interest in protecting the console. The VA should confirm this.
 - The console doesn't record who turned Debrief on or off.
-- Staff who test Debrief see only their own flights, and agree on the consent screen like any pilot.
+- Staff who test Debrief see only their own flights, and agree on the consent screen like any pilot. Their consent text also mentions the pilot profile, which is loaded to check that they are staff.
 
 ## The queue
 
@@ -71,29 +71,31 @@ Consent is the legal basis (GDPR, Article 6(1)(a)). The consent screen must:
 Default text:
 
 > **Your {year} Debrief**
-> To create it, {va_name} will load your first name, flights, bookings and activity progress from vAMSYS. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page removes it and ends its use. You can also withdraw access in vAMSYS at any time.
+> To create it, {va_name} will load your first name, flights and activity progress from vAMSYS, and use your browser's time zone. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page removes it and ends its use. You can also withdraw access in vAMSYS at any time.
 
-List only the data the chosen slides really use.
+List only the data the chosen slides really use. The text is put together from the active slides: bookings appear only with the passenger or cargo slide, and the pilot profile and badges only with the badge slide.
 
 **Proof of consent.** The VA must be able to show that consent was given (Article 7(1)). Debrief keeps no list of who agreed, because that list would itself be personal data. Instead, it is built so that nothing can load without consent:
 
 - the login can't start before the pilot agrees
 - the server refuses requests without the current version of the consent text
 - automated tests check both
-- old versions of the text are kept, with their dates; the version is a fingerprint (hash) of the full text shown, so any change creates a new one
+- old versions of the text are kept in `var/` with the day they were first shown; the version is a fingerprint (hash) of the full text shown, so any change creates a new one. This archive holds no pilot data and no count of visits
 
 The owner chose this approach knowing that a regulator might ask for more. VAs should have it checked.
 
-**Withdrawing.** Closing the page is enough, because nothing remains. The next visit asks again.
+**Withdrawing.** Closing the page is enough, because nothing remains. If a visit is still loading, the server notices it before the next vAMSYS call and stops. The next visit asks again.
 
 **Age.** vAMSYS requires users to be at least 18 (Terms of Service, section 2) but doesn't check. Debrief therefore has no age check or parental consent.
 
 ## Checklist for each VA
 
-- [ ] Add Debrief to the privacy policy; starting text is in [VAMSYS-SETUP.md](VAMSYS-SETUP.md)
+- [ ] Update the VA's public privacy policy with a section about Debrief, **before** the VA Owner activates the Pilot API client, also for a test. Starting text is in [VAMSYS-SETUP.md](VAMSYS-SETUP.md). The consent screen doesn't replace it
+- [ ] Before opening Debrief, check that the policy still matches the slides in use, and that vAMSYS and `privacy_url` in the settings point to the same page
 - [ ] Check that the consent text matches the slides in use, and keep old versions
 - [ ] Have a data processing agreement with the hosting provider
 - [ ] Choose hosting in the EU or EEA, or check the rules for transfers
+- [ ] If a service such as Cloudflare is in front of your server, treat it as a data processor too: it can see the data in transit. Switch off anything that adds scripts to the page
 - [ ] Set how long web server logs are kept; they contain IP addresses
 - [ ] Switch off server features that record request contents or error details
 - [ ] Add Debrief to the records of processing activities, where required

@@ -1,6 +1,6 @@
 # vAMSYS API reference for this project
 
-Our own summary of what this app uses, based on the Pilot API and Operations API OpenAPI files (version 3.0.0) and the [vAMSYS API documentation](https://vamsys.co.uk/docs/orwell/api), checked on 1 January 2027. It is not official documentation.
+Our own summary of what this app uses, based on the Pilot API and Operations API OpenAPI files (version 3.0.0) and the [vAMSYS API documentation](https://vamsys.co.uk/docs/orwell/api), checked against both on 1 January 2027. It is not official documentation.
 
 The full interactive documentation is on your vAMSYS instance at `/docs/pilot` and `/docs/operations`. Put your own copies of the OpenAPI files in `docs/vendor/` for local reference; that folder is gitignored.
 
@@ -12,10 +12,11 @@ The full interactive documentation is on your vAMSYS instance at `/docs/pilot` a
 | Used here for | The pilot's own data | Lists of airports, fleets and aircraft only |
 | Login | Authorization Code + PKCE (S256) | Client Credentials |
 | Client secret | None | Yes, server only |
-| Access token lifetime | 1 hour | Use `expires_in`: the documentation says 24 hours, the OpenAPI file says 7 days |
+| Access token lifetime | 1 hour | 24 hours; use `expires_in` |
 
 - Send `Authorization: Bearer {token}` **and** `Accept: application/json` on every call. Without the `Accept` header, vAMSYS can answer with an HTML redirect and HTTP 200, so also check the content type before parsing.
-- **Rate limit:** 100 requests per minute per airline, shared by all its clients on both APIs. See `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+- **Send our own `User-Agent`** with every request, including token requests: `Debrief/` and the version. vAMSYS blocks the default names of some libraries with a 403 and Cloudflare error 1010. Those requests don't appear in the Orwell request log.
+- **Rate limit:** 100 requests per minute per airline, shared by all its clients on both APIs. See `X-RateLimit-Limit` and `X-RateLimit-Remaining`. vAMSYS may throttle or suspend access on excessive use (Owner Terms §6.3). No `Retry-After` header is documented.
 - Most endpoints are marked *experimental* and may change. Ignore unknown fields and tolerate missing ones.
 
 ## Pilot login
@@ -38,7 +39,9 @@ The verifier is 43–128 characters from `A-Z a-z 0-9 - . _ ~`.
 
 **3. Exchange it** with `POST https://vamsys.io/oauth/token`, urlencoded body: `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, `code_verifier`. The response has `token_type`, `expires_in`, `access_token` and `refresh_token`.
 
-Errors return HTTP 400: `invalid_grant` (code expired or verifier mismatch) or `invalid_client` (client ID wrong or client deactivated). API calls return 401 when the token is no longer valid.
+Errors return HTTP 400: `invalid_grant` (code expired or verifier mismatch) or `invalid_client` (client ID wrong or client deactivated). API calls return 401 when the token is no longer valid, and 401 or 403 with `account_banned` for a banned account.
+
+Refresh tokens last 30 days. We drop them at once. There is no documented way to cancel a single token, but revoking or deleting the client in Orwell stops all its tokens at once.
 
 **Scopes**
 
@@ -47,7 +50,7 @@ Errors return HTTP 400: `invalid_grant` (code expired or verifier mismatch) or `
 | `identity:basic` | Name and email; always required | First name |
 | `flights:read` | Bookings, PIREPs, claims, logbook | All flight slides |
 | `activities:read` | Activity registrations and progress, rosters, community goals | Activities slide |
-| `pilot:read` | Profile, rank, statistics, badges | Staff login (`pilot.id`), badge slide |
+| `pilot:read` | Profile, rank, statistics, badges | Staff login (`GET /profile`), staff tests, badge slide |
 
 Request an optional scope only when a slide that needs it is switched on.
 
@@ -59,11 +62,17 @@ Cursor only. Parameters: `page[size]` (default 15) and `page[cursor]`. The next 
 
 ### `GET /user`
 
-Returns `data` with `id`, `first_name`, `last_name`, `email`, and `networks`, `discord`, `social` and `pilot` depending on scopes. For pilots, use `first_name` only. For the staff login, use `pilot.id` only; the `pilot` part is there only with `pilot:read`.
+Returns `data` with `id`, `first_name`, `last_name`, `email`, and `networks`, `discord`, `social` and `pilot` depending on scopes. For pilots, use `first_name` only. For a staff test, also use `pilot.id`; the `pilot` part is there only with `pilot:read`.
+
+Answers 403 `no_pilot` when the person has no pilot account at the VA.
+
+### `GET /profile`
+
+Needs `pilot:read`. Used for the staff login only, because it has no name or email. Use `id` (the pilot ID) and `banned`; drop the rest, such as rank, hub and location. The answer for someone without a pilot account isn't documented, so refuse everything except a complete 200.
 
 ### `GET /pireps`
 
-Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or `departure_time` (prefix `-` for descending). **There is no date filter.**
+Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or `departure_time` (prefix `-` for descending; default `-id`). **There is no date filter.** We sort by `-id`, because it is never empty and never the same for two flights. DESIGN.md, section 6, explains when to stop.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -80,7 +89,7 @@ Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or 
 | `fuel_used` | int, null | Kilograms |
 | `landing_rate` | int, null | Feet per minute, normally negative |
 | `network` | string, null | For example `VATSIM` |
-| `type` | string | `regular` or `claim` |
+| `type` | string | `regular` or `claim` according to the file; see the trap about transferred hours |
 | `status` | string | For example `accepted` |
 | `points`, `score` | int, null | Without and with bonus points |
 | `deleted_at` | ISO 8601, null | Set when deleted |
@@ -89,9 +98,9 @@ Not included: airport codes or names, aircraft type, registration, fleet ID, lan
 
 ### `GET /bookings?filter[status]=completed`
 
-Completed bookings, meaning those that became a PIREP. Same pagination and sorting as PIREPs. Useful fields: `id`, `pirep_id`, `fleet_id`, `passengers`, `cargo` (kg), `departure_time` (booked, not actual).
+Completed bookings, meaning those that became a PIREP. Same pagination and sorting as PIREPs. Other filter values are `current` (default), `past` and `all`. Useful fields: `id`, `pirep_id`, `fleet_id`, `passengers`, `cargo` (kg), `departure_time` (booked, not actual).
 
-Used for passengers and cargo. Because the booked and actual times differ, read a few days past the start of the year when matching.
+Used only for passengers and cargo, which PIREPs don't contain. Match by `booking_id`, never by time.
 
 ### `GET /badges`
 
@@ -99,7 +108,7 @@ All badges earned, newest first: `id`, `name`, `description`, `image_url`, `earn
 
 ### `GET /activities/{id}/progress`
 
-The pilot's **most recent** logbook entry for one activity: `activity_id`, `status` (for example `in_progress`), `leg_status`, `created_at`, `updated_at`. A 404 means no progress, which is normal. There is no activity name.
+The pilot's **most recent** logbook entry for one activity: `activity_id`, `status` (can be null; for example `in_progress`), `leg_status` (a list with a `status` for each leg), `created_at`, `updated_at`. A 404 means no progress, which is normal. There is no activity name.
 
 `GET /activities/registrations` lists registrations with `activity_id` and `created_at` only. We don't use it: it has no names, misses activities without registration, and registering isn't taking part.
 
@@ -123,6 +132,7 @@ All three use cursor pagination. There is no list of all aircraft at once, so re
 ## Traps
 
 - **Units differ between the APIs.** Flight time is in minutes here, but in seconds on Operations API PIREPs. Fuel is in kg on PIREPs, but in lbs in `/statistics`.
+- **Transferred hours are PIREPs too.** When staff approve an external transfer, vAMSYS creates a manual PIREP with all claimed hours. It must not count as a flight; the rule is in DESIGN.md, section 6.
 - The same field has different names: `distance` and `flight_time` here, `flight_distance` and `flight_length` in the Operations API. Don't copy code between them.
 
 ## Unverified
@@ -131,17 +141,19 @@ Confirm these in a live test. Until then, the app must handle either answer.
 
 1. All possible `status` values. `accepted` and `complete` count towards vAMSYS statistics; `rejected`, `invalidated` and `failed` also exist. The value format returned by the Pilot API is only known for `accepted`.
 2. Whether `filter[status]` accepts several values.
-3. The maximum `page[size]`.
-4. Where flights without `departure_time` are sorted.
+3. The maximum `page[size]`. Neither the OpenAPI files nor the documentation mention one.
+4. Whether `created_at` is always set on PIREPs, and never earlier than about a day before the flight.
 5. Whether the PIREP list includes deleted flights.
 6. Whether completed bookings stay available for a whole year, and whether `booking_id` and `aircraft_id` are filled in for every flight.
-7. Exact `network` values, and whether offline flights return `Offline` or null.
+7. Exact `network` values, and whether offline flights return `Offline` or null. Bookings list Offline, VATSIM, IVAO, POSCON, APOC, PilotEdge, FSCloud, SayIntentions and Other.
 8. Whether `landing_rate` can be 0 or positive.
 9. Whether token requests count towards the rate limit.
-10. The exact `scope` value for a read-only Operations API token (`ops:read` expected; the OpenAPI file mentions `*`).
-11. The `status` values of activity progress, and which one means completed.
+10. The exact `scope` value for a read-only Operations API token. The documentation lists the scope `ops:read`, but the OpenAPI file says to send `*`. Send `ops:read`, and stop with an error if it is refused. Never fall back to `*`.
+11. The `status` values of activity progress, and which one means completed. The Operations API file uses `completed` as its example.
 12. Whether both rate limit headers appear on Pilot API responses, and how the limit resets: at a fixed minute or gradually.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
+14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times.
+15. Whether the vAMSYS permission screen lists only the scopes Debrief asks for, or all scopes the client may ask for. In the second case, pilots would also see `pilot:read`.
 
 ## Example response
 

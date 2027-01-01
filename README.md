@@ -7,7 +7,7 @@ A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual 
 - **Made for your VA:** your own logo, colours, texts, languages and choice of slides
 - **Privacy by design:** nothing is loaded before the pilot agrees, and no pilot data is stored
 - **Once a year:** staff open it for a few weeks, and it always shows the last full year
-- **Easy to host:** plain PHP 8.2+, with no database, framework or build step
+- **Easy to host:** one folder of plain PHP 8.3+, with no database, framework or build step
 - **Extendable:** each slide is a self-contained module
 
 Each virtual airline hosts its own copy and registers its own vAMSYS API client.

@@ -16,23 +16,40 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 
 A starting point to adapt and check. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
 
-> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights, bookings and activity progress at our airline and, if enabled, your profile and badges. We use your first name, flight and activity data only to create your personal presentation. We discard your surname and email address immediately. We do not store any of this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. The lawful basis is your consent, which you give before anything is loaded. You can withdraw it at any time by closing the page, or by removing access in your vAMSYS account.
+> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights and activity progress at our airline and, if enabled, your bookings, profile and badges. Your browser also tells us its time zone. We use your first name, flight and activity data only to create your personal presentation. We discard your surname and email address immediately. We do not store any of this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. The lawful basis is your consent, which you give before anything is loaded. You can withdraw it at any time by closing the page, or by removing access in your vAMSYS account.
 
-## 2. Create the Pilot API client (required)
+## 2. Choose the address
 
-In Orwell, open **Settings → API** and create a **Pilot API** client:
+Give Debrief its own subdomain, such as `debrief.example.com`. On the same address as your website, a hole in the website or one of its plugins could read a pilot's results or act as signed-in staff.
+
+Debrief is one folder. If your host lets you choose, point the subdomain to the `public` folder inside it. Otherwise point it to the Debrief folder itself.
+
+## 3. Create the Pilot API client (required)
+
+In Orwell, open **Settings → API** and create a **Pilot API** client.
+
+vAMSYS requires the redirect URI and the privacy policy URL before it creates the client, so finish steps 1 and 2 first. The privacy policy must already be online. Debrief itself doesn't have to be installed yet.
 
 | Field | Value |
 |---|---|
-| Redirect URI | The exact address of your installation. HTTPS is required |
+| Redirect URI | The exact address of your installation, for example `https://debrief.example.com/`. HTTPS is required |
 | Privacy policy URL | The page from step 1 |
-| Scopes | Identity (basic), flights (read) and activities (read). Leave out activities if you switch that slide off. Pilot profile (read) is needed for the staff login; pilots are asked for it only if the badge slide is on |
+| Scopes | Tick only the four marked below |
+
+| Scope | Tick? | Why |
+|---|---|---|
+| `identity:basic` | **Yes** | First name; vAMSYS always requires it |
+| `flights:read` | **Yes** | PIREPs, and the bookings if the passenger or cargo slide is on |
+| `activities:read` | **Yes** | Activities slide. Leave it out if that slide is off |
+| `pilot:read` | **Yes** | Staff login. Debrief asks pilots for it only if the badge slide is on |
+| `identity:networks`, `identity:discord`, `identity:social` | No | Not used |
+| `pilot:write`, `flights:write`, `activities:write` | **Never** | Debrief only reads |
 
 New clients start deactivated. The **VA Owner** must select **Attest & Activate**, which confirms that the privacy policy covers this use. Staff can't do this step.
 
 Copy the client ID into `custom/config.php`. There is no secret.
 
-## 3. Create the Operations API client (optional)
+## 4. Create the Operations API client (optional)
 
 Needed only for downloading airport names, aircraft types and registrations.
 
@@ -41,9 +58,9 @@ Needed only for downloading airport names, aircraft types and registrations.
 3. Copy the ID and the secret straight away. The secret is shown only once.
 
 Even `ops:read` can read pilot data, so protect the secret. Use a separate client for this app, so you can revoke it without affecting other tools. If it leaks, use **Reset Secret** in Orwell.
-4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret from `custom/config.php`. Debrief keeps working. Create a new one next year.
+4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret from `custom/config.php`. Its tokens stop working at once, and Debrief keeps working. Create a new one next year.
 
-## 4. Rules that affect the app
+## 5. Rules that affect the app
 
 | Rule | Source | Effect on the app |
 |---|---|---|
@@ -58,7 +75,7 @@ Even `ops:read` can read pilot data, so protect the secret. Use a separate clien
 
 New Terms of Service apply from 1 February 2027. Check this page against them before releasing version 1.0.
 
-## 5. Name, logo and documents
+## 6. Name, logo and documents
 
 - **Name:** "vAMSYS" and its logo are registered trade marks, and ToS §5.2 restricts their use. That is why this app has its own name. Mention vAMSYS only to say which platform the app works with, and never suggest that vAMSYS runs or endorses it.
 - **Logo:** don't include the vAMSYS logo in this repository. ToS §5.3 covers a "Powered by vAMSYS" badge for VAs.
