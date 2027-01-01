@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+defined('DEBRIEF_ROOT') || exit;
+
+use Debrief\Config\{Config, Defaults};
+use Debrief\Consent\ConsentText;
+use Debrief\Demo\{DemoPilots, DemoStory};
+use Debrief\Slides\{Need, Registry};
+use Debrief\Text\Texts;
+use Debrief\Web\{Calendar, Page};
+
+$valid = ['va' => ['privacy_url' => 'https://example.com/privacy'], 'vamsys' => ['pilot_client_id' => 42, 'redirect_uri' => 'https://debrief.example.com/']];
+$demo = Config::fromArray(DemoPilots::settings())->values;
+$registry = Registry::standard();
+$story = static fn (string $pilot, array $settings = []): array => array_column(DemoStory::build($pilot, 2026, $settings + $demo, $registry)['slides'], 'data', 'id');
+
+test('a minimal configuration is valid and gets the defaults', function () use ($valid): void {
+    $config = Config::fromArray($valid);
+    same([], $config->errors());
+    same(200, $config->values['queue']['max_waiting']);
+    same(Defaults::all()['slides'], $config->values['slides']);
+});
+test('required settings are needed, except in demo mode', function (): void {
+    same(3, count(Config::fromArray([])->errors()));
+    same([], Config::fromArray(['app' => ['demo' => true]])->errors());
+});
+test('wrong settings give a clear error and never show the value', function () use ($valid): void {
+    foreach ([
+        ['va', 'website', 'http://secret-value.example'], ['va', 'website', 'javascript:secret-value'], ['va', 'timezone', 'secret-value'], ['app', 'language', 'secret-value'], ['app', 'distance', 'secret-value'],
+        ['app', 'demo', 'secret-value'], ['vamsys', 'pilot_client_id', 'secret-value'], ['vamsys', 'ops_client_secret', 'secret-value'], ['vamsys', 'rate_reserve', -1],
+        ['queue', 'max_waiting', 0], ['stats', 'statuses', []], ['stats', 'landing_above_fpm', -50], ['stats', 'landing_above_g', 0.5], ['stats', 'landing_unit', 'secret-value'], ['stats', 'unknown', 'secret-value'], ['button', 'url', 'secret-value'],
+    ] as [$section, $key, $value]) {
+        $errors = Config::fromArray(array_replace_recursive($valid, [$section => [$key => $value]]))->errors();
+        yes($errors !== [], "$section.$key");
+        yes(!str_contains(implode(' ', $errors), 'secret-value'), "$section.$key shows the value");
+    }
+    foreach (['staff' => ['name'], 'slides' => [], 'titles' => [['rule' => 'night']], 'activities' => [['id' => 'x', 'name' => 'y']], 'texts' => [1 => 'x'], 'nonsense' => [], 'va' => 'x'] as $section => $value) {
+        yes(Config::fromArray([$section => $value] + $valid)->errors() !== [], $section);
+    }
+    yes(Config::fromArray(['slides' => ['welcome', 'welcome']] + $valid)->errors() !== [], 'a slide twice');
+    yes(Config::fromArray(['activities' => array_fill(0, 11, ['id' => 1, 'name' => 'x'])] + $valid)->errors() !== [], '11 activities');
+});
+test('a missing or broken file is no crash', function (): void {
+    same(null, Config::load(__DIR__ . '/missing.php'));
+    foreach (["<?php\nreturn [", "<?php\nreturn 5;", 'no php', "<?php\nthrow new Exception('x');"] as $content) {
+        $file = (string) tempnam(sys_get_temp_dir(), 'cfg');
+        file_put_contents($file, $content);
+        ob_start();
+        $errors = Config::load($file)?->errors();
+        ob_end_clean();
+        unlink($file);
+        same(1, count($errors ?? []), $content);
+    }
+});
+test('the year shown follows the time zone of the VA', function (): void {
+    $year = static fn (string $time, string $zone): int => Calendar::yearShown(new DateTimeImmutable($time), $zone);
+    same(2025, $year('2026-12-31T23:59:59Z', 'UTC'));
+    same(2026, $year('2027-01-01T00:00:00Z', 'UTC'));
+    same(2026, $year('2026-12-31T11:00:00Z', 'Pacific/Auckland'), 'UTC+13');
+    same(2025, $year('2027-01-01T09:59:59Z', 'Pacific/Honolulu'), 'UTC-10');
+});
+test('every slide works, and knows its needs', function () use ($registry, $story): void {
+    same(18, count($registry->ids()));
+    foreach ($registry->ids() as $id) {
+        yes(is_file(DEBRIEF_ROOT . "/public/assets/slides/$id.js"), "$id has no drawing");
+    }
+    same([], array_diff($registry->ids(), array_keys($story('alex', ['slides' => $registry->ids()]))));
+    same(null, $registry->get('../welcome'));
+    same(null, $registry->get('missing'));
+});
+test('the default slides need no bookings and no badges', function () use ($registry): void {
+    $needs = $registry->needs(Defaults::all()['slides']);
+    yes(!in_array(Need::Bookings, $needs, true) && !in_array(Need::Badges, $needs, true), 'too much data');
+    yes(in_array(Need::Bookings, $registry->needs(['passengers']), true), 'passengers need bookings');
+});
+test('pilots with few flights get a short story', function () use ($story): void {
+    same(['welcome', 'flights', 'distance', 'longest', 'thanks', 'summary'], array_keys($story('sam')));
+    same([], $story('kim'));
+    yes(!isset($story('robin')['landing']), 'no landing data, no landing slide');
+});
+test('without airline data, slides are skipped or show less', function () use ($story): void {
+    $slides = $story('jo');
+    yes(!isset($slides['guess']) && !isset($slides['aircraft']), 'aircraft slides');
+    same([null, []], [$slides['airports']['base'], $slides['airports']['top']]);
+    same([null, null], [$slides['longest']['from'], $slides['landing']['airport']]);
+    same(null, $slides['summary']['aircraft']);
+});
+test('the guess has the right answer, and no tie', function () use ($story): void {
+    $slides = $story('alex');
+    same($slides['aircraft']['types'][0]['name'], $slides['guess']['options'][$slides['guess']['answer']]);
+});
+test('no thank-you message, no slide; no button, no button', function () use ($story): void {
+    $slides = $story('alex', ['thanks' => ['message' => ' ', 'signed' => 'x'], 'button' => ['label' => 'x', 'url' => '']]);
+    yes(!isset($slides['thanks']), 'thanks');
+    same(null, $slides['summary']['button']);
+});
+test('the browser gets finished numbers, no flight list and no IDs', function () use ($registry, $demo): void {
+    $json = json_encode(DemoStory::build('alex', 2026, ['slides' => $registry->ids()] + $demo, $registry));
+    foreach (['booking_id', 'aircraft_id', 'departure_time', '900001', 'pirep'] as $raw) {
+        yes(!str_contains($json, $raw), $raw);
+    }
+    yes(strlen($json) < 6000, 'suspiciously large');
+});
+test('the consent text lists exactly the data in use', function () use ($registry): void {
+    $texts = Texts::load('en');
+    $build = static fn (array $slides, string $va = 'Example Virtual', bool $staff = false): ConsentText => ConsentText::build($texts, $registry->needs($slides), $va, 2026, 'https://example.com/privacy', $staff);
+    $all = static fn (ConsentText $c): string => implode(' ', $c->paragraphs);
+    $default = $build(Defaults::all()['slides']);
+    yes(str_contains($all($default), 'will load your first name, flights and activity progress from vAMSYS'), $all($default));
+    yes(!str_contains($all($default), 'bookings') && !str_contains($all($default), 'badges'), 'too much');
+    yes(str_contains($all($build(['flights'])), 'your first name and flights from'), 'only flights');
+    yes(str_contains($all($build(['passengers', 'badges'])), 'flights, bookings and pilot profile and badges'), $all($build(['passengers', 'badges'])));
+    yes(str_contains($all($build(['flights'], staff: true)), 'you are staff'), 'staff');
+    same(64, strlen($default->version));
+    yes($default->version !== $build(['flights'])->version && $default->version !== $build(Defaults::all()['slides'], 'Other VA')->version, 'the version must change with the text');
+});
+test('texts can be replaced and fall back to English', function (): void {
+    same('Hi Alex', Texts::load('en', ['welcome.heading' => 'Hi {first_name}'])->get('welcome.heading', ['first_name' => 'Alex']));
+    same('Agree and continue', Texts::load('xx')->get('consent.agree'));
+    same('Agree and continue', Texts::load('../../custom/config')->get('consent.agree'));
+});
+test('HTML in any value stays text', function (): void {
+    same('&lt;script&gt;&quot;&apos;', Page::e('<script>"\''));
+    yes(!str_contains(Page::json('</script><script>alert(1)</script>'), '<'), 'JSON in the page');
+});

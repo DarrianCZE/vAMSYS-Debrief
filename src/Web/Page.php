@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Debrief\Web;
+
+/** Headers, escaping and the frame of every page. */
+final class Page
+{
+    public static function e(string $text): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    }
+
+    /** JSON that is safe inside a script element. */
+    public static function json(mixed $value): string
+    {
+        return json_encode($value, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    public static function headers(bool $mayConnect = true): void
+    {
+        header_remove('X-Powered-By');
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
+        header('X-Content-Type-Options: nosniff');
+        header('Cross-Origin-Opener-Policy: same-origin');
+        header('Permissions-Policy: camera=(), geolocation=(), microphone=()');
+        header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
+            . "img-src 'self' blob: data:; connect-src " . ($mayConnect ? "'self'" : "'none'")
+            . "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    }
+
+    /**
+     * @param array<string, mixed> $data read by the script, never executed
+     * @param list<string> $styles
+     */
+    public static function render(string $title, string $language, string $assets, array $styles, string $script, array $data, string $body): void
+    {
+        $e = self::e(...);
+        header('Content-Type: text/html; charset=utf-8');
+        echo "<!doctype html>\n<html lang=\"{$e($language)}\">\n<head>\n<meta charset=\"utf-8\">\n"
+            . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
+            . "<meta name=\"robots\" content=\"noindex\">\n<title>{$e($title)}</title>\n"
+            . "<link rel=\"icon\" href=\"{$e($assets)}/icon.svg\" type=\"image/svg+xml\">\n";
+        foreach ($styles as $style) {
+            echo "<link rel=\"stylesheet\" href=\"{$e($assets)}/css/{$e($style)}.css\">\n";
+        }
+        echo "</head>\n<body>\n$body\n<script type=\"application/json\" id=\"data\">" . self::json($data) . "</script>\n"
+            . "<script type=\"module\" src=\"{$e($assets)}/js/{$e($script)}.js\"></script>\n</body>\n</html>\n";
+    }
+}

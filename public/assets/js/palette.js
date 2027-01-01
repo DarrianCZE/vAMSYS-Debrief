@@ -1,0 +1,78 @@
+// Calculates every colour from the VA's two colours. The rules are in docs/DESIGN.md, section 9.
+
+const WHITE = '#ffffff';
+const BLACK = '#000000';
+
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const toHex = (rgb) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+// amount 0 gives a, 1 gives b
+const mix = (a, b, amount) => {
+  const y = toRgb(b);
+  return toHex(toRgb(a).map((v, i) => v + (y[i] - v) * amount));
+};
+
+const luminance = (hex) => {
+  const [r, g, b] = toRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG 2 contrast ratio. */
+export const contrast = (a, b) => {
+  const x = luminance(a);
+  const y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+/**
+ * Understands #00594F, 00594f, #05F, "0, 89, 79", "0 89 79" and rgb(0, 89, 79).
+ * Returns six-digit hex, or null for anything else.
+ */
+export function parseColour(input) {
+  const text = String(input).trim().toLowerCase();
+  const hex = text.match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/);
+  if (hex) return '#' + (hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1]);
+  const inner = text.match(/^rgb\(([^()]*)\)$/)?.[1].trim() ?? text;
+  const rgb = inner.match(/^(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})$/);
+  if (!rgb) return null;
+  const values = rgb.slice(1).map(Number);
+  return values.every((v) => v <= 255) ? toHex(values) : null;
+}
+
+export function palette(primary, secondary) {
+  const darker = contrast(primary, WHITE) >= contrast(secondary, WHITE) ? primary : secondary;
+  let ink = darker;
+  for (let amount = 0; contrast(ink, WHITE) < 9 && amount <= 1; amount += 0.05) ink = mix(darker, BLACK, amount);
+
+  const textOn = (area) => (contrast(WHITE, area) >= 4.5 ? WHITE : contrast(ink, area) >= 4.5 ? ink : BLACK);
+  const button = contrast(primary, WHITE) >= 3 ? primary : ink;
+  // The second colour of an area. If the VA's colours are nearly the same, it would be invisible.
+  const accentOn = (area, other) => (contrast(area, other) >= 1.3 ? other : textOn(area));
+  const onPrimary = accentOn(primary, secondary);
+  const onSecondary = accentOn(secondary, primary);
+
+  return {
+    primary,
+    secondary,
+    ink,
+    'on-primary': textOn(primary),
+    'on-secondary': textOn(secondary),
+    'track-primary': mix(primary, textOn(primary), 0.35),
+    'track-secondary': mix(secondary, textOn(secondary), 0.35),
+    'track-white': mix(WHITE, ink, 0.35),
+    soft: mix(ink, WHITE, 0.2),
+    button,
+    'on-button': textOn(button),
+    'accent-primary': onPrimary,
+    'on-accent-primary': textOn(onPrimary),
+    'accent-secondary': onSecondary,
+    'on-accent-secondary': textOn(onSecondary),
+  };
+}
+
+export function applyPalette(element, colours) {
+  for (const [name, value] of Object.entries(colours)) element.style.setProperty('--' + name, value);
+}

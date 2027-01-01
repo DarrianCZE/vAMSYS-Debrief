@@ -11,7 +11,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A transfer PIREP with hundreds of hours doesn't count; neither do a missing airport or a flight of more than 24 hours; exactly 24 hours counts
 - Types `scheduled`, `regular` and `claim` count, and so does an unknown type; `transfer` and `invite` don't
 - Null values in every nullable field
-- Landing rates of null, 0, positive, -1 and -900
+- Landing rates of null, 0, positive, -1 and -900; the VA's limit in feet per minute and in G, exactly at it and just above; G chosen but not sent
 - Ties for airport, month, aircraft type, registration and longest flight
 - Main base left out of the top airports; a pilot with one airport only
 - Every pilot title, exactly at and just below its limit, and fewer than 5 flights

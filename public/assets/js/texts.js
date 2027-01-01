@@ -1,0 +1,28 @@
+// Fills texts with values, chooses plurals and formats numbers in the VA's language.
+
+export function createTexts(texts, language) {
+  // Plain "en" would mean American dates.
+  const locale = language === 'en' ? 'en-GB' : language;
+  const plural = new Intl.PluralRules(locale);
+  const replace = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
+
+  const number = (value, options) => new Intl.NumberFormat(locale, options).format(value).replace('-', '−');
+  const t = (key, values = {}) => {
+    const text = texts[key] ?? key;
+    if (typeof text === 'string') return replace(text, values);
+    return replace(text[plural.select(values.count ?? 0)] ?? text.other ?? '', values);
+  };
+  return {
+    t,
+    number,
+    percent: (value) => number(value / 100, { style: 'percent', maximumFractionDigits: 0 }),
+    month: (month) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2024, month - 1, 1)),
+    monthLetter: (month) => new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' }).format(Date.UTC(2024, month - 1, 1)),
+    date: (day, options = { day: 'numeric', month: 'long' }) =>
+      new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z')),
+    duration: (minutes) =>
+      minutes < 60
+        ? t('time.short', { minutes })
+        : t('time.long', { hours: number(Math.floor(minutes / 60)), minutes: String(minutes % 60).padStart(2, '0') }),
+  };
+}

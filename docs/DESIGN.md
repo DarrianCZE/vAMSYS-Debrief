@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Nothing has been built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode and the settings page are built (phase 2) and wait for the owner's approval.
 
 | Review step | Status |
 |---|---|
@@ -42,6 +42,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
 | 22 | Each installation gets its own subdomain | On a shared address, a hole in the VA's website could read results or act as staff. See SECURITY.md |
 | 23 | The staff login uses `GET /profile`, not `GET /user` | It gives the pilot ID without name or email |
+| 24 | Each VA chooses whether landings are measured in feet per minute or G, and which ones are too soft to count | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them |
 
 ## 3. Flow
 
@@ -197,7 +198,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
-| Smoothest landing | Negative `landing_rate` closest to zero; ignore null, 0 and positive values |
+| Smoothest landing | In feet per minute: the negative `landing_rate` closest to zero that is above the VA's limit (`landing_above_fpm`, default 0). In G: the lowest `landing_g` above the VA's limit (`landing_above_g`, default 1.0). Ignore null, 0 and impossible values. If the chosen unit has no data, skip the slide; never switch to the other unit |
 | Longest flight | Highest `flight_time` |
 | Busiest month | Most flights, by `departure_time` in UTC |
 | Networks | Group by `network` exactly as returned; leave null out of the split |
@@ -320,7 +321,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 | **Required, in the console** | VA name |
 | **Optional, in the console** | Logos and the two colours |
 | **Required, in the file** | Privacy policy link, vAMSYS client ID, redirect URI, pilot IDs of staff |
-| **Optional, in the file** | App title, slides and their order, single texts, pilot titles, featured activities, thank-you message, final button, units, language, time zone, queue limit, Operations API client |
+| **Optional, in the file** | App title, slides and their order, single texts, pilot titles, landing unit and limit, featured activities, thank-you message, final button, units, language, time zone, queue limit, Operations API client |
 | **Fixed** | Layout, animations, and how statistics are calculated, so the numbers mean the same at every VA |
 
 ### Settings page
@@ -374,7 +375,14 @@ return [
     'slides' => ['welcome', 'flights', 'distance', 'airports', 'guess', 'aircraft',
                  'activities', 'month', 'records', 'longest', 'landing', 'title',
                  'thanks', 'summary'],
-    'stats' => ['statuses' => ['accepted', 'complete'], 'min_coverage' => 90], // percent
+    'stats' => [
+        'statuses'          => ['accepted', 'complete'],
+        'min_coverage'      => 90, // percent
+        'landing_unit'      => 'fpm', // fpm or g
+        // Only landings above this count, because very soft ones are often a technical fault.
+        'landing_above_fpm' => 0,
+        'landing_above_g'   => 1,
+    ],
     // First match wins. 'name' => null uses the language file.
     'titles' => [
         ['rule' => 'long_haul',   'name' => null, 'percent' => 30, 'minutes' => 360],
@@ -418,12 +426,12 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 
 ### Slides without a picture
 
-Starting points for demo mode, to be approved there:
+Built in demo mode, to be approved there:
 
 | Slide | Idea |
 |---|---|
 | Welcome | The first name, very large, with one tail fin rising from the bottom edge |
-| Distance | The total above a large flat circle for the Earth, with a white line around it for the laps |
+| Distance | The total above a large flat circle for the Earth, with a plane flying a white line around it |
 | Passengers | One huge number over rows of rounded cabin windows |
 | Airports | The number visited, the main base as a large airport sign, and the top 3 as the bars of the aircraft slide |
 | Guess first | Three large rounded bars as buttons; the right one fills with colour |
@@ -569,5 +577,6 @@ export default {
 ## 13. Open questions
 
 - Everything in the unverified list in VAMSYS-API.md.
+- **Landing G-force:** the setting exists, but the Pilot API doesn't send the value. With `landing_unit` set to `g`, real pilots see no landing until vAMSYS adds it or the owner decides on another source.
 - The time limit for requests on the owner's hosting, and whether a service such as Cloudflare is in front of it.
 - Who checks the consent approach in GDPR.md before launch.

@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Debrief\Config;
+
+use DateTimeZone;
+
+/** Reads custom/config.php, fills in the defaults and collects every mistake. */
+final class Config
+{
+    /** Limits a title rule needs, besides its name. */
+    public const TITLE_LIMITS = [
+        'long_haul' => ['percent', 'minutes'],
+        'night' => ['percent'],
+        'weekend' => ['percent'],
+        'explorer' => ['percent', 'flights'],
+        'specialist' => ['percent'],
+        'short_haul' => ['percent', 'minutes'],
+        'all_rounder' => [],
+    ];
+
+    /** @var list<string> */
+    private array $errors = [];
+
+    /** @param array<string, mixed> $values */
+    private function __construct(public array $values)
+    {
+    }
+
+    public static function load(string $file): ?self
+    {
+        if (!is_file($file)) {
+            return null;
+        }
+        try {
+            $raw = (static fn (): mixed => require $file)();
+        } catch (\Throwable) {
+            $raw = null;
+        }
+        if (!is_array($raw)) {
+            $config = new self(Defaults::all());
+            $config->errors[] = 'custom/config.php can\'t be read. Check it for typing mistakes, or create it again on the settings page.';
+            return $config;
+        }
+        return self::fromArray($raw);
+    }
+
+    /** @param array<mixed> $raw */
+    public static function fromArray(array $raw): self
+    {
+        $defaults = Defaults::all();
+        $config = new self($defaults);
+        foreach ($raw as $section => $value) {
+            if (!array_key_exists($section, $defaults)) {
+                $config->errors[] = "Unknown setting \"$section\".";
+                continue;
+            }
+            if (!is_array($value)) {
+                $config->errors[] = "\"$section\" must be a list in square brackets.";
+                continue;
+            }
+            // Lists replace the default. Groups are filled up, key by key.
+            if (array_is_list($defaults[$section]) || $section === 'texts') {
+                $config->values[$section] = $value;
+                continue;
+            }
+            foreach ($value as $key => $entry) {
+                if (!array_key_exists($key, $defaults[$section])) {
+                    $config->errors[] = "Unknown setting \"$section.$key\".";
+                    continue;
+                }
+                $config->values[$section][$key] = $entry;
+            }
+        }
+        $config->check();
+        return $config;
+    }
+
+    /** @return list<string> */
+    public function errors(): array
+    {
+        return $this->errors;
+    }
+
+    public function isDemo(): bool
+    {
+        return $this->values['app']['demo'] === true;
+    }
+
+    private function check(): void
+    {
+        $v = $this->values;
+        $demo = $v['app']['demo'] === true;
+
+        foreach (['va.website', 'va.privacy_url', 'vamsys.redirect_uri', 'button.url'] as $path) {
+            [$section, $key] = explode('.', $path);
+            $required = in_array($path, ['va.privacy_url', 'vamsys.redirect_uri'], true) && !$demo;
+            $this->checkUrl($path, $v[$section][$key], $required);
+        }
+        foreach (['app.title', 'app.language', 'thanks.message', 'thanks.signed', 'button.label'] as $path) {
+            [$section, $key] = explode('.', $path);
+            if (!is_string($v[$section][$key])) {
+                $this->errors[] = "\"$path\" must be text.";
+            }
+        }
+        if (!is_string($v['va']['timezone']) || !in_array($v['va']['timezone'], DateTimeZone::listIdentifiers(), true)) {
+            $this->errors[] = '"va.timezone" must be a time zone name such as Europe/London or UTC.';
+        }
+        if (!preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', (string) (is_string($v['app']['language']) ? $v['app']['language'] : ''))) {
+            $this->errors[] = '"app.language" must be a language code such as en.';
+        }
+        $this->checkChoice('app.distance', $v['app']['distance'], ['nm', 'km']);
+        $this->checkChoice('app.weight', $v['app']['weight'], ['kg', 'lbs']);
+        foreach (['demo', 'settings_page'] as $key) {
+            if (!is_bool($v['app'][$key])) {
+                $this->errors[] = "\"app.$key\" must be true or false.";
+            }
+        }
+
+        $this->checkNumber('vamsys.pilot_client_id', $v['vamsys']['pilot_client_id'], 1, PHP_INT_MAX, $demo);
+        $this->checkNumber('vamsys.ops_client_id', $v['vamsys']['ops_client_id'], 1, PHP_INT_MAX, true);
+        $this->checkNumber('vamsys.rate_reserve', $v['vamsys']['rate_reserve'], 0, 90);
+        $this->checkNumber('vamsys.visit_cost', $v['vamsys']['visit_cost'], 1, 60, true);
+        $this->checkNumber('queue.max_waiting', $v['queue']['max_waiting'], 1, 500);
+        $this->checkNumber('stats.min_coverage', $v['stats']['min_coverage'], 0, 100);
+        $this->checkChoice('stats.landing_unit', $v['stats']['landing_unit'], ['fpm', 'g']);
+        $this->checkNumber('stats.landing_above_fpm', $v['stats']['landing_above_fpm'], 0, 500);
+        $g = $v['stats']['landing_above_g'];
+        if ((!is_int($g) && !is_float($g)) || $g < 1 || $g > 2) {
+            $this->errors[] = '"stats.landing_above_g" must be a number from 1 to 2, such as 1.01.';
+        }
+        $secret = $v['vamsys']['ops_client_secret'];
+        if ($secret !== null && !is_string($secret)) {
+            $this->errors[] = '"vamsys.ops_client_secret" must be text or null.';
+        }
+        if (($secret === null) !== ($v['vamsys']['ops_client_id'] === null)) {
+            $this->errors[] = 'Set both "vamsys.ops_client_id" and "vamsys.ops_client_secret", or neither.';
+        }
+
+        foreach ($v['staff'] as $id) {
+            if (!is_int($id) || $id < 1) {
+                $this->errors[] = '"staff" must contain pilot IDs, which are whole numbers.';
+                break;
+            }
+        }
+        foreach ($v['slides'] as $id) {
+            if (!is_string($id) || !preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id)) {
+                $this->errors[] = '"slides" must contain slide names such as \'welcome\'.';
+                break;
+            }
+        }
+        if ($v['slides'] === [] || count($v['slides']) !== count(array_unique($v['slides'], SORT_REGULAR))) {
+            $this->errors[] = '"slides" must contain at least one slide, and each slide only once.';
+        }
+        $statuses = $v['stats']['statuses'];
+        if (!is_array($statuses) || $statuses === [] || array_filter($statuses, 'is_string') !== $statuses) {
+            $this->errors[] = '"stats.statuses" must be a list of texts.';
+        }
+        $this->checkTitles($v['titles']);
+
+        if (count($v['activities']) > 10) {
+            $this->errors[] = '"activities" can contain up to 10 activities.';
+        }
+        foreach ($v['activities'] as $activity) {
+            if (!is_array($activity) || !is_int($activity['id'] ?? null) || !is_string($activity['name'] ?? null) || $activity['name'] === '') {
+                $this->errors[] = 'Every entry in "activities" needs an id (a number) and a name.';
+                break;
+            }
+        }
+        foreach ($v['texts'] as $key => $text) {
+            if (!is_string($key) || !is_string($text)) {
+                $this->errors[] = '"texts" must look like this: \'welcome.heading\' => \'Hello!\'.';
+                break;
+            }
+        }
+    }
+
+    /** @param array<mixed> $titles */
+    private function checkTitles(array $titles): void
+    {
+        foreach ($titles as $title) {
+            $rule = is_array($title) ? ($title['rule'] ?? null) : null;
+            if (!is_string($rule) || !isset(self::TITLE_LIMITS[$rule])) {
+                $this->errors[] = '"titles" contains an unknown rule.';
+                return;
+            }
+            $name = $title['name'] ?? null;
+            if ($name !== null && !is_string($name)) {
+                $this->errors[] = "The name of the title \"$rule\" must be text or null.";
+            }
+            foreach (self::TITLE_LIMITS[$rule] as $limit) {
+                $this->checkNumber("titles.$rule.$limit", $title[$limit] ?? null, 1, $limit === 'percent' ? 100 : 2000);
+            }
+        }
+    }
+
+    private function checkUrl(string $path, mixed $value, bool $required): void
+    {
+        if ($value === '' || $value === null) {
+            if ($required) {
+                $this->errors[] = "\"$path\" is missing.";
+            }
+            return;
+        }
+        if (!is_string($value) || !str_starts_with($value, 'https://') || filter_var($value, FILTER_VALIDATE_URL) === false) {
+            $this->errors[] = "\"$path\" must be a full address that starts with https://.";
+        }
+    }
+
+    /** @param list<string> $choices */
+    private function checkChoice(string $path, mixed $value, array $choices): void
+    {
+        if (!in_array($value, $choices, true)) {
+            $this->errors[] = "\"$path\" must be " . implode(' or ', $choices) . '.';
+        }
+    }
+
+    private function checkNumber(string $path, mixed $value, int $min, int $max, bool $optional = false): void
+    {
+        if ($optional && $value === null) {
+            return;
+        }
+        if (!is_int($value) || $value < $min || $value > $max) {
+            $range = $max === PHP_INT_MAX ? '' : " from $min to $max";
+            $this->errors[] = "\"$path\" must be a whole number$range.";
+        }
+    }
+}

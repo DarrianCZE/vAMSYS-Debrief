@@ -1,0 +1,371 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Debrief\Stats;
+
+use DateTimeZone;
+
+/**
+ * Everything the slides can ask about a year. Pure: no network, no clock, no files.
+ * Ties are broken by more flight time, then by the lower ID, so results never change.
+ */
+final class YearStats
+{
+    public const EARTH_NM = 21639;
+    private const DONE = ['completed', 'complete'];
+
+    /** @var list<Flight> */
+    private array $flights = [];
+
+    /**
+     * @param list<array<string, mixed>> $pireps as sent by vAMSYS
+     * @param array<string, mixed> $options the "stats", "titles" and "activities" settings
+     * @param list<array<string, mixed>> $bookings
+     * @param array<int, array<string, mixed>> $progress by activity ID
+     * @param list<array<string, mixed>> $badges
+     */
+    public function __construct(
+        array $pireps,
+        public readonly int $year,
+        private readonly Names $names,
+        private readonly DateTimeZone $timezone,
+        private readonly array $options,
+        private readonly array $bookings = [],
+        private readonly array $progress = [],
+        private readonly array $badges = [],
+    ) {
+        $seen = [];
+        foreach ($pireps as $pirep) {
+            $flight = Flight::fromPirep($pirep, $year, $options['stats']['statuses']);
+            if ($flight !== null && !isset($seen[$flight->id])) {
+                $seen[$flight->id] = true;
+                $this->flights[] = $flight;
+            }
+        }
+    }
+
+    public function flights(): int
+    {
+        return count($this->flights);
+    }
+
+    public function minutes(): int
+    {
+        return array_sum(array_map(static fn (Flight $f): int => $f->minutes, $this->flights));
+    }
+
+    /** In nautical miles. */
+    public function distance(): int
+    {
+        return array_sum(array_map(static fn (Flight $f): int => $f->distance, $this->flights));
+    }
+
+    public function airportsVisited(): int
+    {
+        $ids = [];
+        foreach ($this->flights as $f) {
+            $ids[$f->from] = $ids[$f->to] = true;
+        }
+        return count($ids);
+    }
+
+    /** @return array{id: int, count: int}|null departures and landings together */
+    public function mainBase(): ?array
+    {
+        $airports = [];
+        foreach ($this->flights as $f) {
+            self::add($airports, $f->from, $f);
+            self::add($airports, $f->to, $f);
+        }
+        return self::ranked($airports)[0] ?? null;
+    }
+
+    /** @return list<array{id: int, count: int}> by landings, without the main base */
+    public function topAirports(int $limit): array
+    {
+        $base = $this->mainBase()['id'] ?? null;
+        $airports = [];
+        foreach ($this->flights as $f) {
+            if ($f->to !== $base) {
+                self::add($airports, $f->to, $f);
+            }
+        }
+        return array_slice(self::ranked($airports), 0, $limit);
+    }
+
+    /** @return list<array{code: string, name: string, count: int}>|null null if too many names are missing */
+    public function aircraftTypes(): ?array
+    {
+        $types = [];
+        $fleetNames = [];
+        foreach ($this->flights as $f) {
+            $type = $f->aircraftId === null ? null : $this->names->type($f->aircraftId);
+            if ($type === null) {
+                continue;
+            }
+            $code = strtoupper($type['code']);
+            self::add($types, $code, $f);
+            $fleetNames[$code][$type['name']] = ($fleetNames[$code][$type['name']] ?? 0) + 1;
+        }
+        if (!$this->covers($types)) {
+            return null;
+        }
+        return array_map(static function (array $type) use ($fleetNames): array {
+            // Several fleets can share a type. Show the name of the one flown most.
+            $names = $fleetNames[$type['id']];
+            ksort($names);
+            arsort($names);
+            return ['code' => (string) $type['id'], 'name' => (string) array_key_first($names), 'count' => $type['count']];
+        }, self::ranked($types));
+    }
+
+    /** @return list<array{registration: string, count: int}>|null */
+    public function registrations(int $limit): ?array
+    {
+        $aircraft = [];
+        foreach ($this->flights as $f) {
+            if ($f->aircraftId !== null && $this->names->registration($f->aircraftId) !== null) {
+                self::add($aircraft, $f->aircraftId, $f);
+            }
+        }
+        if (!$this->covers($aircraft)) {
+            return null;
+        }
+        return array_map(
+            fn (array $a): array => ['registration' => (string) $this->names->registration((int) $a['id']), 'count' => $a['count']],
+            array_slice(self::ranked($aircraft), 0, $limit),
+        );
+    }
+
+    /** @return list<int> flights in January to December, in UTC */
+    public function months(): array
+    {
+        $months = array_fill(0, 12, 0);
+        foreach ($this->flights as $f) {
+            $months[(int) $f->departure->format('n') - 1]++;
+        }
+        return $months;
+    }
+
+    /** @return array{month: int, count: int}|null month from 1 to 12 */
+    public function busiestMonth(): ?array
+    {
+        $months = [];
+        foreach ($this->flights as $f) {
+            self::add($months, (int) $f->departure->format('n'), $f);
+        }
+        $best = self::ranked($months)[0] ?? null;
+        return $best === null ? null : ['month' => (int) $best['id'], 'count' => $best['count']];
+    }
+
+    /** @return array{day: string, count: int}|null day as Y-m-d in the pilot's time zone */
+    public function busiestDay(): ?array
+    {
+        $days = [];
+        foreach ($this->flights as $f) {
+            self::add($days, $f->departure->setTimezone($this->timezone)->format('Ymd'), $f);
+        }
+        $best = self::ranked($days)[0] ?? null;
+        if ($best === null) {
+            return null;
+        }
+        $day = (string) $best['id'];
+        return ['day' => substr($day, 0, 4) . '-' . substr($day, 4, 2) . '-' . substr($day, 6, 2), 'count' => $best['count']];
+    }
+
+    /** The most days in a row with at least one flight, in the pilot's time zone. */
+    public function longestRun(): int
+    {
+        $days = [];
+        foreach ($this->flights as $f) {
+            // Day numbers from UTC midnight, so a clock change can't break a run.
+            $days[] = intdiv((int) strtotime($f->departure->setTimezone($this->timezone)->format('Y-m-d') . ' UTC'), 86400);
+        }
+        $days = array_unique($days);
+        sort($days);
+        $best = $run = 0;
+        $previous = null;
+        foreach ($days as $day) {
+            $run = $previous !== null && $day === $previous + 1 ? $run + 1 : 1;
+            $best = max($best, $run);
+            $previous = $day;
+        }
+        return $best;
+    }
+
+    public function longestFlight(): ?Flight
+    {
+        return $this->best(static fn (Flight $a, Flight $b): int => $b->minutes <=> $a->minutes ?: $a->id <=> $b->id);
+    }
+
+    /**
+     * In the unit the VA chose. Landings at or below its limit are left out, because very
+     * soft ones are often a technical fault.
+     *
+     * @return array{flight: Flight, value: int|float, unit: string}|null
+     */
+    public function smoothestLanding(): ?array
+    {
+        $settings = $this->options['stats'];
+        $inG = $settings['landing_unit'] === 'g';
+        // How hard the landing was: the lower, the smoother. Null if it doesn't count.
+        $force = static function (Flight $f) use ($settings, $inG): int|float|null {
+            $force = $inG ? $f->landingG : ($f->landingRate === null ? null : -$f->landingRate);
+            return $force !== null && $force > ($inG ? $settings['landing_above_g'] : $settings['landing_above_fpm']) ? $force : null;
+        };
+        $flight = $this->best(
+            static fn (Flight $a, Flight $b): int => $force($a) <=> $force($b) ?: $b->minutes <=> $a->minutes ?: $a->id <=> $b->id,
+            static fn (Flight $f): bool => $force($f) !== null,
+        );
+        if ($flight === null) {
+            return null;
+        }
+        return ['flight' => $flight, 'value' => $inG ? $flight->landingG : $flight->landingRate, 'unit' => $inG ? 'g' : 'fpm'];
+    }
+
+    public function passengers(): ?int
+    {
+        return $this->bookedSum('passengers');
+    }
+
+    /** In kilograms. */
+    public function cargo(): ?int
+    {
+        return $this->bookedSum('cargo');
+    }
+
+    /** @return list<array{name: string, count: int}> */
+    public function networks(): array
+    {
+        $networks = [];
+        foreach ($this->flights as $f) {
+            if ($f->network !== null) {
+                self::add($networks, $f->network, $f);
+            }
+        }
+        return array_map(static fn (array $n): array => ['name' => (string) $n['id'], 'count' => $n['count']], self::ranked($networks));
+    }
+
+    /** @return list<array{name: string, completed: bool}> featured activities flown this year */
+    public function activities(): array
+    {
+        $flown = [];
+        foreach ($this->options['activities'] as $activity) {
+            $entry = $this->progress[$activity['id']] ?? null;
+            if ($entry !== null && ($this->inYear($entry['created_at'] ?? null) || $this->inYear($entry['updated_at'] ?? null))) {
+                $flown[] = ['name' => $activity['name'], 'completed' => in_array($entry['status'] ?? null, self::DONE, true)];
+            }
+        }
+        return $flown;
+    }
+
+    /** @return list<string> names of the badges earned this year, oldest first */
+    public function badges(): array
+    {
+        $names = [];
+        foreach ($this->badges as $badge) {
+            if (is_string($badge['name'] ?? null) && $this->inYear($badge['earned_at'] ?? null)) {
+                $names[] = $badge['name'];
+            }
+        }
+        return array_reverse($names);
+    }
+
+    /** @return array{rule: string, name: ?string, percent: ?int}|null null with fewer than 5 flights */
+    public function title(): ?array
+    {
+        $total = $this->flights();
+        if ($total < 5) {
+            return null;
+        }
+        foreach ($this->options['titles'] as $title) {
+            $count = match ($title['rule']) {
+                'long_haul' => $this->count(static fn (Flight $f): bool => $f->minutes >= $title['minutes']),
+                'night' => $this->count(fn (Flight $f): bool => in_array((int) $this->local($f, 'G'), [22, 23, 0, 1, 2, 3, 4, 5], true)),
+                'weekend' => $this->count(fn (Flight $f): bool => (int) $this->local($f, 'N') >= 6),
+                'explorer' => $total < $title['flights'] ? null : count(array_unique(array_map(static fn (Flight $f): int => $f->to, $this->flights))),
+                'specialist' => $this->aircraftTypes()[0]['count'] ?? null,
+                'short_haul' => $this->count(static fn (Flight $f): bool => $f->minutes < $title['minutes']),
+                default => $total,
+            };
+            // Whole numbers only: rounding could push a value over the limit.
+            if ($count !== null && $count * 100 >= ($title['percent'] ?? 0) * $total) {
+                $percent = $title['rule'] === 'all_rounder' ? null : intdiv($count * 100, $total);
+                return ['rule' => $title['rule'], 'name' => $title['name'] ?? null, 'percent' => $percent];
+            }
+        }
+        return null;
+    }
+
+    private function bookedSum(string $field): ?int
+    {
+        $byId = [];
+        foreach ($this->bookings as $booking) {
+            if (is_int($booking['id'] ?? null) && is_int($booking[$field] ?? null)) {
+                $byId[$booking['id']] = $booking[$field];
+            }
+        }
+        $matched = array_filter($this->flights, static fn (Flight $f): bool => $f->bookingId !== null && isset($byId[$f->bookingId]));
+        if (!$this->enough(count($matched))) {
+            return null;
+        }
+        return array_sum(array_map(static fn (Flight $f): int => $byId[$f->bookingId], $matched));
+    }
+
+    private function inYear(mixed $time): bool
+    {
+        return Flight::time($time)?->format('Y') === (string) $this->year;
+    }
+
+    private function local(Flight $flight, string $format): string
+    {
+        return $flight->departure->setTimezone($this->timezone)->format($format);
+    }
+
+    /** @param callable(Flight): bool $matches */
+    private function count(callable $matches): int
+    {
+        return count(array_filter($this->flights, $matches));
+    }
+
+    /** @param array<array{count: int}> $groups */
+    private function covers(array $groups): bool
+    {
+        return $this->enough(array_sum(array_column($groups, 'count')));
+    }
+
+    private function enough(int $known): bool
+    {
+        return $known > 0 && $known * 100 >= $this->options['stats']['min_coverage'] * $this->flights();
+    }
+
+    /**
+     * @param callable(Flight, Flight): int $order
+     * @param (callable(Flight): bool)|null $filter
+     */
+    private function best(callable $order, ?callable $filter = null): ?Flight
+    {
+        $flights = $filter === null ? $this->flights : array_values(array_filter($this->flights, $filter));
+        usort($flights, $order);
+        return $flights[0] ?? null;
+    }
+
+    /** @param array<int|string, array{id: int|string, count: int, minutes: int}> $groups */
+    private static function add(array &$groups, int|string $key, Flight $flight): void
+    {
+        $groups[$key] ??= ['id' => $key, 'count' => 0, 'minutes' => 0];
+        $groups[$key]['count']++;
+        $groups[$key]['minutes'] += $flight->minutes;
+    }
+
+    /**
+     * @param array<int|string, array{id: int|string, count: int, minutes: int}> $groups
+     * @return list<array{id: int|string, count: int, minutes: int}>
+     */
+    private static function ranked(array $groups): array
+    {
+        usort($groups, static fn (array $a, array $b): int => $b['count'] <=> $a['count'] ?: $b['minutes'] <=> $a['minutes'] ?: $a['id'] <=> $b['id']);
+        return $groups;
+    }
+}

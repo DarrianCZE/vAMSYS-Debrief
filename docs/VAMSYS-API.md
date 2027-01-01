@@ -96,7 +96,7 @@ Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or 
 | `points`, `score` | int, null | Without and with bonus points |
 | `deleted_at` | ISO 8601, null | Set when deleted |
 
-Not included: airport codes or names, aircraft type, registration, fleet ID, landing G-force, passengers and cargo.
+Not included: airport codes or names, aircraft type, registration, fleet ID, landing G-force, passengers and cargo. `GET /pireps/{id}` has the same fields. Landing G-force per flight exists only in the Operations API (`landing_g`); `GET /statistics` has only an average. Debrief uses `landing_g` if vAMSYS ever adds it to this endpoint.
 
 ### `GET /bookings?filter[status]=completed`
 

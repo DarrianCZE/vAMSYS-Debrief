@@ -1,0 +1,10 @@
+# Only public/ is meant for the web. This sends every request there.
+# Better still: point your domain to the public folder itself.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^public/ - [L]
+RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+Require all denied
+</IfModule>

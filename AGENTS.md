@@ -4,7 +4,7 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-The design is approved, phase 1 (plan) is done, and phase 2 (demo mode and settings page) is in progress. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
+The design is approved, phase 1 (plan) is done, and phase 2 (demo mode and settings page) is built and waits for the owner's design approval. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
 ## Read before changing anything
 
