@@ -13,7 +13,8 @@ How Debrief handles personal data, and what each VA must do itself. Written for 
 | As little data as possible | Only the calls the chosen slides need. Surname and email arrive with the login, can't be avoided, and are dropped at once |
 | No storage | Flights and tokens exist only while one request runs. Results exist only in the open browser page |
 | Anonymous queue | The queue holds only random ticket numbers, times and status, for minutes. No names, pilot IDs or IP addresses |
-| No tracking | No analytics, no third-party requests, no cookies |
+| No tracking | No analytics, no third-party requests, no cookies for pilots |
+| Open only when needed | Off by default, and open for a limited time each year |
 
 ## Data flow
 
@@ -31,6 +32,22 @@ Handling data for a few seconds still counts as processing, so GDPR applies even
 Removing names doesn't make flights anonymous. To show a pilot their own year, the data must lead back to that pilot, and then it is still personal data ([GDPR, Article 4](https://eur-lex.europa.eu/eli/reg/2016/679/oj), points 1 and 5). Without any code, the combination of aircraft, route and time can still point to one flight, which the VA can look up in vAMSYS. See also the EU Court of Justice's judgment in case C-413/23 P and the European Data Protection Board's [draft Guidelines 02/2026 on anonymisation](https://www.edpb.europa.eu/system/files/2026-09/edpb_guidelines_202602_anonymisation_v1_en_0.pdf).
 
 The names file holds only airports, aircraft types and registrations. It is downloaded as a whole, so it doesn't show what any pilot looked up.
+
+## Airline data
+
+Staff can download airports, fleets and aircraft. These aren't about people. Two kinds of "flights" are deliberately left out:
+
+- **Routes and timetable:** not personal data, but no slide needs them.
+- **Flown flights (PIREPs):** personal data, because each one belongs to a pilot. Downloading them for the whole airline would also include pilots who never agreed.
+
+## Staff
+
+- The settings contain the pilot IDs of staff. That is personal data: tell staff about it, and remove people who leave.
+- A staff login loads the person's name, email address and pilot profile from vAMSYS. Only the pilot ID is compared; everything is then dropped.
+- One cookie keeps staff signed in for up to 30 minutes. It is needed for the console and used for nothing else.
+- The legal basis is usually the VA's legitimate interest in protecting the console. The VA should confirm this.
+- The console doesn't record who turned Debrief on or off.
+- Staff who test Debrief see only their own flights, and agree on the consent screen like any pilot.
 
 ## The queue
 
@@ -81,5 +98,6 @@ The owner chose this approach knowing that a regulator might ask for more. VAs s
 - [ ] Switch off server features that record request contents or error details
 - [ ] Add Debrief to the records of processing activities, where required
 - [ ] Use a separate, read-only Operations API client, and protect its secret
+- [ ] Tell staff that their pilot IDs are in the settings, and keep the list up to date
 - [ ] Know who answers pilots' requests and what to do after a data breach
 - [ ] Have someone qualified check the setup before launch

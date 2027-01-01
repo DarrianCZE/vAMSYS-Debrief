@@ -33,7 +33,30 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - An interrupted or failed refresh leaves the old file unchanged
 - Entries that vAMSYS no longer returns are kept
 - A visit never starts a refresh or changes the file, and unknown IDs aren't recorded
-- The refresh address does nothing without a key or with a wrong one, and never runs twice at once
+- It can't be started without a staff session or the command line, and never runs twice at once
+- Everything else works after the Operations API secret is removed
+
+**Opening times**
+- Off without a status file, and with a damaged one
+- Off overrules dates that would be open; on before, during and after the dates
+- Turning it off stops a visit before its next vAMSYS call, ends the queue and refuses old tickets
+- The server refuses pilots' tickets, logins and loading while off or closed, also when called directly
+- Opening and closing exactly on time, in several time zones
+- Dates in different calendar years are refused; the year shown is right on 31 December and 1 January
+- Reaching the closing date while pilots are waiting, loading and watching
+
+**Staff console**
+- Someone not on the list, an empty list, and a removed staff member with an open session
+- A pilot login can't be used as a staff login, or the other way round
+- Every action without a session, with an expired one, and with a missing or wrong request token
+- A test ticket used by someone who isn't staff is refused before any flights are loaded
+- A test ticket works while Debrief is off, works once, for 10 minutes, and only loads the person's own flights
+- No page or response contains technical settings, secrets or pilot data
+- Logo uploads: PHP code renamed to `.png`, an SVG, an image with code hidden in it, a damaged file, and one that is too large or has huge dimensions
+- HTML in the VA name is shown as text everywhere, including the consent text and the summary image
+- No logo, one logo and two logos, on light and dark areas
+- Debrief can't be turned on without a VA name
+- The download continues after an interruption, and only airports, fleets and aircraft are requested
 
 **Queue**
 - With room, the pilot continues without seeing the waiting screen
@@ -55,8 +78,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 
 **Privacy**
 - The response to the browser has no token, email, surname or raw flight list
-- The queue file is the only file created or changed during a visit
-- No cookies, `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
+- For pilots, the queue file is the only file created or changed during a visit
+- No cookies for pilots, no `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
 - Errors and logs contain no code, token or pilot data
 
 **Security**
@@ -64,6 +87,10 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The server refuses other origins, other methods, oversized bodies and any URL or path as input
 - HTML in first name, airport name, badge name and configuration text is shown as text
 - Security headers are present
+- Force errors at every step of a visit, and search all output, logs and files for the token, code, verifier and secret
+- Every file in `var/` reveals nothing when opened directly, even without server rules
+- A changed or damaged file in `var/` never runs as code
+- Each security check in the console fails when its problem is created on purpose, and critical ones block turning Debrief on
 - `custom/` and `var/` can't be opened in a browser
 
 **Settings page**
@@ -75,7 +102,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 **Colours**
 - Text contrast is at least 4.5:1 for thousands of random colour pairs
 - Difficult pairs: both dark, both pale, two identical colours, black and white, pale primary with dark secondary
-- Invalid colour values give a setup error
+- Every accepted hex and RGB form gives the same colour; `256`, negative numbers, decimals, two or four numbers, names and transparency are refused
+- Invalid colour values are refused in the console, and a damaged appearance file falls back to the defaults
 
 **Configuration and interface**
 - Missing or wrong settings give a clear setup error
@@ -89,6 +117,10 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 
 ## Live test checklist (owner only)
 
+- [ ] Run the security check, and try to open the private files in a browser yourself
+- [ ] Log in to the console with a staff and a non-staff account
+- [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
+- [ ] Turn it off while another person is in the queue or loading
 - [ ] Log in and check that the consent page shows the right scopes and privacy policy
 - [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`
 - [ ] Check the top airports, smoothest landing and longest flight by hand

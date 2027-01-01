@@ -26,7 +26,7 @@ In Orwell, open **Settings → API** and create a **Pilot API** client:
 |---|---|
 | Redirect URI | The exact address of your installation. HTTPS is required |
 | Privacy policy URL | The page from step 1 |
-| Scopes | Identity (basic), flights (read) and activities (read). Leave out activities if you switch that slide off. Add pilot profile (read) only for the badge slide |
+| Scopes | Identity (basic), flights (read) and activities (read). Leave out activities if you switch that slide off. Pilot profile (read) is needed for the staff login; pilots are asked for it only if the badge slide is on |
 
 New clients start deactivated. The **VA Owner** must select **Attest & Activate**, which confirms that the privacy policy covers this use. Staff can't do this step.
 
@@ -34,13 +34,14 @@ Copy the client ID into `custom/config.php`. There is no secret.
 
 ## 3. Create the Operations API client (optional)
 
-Needed only for the weekly download of airport names, aircraft types and registrations.
+Needed only for downloading airport names, aircraft types and registrations.
 
 1. Create an **Operations API** client.
 2. Select **only `ops:read`**. If you select nothing, the client gets unrestricted access to your airline.
 3. Copy the ID and the secret straight away. The secret is shown only once.
 
 Even `ops:read` can read pilot data, so protect the secret. Use a separate client for this app, so you can revoke it without affecting other tools. If it leaks, use **Reset Secret** in Orwell.
+4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret from `custom/config.php`. Debrief keeps working. Create a new one next year.
 
 ## 4. Rules that affect the app
 

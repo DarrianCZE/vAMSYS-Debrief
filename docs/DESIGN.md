@@ -13,7 +13,7 @@ Status: design approved by the owner on 1 January 2027. Nothing has been built y
 
 A pilot opens the page, logs in with vAMSYS and taps through a short, personal story of their flying year at that VA. Any VA owner can install and brand it without programming.
 
-**Not in version 1:** airline-wide rankings ("Top 5% of pilots"), comparisons between pilots, staff pages, history across several years, server-side image or video creation. Rankings are out because they need either stored totals or a download of every pilot's flights on each visit.
+**Not in version 1:** airline-wide rankings ("Top 5% of pilots"), comparisons between pilots, history across several years, server-side image or video creation. Rankings are out because they need either stored totals or a download of every pilot's flights on each visit.
 
 ## 2. Decisions
 
@@ -23,19 +23,25 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 2 | One installation serves one VA | A Pilot API token covers only one airline |
 | 3 | Plain PHP, vanilla JS, no database | Runs on cheap shared hosting |
 | 4 | The server does login, fetching and statistics in one request | The token never reaches the browser and never needs storing |
-| 5 | Names of airports, aircraft types and registrations are stored on the server and refreshed weekly | The Pilot API returns only IDs. Names aren't personal data, and looking them up for each visit would use too many requests |
+| 5 | Names of airports, aircraft types and registrations are downloaded and stored on the server | The Pilot API returns only IDs. Names aren't personal data, and looking them up for each visit would use too many requests |
 | 6 | The Operations API client is optional | The app must still work without it, with fewer names |
 | 7 | Pilot data comes only from the Pilot API | The pilot sees and consents to what is shared |
 | 8 | GUI ships in English; VAs can add languages | Keeps version 1 small |
 | 9 | Licence Apache-2.0 | Chosen by the owner |
 | 10 | Each VA sets a primary and a secondary colour, and the whole design adapts | Owner requirement |
 | 11 | The app is called Debrief | Chosen by the owner; the review pilots do after a flight |
-| 12 | A settings page creates the configuration file; there is no admin area | VA owners may not know PHP, and no accounts means much less to secure |
+| 12 | A settings page creates the configuration file for the technical setup, slides and texts | VA owners may not know PHP |
 | 13 | Nothing is loaded until the pilot agrees on a consent screen | Owner requirement; consent is the legal basis. See GDPR.md |
 | 14 | Flights are not stored, not even without names | A flight that can be linked back to a pilot is still personal data. See GDPR.md |
 | 15 | A queue before the vAMSYS login shares out the request limit | Owner requirement; many pilots will open Debrief just after it is announced |
+| 16 | Debrief shows only the last full calendar year and is off by default. Staff turn it on for a limited time | Owner requirement; it is a yearly event, not a permanent service |
+| 17 | A small staff console, with vAMSYS login and a list of allowed pilot IDs | The Pilot API doesn't say who is staff. The console can't change the technical settings or see pilot data, which limits the damage if a login is misused |
+| 18 | Only airports, fleets and aircraft are downloaded, no routes and no flights | The slides don't need routes, and flights are personal data. See GDPR.md |
+| 19 | VA name, logos and colours are set in the staff console | Owner requirement; staff can change them with a live preview, without touching files |
 
 ## 3. Flow
+
+If Debrief is closed, visitors see only the closed screen. The server then refuses every step below, apart from staff testing with their own account.
 
 1. **Consent screen.** Says what is loaded, why, and that it isn't stored, with a link to the VA's privacy policy. Buttons: "Agree and continue" and "No thanks", equally easy to find. Before the pilot agrees, nothing is requested from vAMSYS.
 2. **Queue.** After agreement, the browser gets a place in the queue (section 5). If there is room, the pilot continues at once and never sees the waiting screen.
@@ -62,15 +68,19 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Queue: random ticket numbers, times and status | `var/` on the server | The visit is done, or the ticket expires within minutes; contains no pilot data |
 | Access token, raw API responses | PHP process memory | The request ends |
 | Operations API token | PHP process memory of the names refresh | The refresh ends |
-| Names file: airports, aircraft types, registrations | `var/` on the server | Replaced weekly; contains no pilot data |
+| Names file: airports, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
-| VA configuration | `custom/` on the server | The VA changes it; contains no pilot data |
+| Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
+| Appearance: VA name, colours, logos | `var/` on the server | Staff change them; contains no personal data |
+| Staff session | PHP session on the server, and one cookie in the staff member's browser | Sign-out, or 30 minutes |
+| VA configuration, including staff pilot IDs | `custom/` on the server | The VA changes it |
 
 ### Names file
 
 - Holds only: airport ID, ICAO, IATA and name; fleet ID, name and type code; aircraft ID, fleet ID and registration. Drop every other field.
 - **Always downloads the complete lists, and never because of a visit.** The file must not reveal what any pilot looked up.
-- A command-line script refreshes it, run weekly by cron. For hosts without cron, offer a refresh address protected by a long random key.
+- Staff download it in the console with "Download now". A command-line script, for example run weekly by cron, is optional. It also catches aircraft that leave the fleet during the year, but the secret must then stay on the server. There is no web address that starts it without a staff login.
+- In the console, work in small steps, one short request after another, so shared hosts don't stop it. Show progress, and continue after an interruption.
 - Write to a temporary file and swap it in only when complete. If a refresh fails, keep the old file and report the problem in the script's output.
 - Keep entries that vAMSYS no longer returns, so flights from earlier in the year still have names.
 - Stay above the request reserve and wait when needed. It may take several minutes for a large fleet.
@@ -99,7 +109,14 @@ Only these may be called.
 | `GET /activities/{id}/progress` | 1 per featured activity, up to 10 |
 | `GET /badges` | 1, only if the badge slide is on |
 
-**Weekly, with the Operations API client**
+**For each staff login, with the staff member's token**
+
+| Call | Count |
+|---|---|
+| `POST /oauth/token` (authorization code) | 1 |
+| `GET /user` | 1 |
+
+**For each airline data download, with the Operations API client**
 
 | Call | Count |
 |---|---|
@@ -226,23 +243,72 @@ Needs at least 5 flights; otherwise skip the slide.
 - **No flights:** one friendly screen with an invitation to fly, plus the VA's button.
 - **1–2 flights:** welcome, flights and hours, distance, longest flight, thank you and summary only.
 
-## 8. Configuration
+## 8. Configuration and staff
+
+### The year and opening times
+
+- The year shown is always the last full calendar year, worked out from today's date in UTC. In January 2027 that is 2026.
+- **Main switch: on or off.** Off is the default, and also applies if the status file is missing or damaged.
+  - **Off:** closed for all pilots, whatever the dates say. Only staff can view their own Debrief, for testing.
+  - **On:** open to pilots between the opening and closing date. Before and after, it is closed.
+- Turning it on without an opening date opens it at once.
+- **Off takes effect immediately.** The server checks the switch on every request and again before each call to vAMSYS, so visits that are still loading stop with a friendly message. Slides already on a pilot's screen can't be taken back.
+- Opening and closing date must be in the same calendar year, so the year shown can't change while it is open.
+- Without another choice, it closes at the end of 31 January; if opened later, 30 days after opening.
+- Dates use the VA's time zone. Check them on every request, so no cron is needed.
+- When the closing date is reached, waiting pilots are told kindly, and pilots who are already loading can finish.
+
+### Staff console
+
+At a separate address, `/staff/`, which isn't linked from the pilot pages.
+
+| Staff can | Staff can't |
+|---|---|
+| Turn Debrief on and off, and set dates | See any other pilot's data |
+| View their own Debrief at any time, also while it's off or closed | See who is in the queue or who has visited |
+| Download the airline data: airports, fleets and aircraft | Change the technical settings, slides, texts or the staff list |
+| See when it was last downloaded, and how many pilots are waiting | |
+| Set the VA name, two logos and two colours, with a live preview | |
+| Run the security check. Debrief can't be turned on while a critical check fails | |
+
+**Login**
+
+- Staff log in with vAMSYS through the same Pilot API client, with `identity:basic pilot:read`. This needs a `state` that belongs to the staff login only.
+- The server compares `pilot.id` from `GET /user` with the list in `custom/config.php`, then drops the token and everything else.
+- Someone who isn't on the list is refused and shown their own pilot ID, so the VA owner can add it. Nothing is stored. With an empty list, nobody gets in.
+- The session ends after 30 minutes or on sign-out. It holds only the end time and a fingerprint of the staff list, so changing the list ends all sessions.
+- Staff logins don't use the queue, but they count towards the request limit.
+
+**Testing.** "View my Debrief" creates a one-time test ticket, valid for 10 minutes, that works even while Debrief is off. Staff can repeat it as often as they like. It goes ahead of the queue, but still respects the request limit. The login asks for `pilot:read`, and the server checks the pilot ID against the staff list again before loading any flights, so a ticket that was passed on is useless. The staff member then goes through the normal consent, login and loading steps and sees only their own flights.
+
+**Appearance**
+
+- Set only here, not in `config.php`, so there is one place to look.
+- Neutral defaults apply until it is set. Debrief can't be turned on without a VA name, because the consent text needs it. Changing the name creates a new version of that text.
+- **Two logos:** one for light and one for dark areas. Each screen picks the right one from the background colour. With only one logo, place it on a white shape where it would be hard to see. Without any, show the VA name.
+- **Uploads:** PNG, JPEG or WebP, up to 1 MB and 2000 × 2000 pixels. Check the real content, not the file name, create a new PNG from it, and save it under a fixed name. If the host can't process images, refuse the upload and explain how to place the file by hand.
+- **No SVG uploads,** because SVG files can contain code. An owner with server access can place an SVG in `custom/theme/`; it then wins over an uploaded logo.
+- Show the preview before saving. Saving applies to new visits at once.
+
+### Settings
 
 | | Settings |
 |---|---|
-| **Required** | VA name, logo, two colours, privacy policy link, vAMSYS client ID, redirect URI |
-| **Optional** | App title, year, slides and their order, all texts, pilot titles, featured activities, thank-you message, final button, units, language, time zone, Operations API client |
+| **Required, in the console** | VA name |
+| **Optional, in the console** | Logos and the two colours |
+| **Required, in the file** | Privacy policy link, vAMSYS client ID, redirect URI, pilot IDs of staff |
+| **Optional, in the file** | App title, slides and their order, all texts, pilot titles, featured activities, thank-you message, final button, units, language, time zone, Operations API client |
 | **Fixed** | Layout, animations, and how statistics are calculated, so the numbers mean the same at every VA |
 
 ### Settings page
 
-A page with a form and a live preview of the slides, using made-up data. The VA owner fills it in, downloads the finished `config.php`, and uploads it to `custom/` with the logo.
+A page with a form and a live preview of the slides, using made-up data. The VA owner fills it in, downloads the finished `config.php`, and uploads it to `custom/`.
 
 - It runs entirely in the browser. Nothing entered is sent anywhere, including the Operations API secret, and the page can't read or change anything on the server.
 - It never shows the settings of the running installation, so it needs no login. It can be switched off or deleted.
 - The owner can open an existing `config.php` from their computer to change it. Parse only the format this page writes, never run the file, and explain clearly when it can't be read.
 - Escape every value correctly for PHP, because it ends up in a file that the server runs.
-- Check for mistakes while typing: missing required settings, invalid colours, links without HTTPS, and a redirect URI that doesn't match the address of the page.
+- Check for mistakes while typing: missing required settings, links without HTTPS, and a redirect URI that doesn't match the address of the page.
 - It lists the remaining steps, such as registering the vAMSYS client.
 
 Editing the file by hand must always remain possible.
@@ -256,13 +322,11 @@ Everything VA-specific lives in `custom/`, which updates never overwrite. Propos
 // custom/config.php
 return [
     'va' => [
-        'name'        => 'Example Virtual',
         'website'     => 'https://example.com',
         'privacy_url' => 'https://example.com/privacy',
     ],
     'app' => [
-        'title'    => 'Your 2026 Debrief',
-        'year'     => 2026,
+        'title'    => 'Your {year} Debrief',
         'language' => 'en',
         'distance' => 'nm',   // nm or km
         'weight'   => 'kg',   // kg or lbs
@@ -276,16 +340,11 @@ return [
         'ops_client_id'     => null,
         'ops_client_secret' => null,
         'rate_reserve'      => 20,
-        // Only for refreshing names through a web address. At least 32 random characters.
-        'refresh_key'       => null,
         // Expected requests per visit for the queue. null = worked out from the slides.
         'visit_cost'        => null,
     ],
-    'theme' => [
-        'primary'   => '#00594F',
-        'secondary' => '#FFC72C',
-        'logo'      => 'logo.svg',
-    ],
+    // Pilot IDs, not usernames. The staff login shows people their own ID.
+    'staff' => [1001, 1002],
     'slides' => ['welcome', 'flights', 'distance', 'passengers', 'airports', 'guess',
                  'aircraft', 'activities', 'month', 'records', 'longest', 'landing',
                  'title', 'thanks', 'summary'],
@@ -298,7 +357,7 @@ return [
 ];
 ```
 
-Also in `custom/`: `theme/` (logo, and optional fonts and backgrounds), `lang/` (text overrides and new languages with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides).
+Also in `custom/`: `theme/` (optional fonts, backgrounds and SVG logos), `lang/` (text overrides and new languages with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides).
 
 - Validate the configuration and show clear setup errors to the installer, never to pilots.
 - Ship neutral default colours and several contrasting colour pairs for fictional VAs in demo mode.
@@ -316,6 +375,16 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 - **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
 - **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm.
 - **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
+
+### Closed screen and staff console
+
+![Closed screen](design/closed.png)
+
+**Closed:** a parked plane on its stand, seen from above, with the lead-in line in the secondary colour. Two texts: "The {year} Debrief isn't open yet" with the opening date, if one is set, and "The {year} Debrief has landed" after it has closed. The button leads to the VA's website.
+
+![Staff console](design/staff-console.png)
+
+**Console:** the status is the largest thing on the page, next to one large switch. Turning it off asks for confirmation only while pilots are waiting or loading. Real date and colour fields. It must also work on a phone.
 
 ### Waiting screens
 
@@ -358,25 +427,33 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 - Separate areas of primary and secondary with a white line, so similar colours can still be told apart.
 - Never use a fixed colour in a slide, except white. Use the calculated ones.
 - The summary image uses the same colours.
-- Accept six-digit hex values and show a setup error for anything else.
+- Accept hex and RGB: `#00594F`, `00594f`, `#05F`, `0, 89, 79`, `0 89 79` and `rgb(0, 89, 79)`, in any letter case and with extra spaces. Each RGB number must be a whole number from 0 to 255.
+- Also offer the browser's colour picker. Show the recognised colour at once, and save it as six-digit hex.
+- Refuse everything else, including colour names and transparency, with a message that shows both formats.
 
 ## 10. Security
+
+The full rules, the checks in the console and the remaining risks are in [SECURITY.md](SECURITY.md). In short:
 
 - HTTPS only. Show a setup error otherwise.
 - Strict Content-Security-Policy: own origin only, no inline scripts, no framing.
 - Hardcode the vAMSYS host. Accept only the values listed in section 3 from the browser, never URLs or paths, so the server can't be used as a proxy.
 - Accept the POST only from the app's own origin, as JSON, with a size limit.
-- The refresh address compares its key in constant time, runs only once at a time, returns no data, and does nothing when no key is set.
+- Only one airline data download can run at a time.
 - Verify TLS certificates and don't follow redirects on API calls.
 - Use the Operations API secret only in the names refresh. Treat it as sensitive: even a read-only client can read pilot data.
+- **Staff session:** new session ID after login; cookie with `Secure`, `HttpOnly`, `SameSite=Strict` and a path limited to the console; a token against forged requests on every action; no caching.
+- Every staff action is checked on the server, not only hidden in the page. Limit repeated login attempts through the request reserve.
+- The console never shows the Operations API secret or any technical setting.
+- Uploaded logos: PHP must never run in that folder, and the files are sent with a fixed image type and `X-Content-Type-Options: nosniff`.
 - Show no error details to pilots.
 
 ## 11. Build phases
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. **Stop for approval.**
-2. **Demo mode and settings page.** Made-up pilots, all slides, several colour pairs, and the settings page with its live preview, without login. **Stop for design approval.**
-3. **Consent, login, live data and names refresh**, tested only against mock responses. **Stop for the owner's live test.**
-4. **Hardening.** Fix what the live test shows, then complete the tests in TESTING.md.
+2. **Demo mode and settings page.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, the console's appearance, and the settings page with its live preview, without login. **Stop for design approval.**
+3. **Consent, queue, login, live data, staff console and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
+4. **Hardening.** Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
 5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0.
 
 ## 12. Open questions

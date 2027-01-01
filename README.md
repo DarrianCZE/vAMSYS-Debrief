@@ -6,6 +6,7 @@ A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual 
 
 - **Made for your VA:** your own logo, colours, texts, languages and choice of slides
 - **Privacy by design:** nothing is loaded before the pilot agrees, and no pilot data is stored
+- **Once a year:** staff open it for a few weeks, and it always shows the last full year
 - **Easy to host:** plain PHP 8.2+, with no database, framework or build step
 - **Extendable:** each slide is a self-contained module
 
@@ -19,6 +20,7 @@ Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 | [docs/VAMSYS-API.md](docs/VAMSYS-API.md) | The vAMSYS API facts this project depends on |
 | [docs/VAMSYS-SETUP.md](docs/VAMSYS-SETUP.md) | Registering API clients, privacy policy requirements, vAMSYS rules |
 | [docs/GDPR.md](docs/GDPR.md) | Privacy: what the app does and what each VA must do |
+| [docs/SECURITY.md](docs/SECURITY.md) | How data, tokens and secrets are protected, and the remaining risks |
 | [docs/TESTING.md](docs/TESTING.md) | Automated tests and the live test checklist |
 | [AGENTS.md](AGENTS.md) | Instructions for AI coding agents |
 

@@ -9,7 +9,7 @@ The full interactive documentation is on your vAMSYS instance at `/docs/pilot` a
 | | Pilot API | Operations API |
 |---|---|---|
 | Base URL | `https://vamsys.io/api/v3/pilot` | `https://vamsys.io/api/v3/operations` |
-| Used here for | The pilot's own data | Weekly lists of airports, fleets and aircraft only |
+| Used here for | The pilot's own data | Lists of airports, fleets and aircraft only |
 | Login | Authorization Code + PKCE (S256) | Client Credentials |
 | Client secret | None | Yes, server only |
 | Access token lifetime | 1 hour | Use `expires_in`: the documentation says 24 hours, the OpenAPI file says 7 days |
@@ -47,7 +47,7 @@ Errors return HTTP 400: `invalid_grant` (code expired or verifier mismatch) or `
 | `identity:basic` | Name and email; always required | First name |
 | `flights:read` | Bookings, PIREPs, claims, logbook | All flight slides |
 | `activities:read` | Activity registrations and progress, rosters, community goals | Activities slide |
-| `pilot:read` | Profile, rank, statistics, badges | Badge slide only |
+| `pilot:read` | Profile, rank, statistics, badges | Staff login (`pilot.id`), badge slide |
 
 Request an optional scope only when a slide that needs it is switched on.
 
@@ -59,7 +59,7 @@ Cursor only. Parameters: `page[size]` (default 15) and `page[cursor]`. The next 
 
 ### `GET /user`
 
-Returns `data` with `id`, `first_name`, `last_name`, `email`, and `networks`, `discord`, `social` and `pilot` depending on scopes. Use `first_name` only.
+Returns `data` with `id`, `first_name`, `last_name`, `email`, and `networks`, `discord`, `social` and `pilot` depending on scopes. For pilots, use `first_name` only. For the staff login, use `pilot.id` only; the `pilot` part is there only with `pilot:read`.
 
 ### `GET /pireps`
 

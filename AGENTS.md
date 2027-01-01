@@ -12,8 +12,9 @@ The design is approved. Development follows the phases in `docs/DESIGN.md`, sect
 2. `docs/VAMSYS-API.md`: API facts, including what is still unverified
 3. `docs/VAMSYS-SETUP.md`: vAMSYS rules the app must respect
 4. `docs/GDPR.md`: privacy rules; binding for every change
-5. `docs/TESTING.md`: what must be tested
-6. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
+5. `docs/SECURITY.md`: security rules; binding for every change
+6. `docs/TESTING.md`: what must be tested
+7. `docs/vendor/*.json`, if present: the vAMSYS OpenAPI files. They win over our notes on endpoints and fields. They are gitignored and must stay that way.
 
 If a document is wrong or contradicts another, say so and propose a fix. Don't silently work around it.
 
@@ -21,7 +22,7 @@ If a document is wrong or contradicts another, say so and propose a fix. Don't s
 
 - **Never call the live vAMSYS API.** Use mock data. The owner does all live testing.
 - **Load nothing before consent,** and never weaken that check.
-- **Never store pilot data or tokens,** not even without names: no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exception is in DESIGN.md, section 4.
+- **Never store pilot data or tokens,** not even without names: no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exceptions are in DESIGN.md, section 4.
 - **Never put secrets in the repository.** Real configuration lives in `custom/`, which is gitignored.
 - **This repository is public.** Never add personal information or details of a real VA, its pilots or staff: no names, email addresses, client IDs, server addresses, logos, colours, routes, registrations or screenshots. This covers code, tests, documents, examples and commit messages. Use fictional VAs, pilots and data.
 - **Don't commit or push.** The owner does that.
