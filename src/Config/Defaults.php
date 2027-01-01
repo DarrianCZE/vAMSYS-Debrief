@@ -31,15 +31,13 @@ final class Defaults
             'queue' => ['max_waiting' => 200],
             'staff' => [],
             'slides' => [
-                'welcome', 'flights', 'distance', 'airports', 'guess', 'aircraft', 'activities',
-                'month', 'records', 'longest', 'landing', 'title', 'thanks', 'summary',
+                'welcome', 'flights', 'distance', 'airports', 'map', 'guess', 'aircraft',
+                'activities', 'month', 'records', 'longest', 'landing', 'title', 'thanks', 'summary',
             ],
             'stats' => [
                 'statuses' => ['accepted', 'complete'],
                 'min_coverage' => 90,
-                'landing_unit' => 'fpm',
                 'landing_above_fpm' => 0,
-                'landing_above_g' => 1.0,
             ],
             'titles' => [
                 ['rule' => 'long_haul', 'name' => null, 'percent' => 30, 'minutes' => 360],

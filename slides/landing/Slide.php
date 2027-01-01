@@ -15,11 +15,7 @@ return new class implements Slide {
 
     public function data(YearStats $stats, SlideContext $context): ?array
     {
-        $landing = $stats->smoothestLanding();
-        return $landing === null ? null : [
-            'value' => $landing['value'],
-            'unit' => $landing['unit'],
-            'airport' => $context->airport($landing['flight']->to),
-        ];
+        $flight = $stats->smoothestLanding();
+        return $flight === null ? null : ['rate' => $flight->landingRate, 'airport' => $context->airport($flight->to)];
     }
 };

@@ -23,7 +23,6 @@ export function createContext(settings, withName = true) {
     distanceUnit: text.t(`unit.${distance}`),
     weight: (kg) => text.number(Math.round(weight === 'lbs' ? kg * LBS_PER_KG : kg)),
     weightUnit: text.t(`unit.${weight}`),
-    landing: ({ value, unit }) => (unit === 'g' ? text.number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : text.number(value)),
     laps: (laps) => text.number(laps, { maximumFractionDigits: 1 }),
   };
 }

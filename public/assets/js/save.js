@@ -24,7 +24,9 @@ async function layOut(className, slides, ctx, withName) {
   const stages = slides.map(({ slide, tone }) => page(slide, tone, pageCtx));
   const host = h('div', { class: className, 'aria-hidden': 'true', inert: true }, stages.map((stage) => h('div', { class: 'print-page' }, stage)));
   document.body.append(host);
+  host.querySelectorAll('.slide').forEach((slide) => slide.layOut?.());
   await Promise.all([document.fonts.ready, ...[...host.querySelectorAll('img')].map((image) => image.decode())]);
+  await document.fonts.load('800 16px Archivo'); // for the codes on the globe
   await document.fonts.ready; // fonts for other alphabets are requested only once their letters are laid out
   return { host, stages };
 }

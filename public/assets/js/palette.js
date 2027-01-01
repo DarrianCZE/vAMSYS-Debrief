@@ -55,6 +55,11 @@ export function palette(primary, secondary) {
   const land = contrast(text, towardsText) >= 4.5 ? towardsText : mix(primary, text === WHITE ? BLACK : WHITE, 0.16);
   // Routes use the secondary colour only where it stands out from both the sea and the land.
   const route = contrast(secondary, primary) >= 3 && contrast(secondary, land) >= 2.4 ? secondary : text;
+  // Lines, buttons and symbols on primary in the setup and the console: the secondary colour
+  // only where it can be seen.
+  const line = contrast(secondary, primary) >= 3 ? secondary : text;
+  // An area in the text colour of another one, such as the current section of the console.
+  const onReverse = (area) => (textOn(area) === WHITE ? ink : WHITE);
   // The second colour of an area. If the VA's colours are nearly the same, it would be invisible.
   const accentOn = (area, other) => (contrast(area, other) >= 1.3 ? other : textOn(area));
   const onPrimary = accentOn(primary, secondary);
@@ -74,6 +79,11 @@ export function palette(primary, secondary) {
     'map-route': route,
     button,
     'on-button': textOn(button),
+    tint: mix(ink, WHITE, 0.92),
+    'line-primary': line,
+    'on-line-primary': textOn(line),
+    'on-reverse-primary': onReverse(primary),
+    'on-reverse-secondary': onReverse(secondary),
     'accent-primary': onPrimary,
     'on-accent-primary': textOn(onPrimary),
     'accent-secondary': onSecondary,

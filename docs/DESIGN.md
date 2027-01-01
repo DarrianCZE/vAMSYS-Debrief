@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing. The map of the year, the setup page, the console settings and the "Version" row have an approved design and aren't built yet. Updates and the landing unit aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page, the console settings and the "Version" row have an approved design and aren't built yet. Updates aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -42,7 +42,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
 | 22 | Each installation gets its own subdomain | On a shared address, a hole in the VA's website could read results or act as staff. See SECURITY.md |
 | 23 | The staff login uses `GET /profile`, not `GET /user` | It gives the pilot ID without name or email |
-| 24 | Landings that are too soft don't count, above a limit each VA sets. G-force instead of feet per minute only if the real API sends it with the flight list | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them |
+| 24 | Landings that are too soft don't count, above a limit in feet per minute that each VA sets | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them. G-force isn't possible, see section 6 |
 | 25 | Pilots can save the summary as an image, all slides as images in a ZIP file, and all slides as a PDF, each with or without their name | Owner requirement; all are made in the browser only |
 | 26 | Staff can update Debrief in the console, and go back if a release was withdrawn. Nothing is ever installed automatically | Owner requirement; VA owners should get security fixes without FTP |
 | 27 | Every release is signed with a key that exists only on the owner's computer | Someone who takes over the GitHub account still can't send code to the VAs' servers |
@@ -227,7 +227,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
-| Smoothest landing | The negative `landing_rate` closest to zero that is above the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. For G-force, see "Landing unit" below |
+| Smoothest landing | The negative `landing_rate` closest to zero that is above the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. |
 | Longest flight | Highest `flight_time` |
 | Busiest month | Most flights, by `departure_time` in UTC |
 | Networks | Group by `network` exactly as returned; leave null out of the split |
@@ -235,15 +235,9 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 
 The year and busiest month use UTC. Where the pilot's own time zone matters, the browser sends its time zone name; check it against PHP's list and fall back to the VA's configured zone. It is used for the request and not stored.
 
-**Landing limit.** Each unit has its own limit in the settings, next to each other: for example, only count landings above 50 feet per minute, or above 1.01 G. Both are ordinary settings that staff can change in the console.
+**Landing limit.** Staff can set how hard a landing must be to count, for example only above 50 feet per minute. 0 counts every landing.
 
-**Landing unit.** Feet per minute is the default. The API files show `landing_g` for single flights only in the Operations API, which we never use for flights. In the Pilot API it exists only as an average in `GET /statistics`. The owner checks the real API before anything is decided:
-
-- **The flight list has no G-force:** there is no switch and no limit for G, and landings stay in feet per minute, with their limit. The reason is noted here and checked again when vAMSYS updates its API. The switch already built for demo mode is removed.
-- **Only `GET /pireps/{id}` has it:** stop and ask the owner. One request per flight would use up the shared limit.
-- **The flight list has it:** the switch stays. The smoothest landing is then the flight with the lowest valid G-force above the VA's limit (`landing_above_g`), shown with two decimals, such as "1.12 g". Ignore missing, zero and negative values, and values outside the limits set after the check. With too little data, skip the slide and leave the value out of the summary. The field isn't in the official description, so treat its disappearance like missing data.
-
-Never calculate G-force from feet per minute, never mix units, and never present an average as the smoothest landing. Changing the unit must not need more requests or another permission.
+**Why there is no G-force.** Some VAs grade landings by G-force, so the owner checked the real API on 1 January 2027: neither `GET /pireps` nor `GET /pireps/{id}` sends it. Single flights have it only in the Operations API, which we never use for flights, and `GET /statistics` has only an average. So there is no switch that couldn't work. Check again when vAMSYS updates its API. Never calculate G-force from feet per minute, and never present an average as the smoothest landing.
 
 Break ties by more flight time, then by the lower ID, so results are always the same. If a statistic covers only part of the flights (for example, bookings or names missing for some), skip its slide when coverage is below a configurable share (default 90%).
 
@@ -456,10 +450,8 @@ return [
     'stats' => [
         'statuses'          => ['accepted', 'complete'],
         'min_coverage'      => 90, // percent
-        'landing_unit'      => 'fpm', // g only if vAMSYS sends the G-force, see section 6
         // Only landings above this count, because very soft ones are often a technical fault.
         'landing_above_fpm' => 0,
-        'landing_above_g'   => 1,
     ],
     // First match wins. 'name' => null uses the language file.
     'titles' => [
@@ -536,7 +528,7 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 
 - **Typeface:** Archivo, self-hosted, in heavy weights for numbers and headings. Check and include its licence.
 - **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
-- **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm. Two neighbours never have the same one, also when slides are skipped.
+- **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm. Two neighbours never have the same one, also when slides are skipped. One exception: flights and the map are both drawn with primary on top, so they match if everything between them is switched off.
 - **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
 - **One progress bar segment per active slide.** The pictures show 15, the number of slides that are on by default.
 
@@ -742,11 +734,11 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. *Done and approved on 1 January 2027.*
 2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built.* Added afterwards, in this order:
-   1. A check the owner runs to see whether the real API sends the landing G-force (section 6).
+   1. A check by the owner whether the real API sends the landing G-force. *Done on 1 January 2027: it doesn't (section 6).*
    2. Saving and sharing (section 9). *Built.*
-   3. The map of the year, from its approved design (section 9). **Stop: the owner looks at it in demo mode.**
+   3. The map of the year, from its approved design (section 9). *Built.* **Stop: the owner looks at it in demo mode.**
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. They replace the page that created a `config.php`. **Stop: the owner compares them with the design.**
-3. **Consent, queue, login, live data, staff console, setup page, airline data download and the landing unit**, tested only against mock responses. **Stop for the owner's live test.**
+3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
@@ -806,7 +798,6 @@ export default {
 ## 13. Open questions
 
 - Everything in the unverified list in VAMSYS-API.md.
-- **Landing G-force:** waits for the owner's check of the real API. Until then, the switch in demo mode is provisional (section 6).
 
 - The time limit for requests on the owner's hosting, and whether a service such as Cloudflare is in front of it.
 - Who checks the consent approach in GDPR.md before launch.

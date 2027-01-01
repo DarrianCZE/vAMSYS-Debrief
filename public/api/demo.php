@@ -18,7 +18,7 @@ $pilot = $_GET['pilot'] ?? '';
 $registry = Registry::standard();
 $settings = $setup->settings;
 if (isset($_GET['all'])) {
-    $extra = ['passengers' => 'distance', 'cargo' => 'passengers', 'networks' => 'activities', 'badges' => 'networks'];
+    $extra = ['passengers' => 'distance', 'cargo' => 'passengers', 'networks' => 'title', 'badges' => 'networks'];
     foreach ($extra as $id => $after) {
         $at = array_search($after, $settings['slides'], true);
         if ($at !== false && !in_array($id, $settings['slides'], true)) {

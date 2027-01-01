@@ -61,18 +61,23 @@ test('every text with the name has a version without it', () => {
 const slideFolder = new URL('../../public/assets/slides/', import.meta.url);
 const tones = Object.fromEntries(readdirSync(slideFolder).map((file) => [file.slice(0, -3), { tones: readFileSync(new URL(file, slideFolder), 'utf8').match(/tones: \[(.*?)\]/)[1].split(', ').map((tone) => tone.slice(1, -1)) }]));
 test('two neighbouring slides never have the same background, whichever are skipped', () => {
-  const order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'guess', 'aircraft', 'activities', 'networks', 'badges', 'month', 'records', 'longest', 'landing', 'title', 'thanks', 'summary'];
+  const order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'month', 'records', 'longest', 'landing', 'title', 'networks', 'badges', 'thanks', 'summary'];
   assert.equal(order.length, Object.keys(tones).length);
   for (let mask = 1; mask < 2 ** order.length; mask += 7) {
-    const chosen = chooseTones(order.filter((_, i) => mask & (1 << i)).map((id) => tones[id]));
-    chosen.forEach((tone, i) => assert.notEqual(tone, chosen[i + 1], `mask ${mask}`));
+    const ids = order.filter((_, i) => mask & (1 << i));
+    const chosen = chooseTones(ids.map((id) => tones[id]));
+    chosen.forEach((tone, i) => {
+      // Both are drawn with the primary colour on top. See docs/DESIGN.md, section 9.
+      if (ids[i] === 'flights' && ids[i + 1] === 'map') return;
+      assert.notEqual(tone, chosen[i + 1], `mask ${mask}`);
+    });
   }
 });
 
 const defaults = {
   va: { website: '', privacy_url: '', timezone: 'UTC' }, app: { title: 'Your {year} Debrief', language: 'en', distance: 'nm', weight: 'kg', demo: false, settings_page: true },
   vamsys: { pilot_client_id: null, redirect_uri: '', ops_client_id: null, ops_client_secret: null, rate_reserve: 20, visit_cost: null }, queue: { max_waiting: 200 }, staff: [], slides: ['welcome', 'summary'],
-  stats: { statuses: ['accepted'], min_coverage: 90, landing_unit: 'fpm', landing_above_fpm: 0, landing_above_g: 1.01 }, titles: [{ rule: 'night', name: null, percent: 40 }, { rule: 'all_rounder', name: null }],
+  stats: { statuses: ['accepted'], min_coverage: 90, landing_above_fpm: 0 }, titles: [{ rule: 'night', name: null, percent: 40 }, { rule: 'all_rounder', name: null }],
   activities: [], thanks: { message: '', signed: '' }, button: { label: '', url: '' }, texts: {},
 };
 test('a file that is opened and saved again stays the same', () => {
@@ -104,7 +109,7 @@ test('mistakes are found while typing', () => {
   assert.deepEqual(paths(fine), []);
   assert.deepEqual(paths(() => {}), ['va.privacy_url', 'vamsys.pilot_client_id', 'vamsys.redirect_uri']);
   for (const [path, change] of [['va.website', (c) => { c.va.website = 'http://example.com'; }], ['button.url', (c) => { c.button = { label: 'x', url: 'javascript:alert(1)' }; }], ['staff', (c) => { c.staff = ['EX1']; }],
-    ['titles.0', (c) => { c.titles[0].percent = null; }], ['vamsys.ops_client_secret', (c) => { c.vamsys.ops_client_id = 5; }], ['activities', (c) => { c.activities = [{ id: null, name: '' }]; }], ['stats.landing_above_g', (c) => { c.stats.landing_above_g = '1.'; }]]) {
+    ['titles.0', (c) => { c.titles[0].percent = null; }], ['vamsys.ops_client_secret', (c) => { c.vamsys.ops_client_id = 5; }], ['activities', (c) => { c.activities = [{ id: null, name: '' }]; }], ['stats.landing_above_fpm', (c) => { c.stats.landing_above_fpm = '1.'; }]]) {
     assert.deepEqual(paths((c) => { fine(c); change(c); }), [path]);
   }
   const c = structuredClone(defaults); fine(c); c.vamsys.redirect_uri = 'https://example.com/other/';
@@ -114,9 +119,9 @@ test('no script or style loads anything from another site', () => {
   for (const folder of ['js', 'css', 'slides']) {
     const url = new URL(`../../public/assets/${folder}/`, import.meta.url);
     for (const file of readdirSync(url)) {
-      const text = readFileSync(new URL(file, url), 'utf8').replaceAll('http://www.w3.org/2000/svg', '');
-      assert.doesNotMatch(text.replace(/placeholder: '[^']*'/g, ''), /https?:\/\/(?!\.)[a-z]/, file);
-      assert.doesNotMatch(text, /innerHTML|insertAdjacentHTML|document\.write|\beval\(|localStorage|indexedDB|document\.cookie/, file);
+      const text = readFileSync(new URL(file, url), 'utf8').replaceAll('http://www.w3.org/2000/svg', '').replace('https://www.naturalearthdata.com/', '');
+      assert.ok(!/https?:\/\/(?!\.)[a-z]/.test(text.replace(/placeholder: '[^']*'/g, '')), file);
+      assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\beval\(|localStorage|indexedDB|document\.cookie/.test(text), file);
     }
   }
 });

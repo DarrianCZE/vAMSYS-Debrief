@@ -10,7 +10,7 @@ use Debrief\Stats\YearStats;
 final class Story
 {
     /** With only 1 or 2 flights, records and titles would mean nothing. */
-    private const SHORT = ['welcome', 'flights', 'distance', 'longest', 'thanks', 'summary'];
+    private const SHORT = ['welcome', 'flights', 'distance', 'map', 'longest', 'thanks', 'summary'];
 
     /**
      * @param list<string> $ids

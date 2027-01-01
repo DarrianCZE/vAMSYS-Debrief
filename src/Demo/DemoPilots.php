@@ -28,20 +28,20 @@ final class DemoPilots
         'max' => ['Maximiliana-Alexandrina', 'Long names everywhere, 1,500 flights'],
     ];
 
-    /** Made-up airports: ICAO code, IATA code, name and distance in NM from the base. */
+    /** Made-up airports: ICAO code, IATA code, name, longitude and latitude. The first one is the base. */
     private const AIRPORTS = [
-        501 => ['XEXA', 'QEX', 'Example Central International', 0],
-        502 => ['XNOR', 'QNP', 'Northport Regional', 412],
-        503 => ['XHAR', 'QHB', 'Harbour City International', 655],
-        504 => ['XALP', 'QAV', 'Alpine Valley', 288],
-        505 => ['XISL', 'QCI', 'Coral Island', 1480],
-        506 => ['XLAK', 'QLS', 'Lakeside Municipal', 198],
-        507 => ['XDES', 'QDS', 'Desert Springs International', 1930],
-        508 => ['XFJO', 'QFJ', 'Fjordhaven', 940],
-        509 => ['XBAY', 'QCB', 'Crescent Bay', 760],
-        510 => ['XFAR', 'QFP', 'Farewell Point', 4310],
-        511 => ['XOLD', 'QOT', 'Old Town', 530],
-        512 => ['XSUN', 'QSC', 'Sunny Coast Gateway', 1210],
+        501 => ['XEXA', 'QEX', 'Example Central International', 12.65, 55.6],
+        502 => ['XNOR', 'QNP', 'Northport Regional', 0.1, 51.5],
+        503 => ['XHAR', 'QHB', 'Harbour City International', 24.9, 60.3],
+        504 => ['XALP', 'QAV', 'Alpine Valley', 6.1, 46.2],
+        505 => ['XISL', 'QCI', 'Coral Island', 25.2, 35.3],
+        506 => ['XLAK', 'QLS', 'Lakeside Municipal', 11.1, 60.2],
+        507 => ['XDES', 'QDS', 'Desert Springs International', -3.6, 40.5],
+        508 => ['XFJO', 'QFJ', 'Fjordhaven', 18.9, 69.7],
+        509 => ['XBAY', 'QCB', 'Crescent Bay', 2.7, 39.6],
+        510 => ['XFAR', 'QFP', 'Farewell Point', -16.3, 28.0],
+        511 => ['XOLD', 'QOT', 'Old Town', 17.9, 59.7],
+        512 => ['XSUN', 'QSC', 'Sunny Coast Gateway', 12.2, 41.8],
     ];
 
     /** VAs choose these names themselves, and some are long. */
@@ -54,6 +54,12 @@ final class DemoPilots
             510 => 'Farewell Point Intercontinental Airport',
         ],
         'fleets' => [1 => 'Airbus A320-271neo (Sharklets)', 2 => 'Boeing 737-800 Winglets Long Range', 3 => 'Airbus A220-300 Regional Fleet'],
+    ];
+
+    /** Other places for the same airports, so that one pilot flies all over the world. */
+    private const WORLD = [
+        504 => [140.4, 35.8], 505 => [103.9, 1.4], 507 => [55.4, 25.3], 508 => [-22.6, 64.0],
+        509 => [-46.5, -23.4], 510 => [-73.8, 40.6], 512 => [18.6, -34.0],
     ];
 
     private const FLEETS = [
@@ -75,11 +81,11 @@ final class DemoPilots
             'sam' => self::flights($random, $year, 2, 0.0),
             'kim' => [],
             'robin' => array_map(
-                static fn (array $p): array => ['landing_rate' => null, 'landing_g' => null, 'type' => 'claim'] + $p,
+                static fn (array $p): array => ['landing_rate' => null, 'type' => 'claim'] + $p,
                 self::flights($random, $year, 34, 0.05),
             ),
             'jo' => self::flights($random, $year, 61, 0.1),
-            'max' => self::flights($random, $year, 1500, 0.2),
+            'max' => self::flights($random, $year, 1500, 0.2, true),
         };
         return [
             'first_name' => self::PILOTS[$id][0],
@@ -127,9 +133,12 @@ final class DemoPilots
         foreach (['NTA', 'RVB', 'PDO', 'KEL', 'WXS', 'GHT', 'BCE', 'ZUL', 'QAF', 'JIV', 'MOR', 'TEX'] as $i => $letters) {
             $aircraft[601 + $i] = ['fleet_id' => intdiv($i, 3) + 1, 'registration' => "EX-$letters"];
         }
-        $airports = array_map(static fn (array $a): array => ['icao' => $a[0], 'iata' => $a[1], 'name' => $a[2]], self::AIRPORTS);
+        $airports = array_map(static fn (array $a): array => ['icao' => $a[0], 'iata' => $a[1], 'name' => $a[2], 'lon' => $a[3], 'lat' => $a[4]], self::AIRPORTS);
         $fleets = array_map(static fn (array $f): array => ['name' => $f[0], 'code' => $f[1]], self::FLEETS);
         if ($long) {
+            foreach (self::WORLD as $airport => [$lon, $lat]) {
+                $airports[$airport] = ['lon' => $lon, 'lat' => $lat] + $airports[$airport];
+            }
             foreach (self::LONG_NAMES['airports'] as $airport => $name) {
                 $airports[$airport]['name'] = $name;
             }
@@ -141,7 +150,7 @@ final class DemoPilots
     }
 
     /** @return list<array<string, mixed>> */
-    private static function flights(Randomizer $random, int $year, int $count, float $nights): array
+    private static function flights(Randomizer $random, int $year, int $count, float $nights, bool $world = false): array
     {
         // More flights in some months, like in real life.
         $weights = [1 => 7, 6, 8, 9, 8, 7, 10, 9, 8, 11, 16, 12];
@@ -155,15 +164,15 @@ final class DemoPilots
         $chance = static fn (float $p): bool => $random->getInt(0, 999) < $p * 1000;
 
         $flights = [];
-        $home = true;
-        $away = 502;
+        $here = 501;
         for ($i = 0; $i < $count; $i++) {
             [$month, $day] = $days[$random->getInt(0, count($days) - 1)];
-            if ($home) {
-                // Lower numbers are flown more often.
-                $away = 502 + min($random->getInt(0, 10), $random->getInt(0, 10));
+            // Mostly out and back. Lower numbers are flown more often.
+            $next = $here === 501 || $chance(0.12) ? 502 + min($random->getInt(0, 10), $random->getInt(0, 10)) : 501;
+            if ($next === $here) {
+                $next = 501;
             }
-            $distance = self::AIRPORTS[$away][3] + $random->getInt(0, 25);
+            $distance = self::distance($here, $next, $world) + $random->getInt(0, 25);
             $fleet = $distance > 2500 ? 4 : ($chance(0.55) ? 1 : ($chance(0.7) ? 2 : 3));
             $minutes = (int) round($distance / 7.4 + 24 + $random->getInt(0, 12));
             $hour = $chance($nights) ? [22, 23, 0, 1, 2, 3, 4, 5][$random->getInt(0, 7)] : $random->getInt(6, 21);
@@ -171,18 +180,28 @@ final class DemoPilots
                 ->setDate($year, $month, $day)->setTime($hour, $random->getInt(0, 59));
             $flights[] = self::pirep(900001 + $i, [
                 'aircraft_id' => 601 + ($fleet - 1) * 3 + min($random->getInt(0, 2), $random->getInt(0, 2)),
-                'departure_id' => $home ? 501 : $away,
-                'arrival_id' => $home ? $away : 501,
+                'departure_id' => $here,
+                'arrival_id' => $next,
                 'departure_time' => $time->format(DATE_ATOM),
                 'flight_time' => $minutes,
                 'distance' => $distance,
-                'landing_rate' => -68 - ($hardness = min($random->getInt(0, 420), $random->getInt(0, 420))),
-                'landing_g' => round(1.04 + $hardness / 400, 2),
+                'landing_rate' => -68 - min($random->getInt(0, 420), $random->getInt(0, 420)),
                 'network' => $chance(0.8) ? 'VATSIM' : ($chance(0.5) ? 'IVAO' : 'Offline'),
             ]);
-            $home = !$home;
+            $here = $next;
         }
         return $flights;
+    }
+
+    /** In nautical miles, the shortest way over the ground. */
+    private static function distance(int $from, int $to, bool $world): int
+    {
+        $place = static function (int $id) use ($world): array {
+            [$lon, $lat] = $world && isset(self::WORLD[$id]) ? self::WORLD[$id] : array_slice(self::AIRPORTS[$id], 3);
+            return [deg2rad($lon), deg2rad($lat)];
+        };
+        [[$lon1, $lat1], [$lon2, $lat2]] = [$place($from), $place($to)];
+        return (int) round(rad2deg(acos(sin($lat1) * sin($lat2) + cos($lat1) * cos($lat2) * cos($lon1 - $lon2))) * 60);
     }
 
     /** PIREPs that must be left out. @return list<array<string, mixed>> */

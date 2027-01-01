@@ -44,8 +44,7 @@ describe('settings page', () => {
     await page.run(fill('vamsys.pilot_client_id', '42'));
     await page.run(fill('vamsys.redirect_uri', 'https://debrief.example.com/'));
     await page.run(fill('staff', '1001, 1002'));
-    await page.run(fill('stats.landing_unit', 'g'));
-    await page.run(fill('stats.landing_above_g', '1,01'));
+    await page.run(fill('stats.landing_above_fpm', '50'));
     await page.run(fill('thanks.message', "Danke! <b>L'équipe</b> \\ ?>"));
     await page.until(`${slideId} === 'thanks' && ${text('.message')}.includes('<b>')`);
     await page.run(fill('va.website', 'http://example.com'));
@@ -56,8 +55,7 @@ describe('settings page', () => {
     const [file] = await page.run('files');
     assert.match(file, /'pilot_client_id' {3}=> 42,/);
     assert.match(file, /'staff' => \[1001, 1002\]/);
-    assert.match(file, /'landing_unit' {6}=> 'g'/);
-    assert.match(file, /'landing_above_g' {3}=> 1\.01,/);
+    assert.match(file, /'landing_above_fpm' => 50,/);
     assert.ok(file.includes("'message' => 'Danke! <b>L\\'équipe</b> \\\\ ?>'"));
     await page.run(openFile(file.replace('1001, 1002', '77')));
     await page.until(`${text('.s-message')}.includes('is open')`);

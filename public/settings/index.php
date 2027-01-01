@@ -23,7 +23,7 @@ if ($config?->values['app']['settings_page'] === false) {
 }
 
 $year = Calendar::yearShown(new DateTimeImmutable(), 'UTC');
-$order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'guess', 'aircraft', 'activities', 'networks',
+$order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'networks',
     'badges', 'month', 'records', 'longest', 'landing', 'title', 'thanks', 'summary'];
 $demo = Config::fromArray(DemoPilots::settings() + ['slides' => $order])->values;
 Page::render('Debrief settings', 'en', '../assets', ['base', 'stage', 'save', 'settings'], 'settings', [

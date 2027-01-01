@@ -138,6 +138,7 @@ function drawElement(c, element) {
       c.stroke();
     }
     if (element instanceof HTMLImageElement) drawLogo(c, element, style, box);
+    if (element instanceof HTMLCanvasElement) c.drawImage(element, box.left, box.top, box.width, box.height); // the globe
     for (const child of element.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) drawText(c, child, style);
       else if (child.nodeType === Node.ELEMENT_NODE) drawElement(c, child);

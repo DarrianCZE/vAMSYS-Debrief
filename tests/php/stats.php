@@ -79,18 +79,11 @@ test('sums', function () use ($stats): void {
     same([2, 120, 10], [$s->flights(), $s->minutes(), $s->distance()]);
 });
 test('the smoothest landing ignores null, 0 and positive rates', function () use ($stats): void {
-    $rate = static fn (array $rates, int $above = 0): ?int => $stats(array_map(static fn (?int $r): array => pirep(['landing_rate' => $r]), $rates), 'UTC', ['stats' => ['landing_above_fpm' => $above]])->smoothestLanding()['value'] ?? null;
+    $rate = static fn (array $rates, int $above = 0): ?int => $stats(array_map(static fn (?int $r): array => pirep(['landing_rate' => $r]), $rates), 'UTC', ['stats' => ['landing_above_fpm' => $above]])->smoothestLanding()?->landingRate;
     same(-1, $rate([null, 0, 12, -900, -1]));
     same(null, $rate([null, 0, 12]));
     same(-51, $rate([-49, -50, -51, -1], 50), 'only landings above the limit count');
     same(null, $rate([-50, -1], 50));
-});
-test('landings can be measured in G, also with a limit', function () use ($stats): void {
-    $g = static fn (array $values, float $above = 1.0): ?array => $stats(array_map(static fn (mixed $v): array => pirep(['landing_g' => $v, 'landing_rate' => -1]), $values), 'UTC', ['stats' => ['landing_unit' => 'g', 'landing_above_g' => $above]])->smoothestLanding();
-    $landing = $g([1.3, 1.01, 1.0, 1.02, null, 'x', -1.5], 1.01);
-    same([1.02, 'g'], [$landing['value'], $landing['unit']]);
-    same(1.01, $g([1.3, 1.01, 1.0])['value']);
-    same(null, $g([null, null]), 'vAMSYS sends no G-force: no slide, and never the other unit instead');
 });
 test('main base and top airports', function () use ($stats): void {
     $s = $stats([pirep(['departure_id' => 1, 'arrival_id' => 2]), pirep(['departure_id' => 2, 'arrival_id' => 1]), pirep(['departure_id' => 1, 'arrival_id' => 3])]);
@@ -106,7 +99,7 @@ test('ties are broken by flight time, then by the lower ID', function () use ($s
     $a = pirep(['id' => 20, 'flight_time' => 300, 'landing_rate' => -80, 'departure_time' => '2026-03-02T10:00:00+00:00', 'aircraft_id' => 102]);
     $b = pirep(['id' => 10, 'flight_time' => 300, 'landing_rate' => -80, 'departure_time' => '2026-02-02T10:00:00+00:00', 'aircraft_id' => 100]);
     $s = $stats([$a, $b]);
-    same([10, 10, 2], [$s->longestFlight()->id, $s->smoothestLanding()['flight']->id, $s->busiestMonth()['month']]);
+    same([10, 10, 2], [$s->longestFlight()->id, $s->smoothestLanding()->id, $s->busiestMonth()['month']]);
     same('J1', $s->aircraftTypes()[0]['code']);
     same('EX-AAA', $s->registrations(1)[0]['registration']);
     same('2026-02-02', $s->busiestDay()['day']);
@@ -201,4 +194,22 @@ test('airports show the IATA code, and the ICAO code only if there is no other',
 });
 test('networks are grouped as returned, without null', function () use ($stats): void {
     same([['name' => 'VATSIM', 'count' => 2], ['name' => 'Offline', 'count' => 1]], $stats([pirep(), pirep(['network' => 'Offline']), pirep(), pirep(['network' => null])])->networks());
+});
+test('routes count both directions together, without flights back to the same airport', function () use ($stats): void {
+    $fly = static fn (int $from, int $to, int $minutes = 100): array => pirep(['departure_id' => $from, 'arrival_id' => $to, 'flight_time' => $minutes]);
+    $s = $stats([$fly(1, 2), $fly(2, 1), $fly(1, 30), $fly(4, 30, 200), $fly(5, 5)]);
+    same([['a' => 1, 'b' => 2, 'count' => 2], ['a' => 4, 'b' => 30, 'count' => 1], ['a' => 1, 'b' => 30, 'count' => 1]], $s->routes(), 'ties go to more flight time');
+    same([1 => 3, 2 => 2, 30 => 2, 4 => 1, 5 => 1], $s->airportFlights());
+    same([[1, 9], [1, 10]], array_map(static fn (array $r): array => [$r['a'], $r['b']], $stats([$fly(10, 1), $fly(9, 1)])->routes()), 'then to the lower ID');
+    same([], $stats([$fly(5, 5)])->routes());
+});
+test('missing and impossible positions are no positions', function (): void {
+    $at = static fn (mixed $lat, mixed $lon): ?array => (new Names([1 => ['icao' => 'XAAA', 'iata' => null, 'name' => 'A', 'lat' => $lat, 'lon' => $lon]]))->position(1);
+    same(['lat' => -90.0, 'lon' => 180.0], $at(-90, 180));
+    same(['lat' => 0.0, 'lon' => 12.5], $at(0, 12.5), 'on the equator');
+    foreach ([[null, 5], [5, null], [91, 5], [5, -181], [0, 0], [0.0, 0.0], ['5', 5], [NAN, 5], [[], 5]] as [$lat, $lon]) {
+        same(null, $at($lat, $lon));
+    }
+    $old = new Names([1 => ['icao' => 'XAAA', 'iata' => null, 'name' => 'A']]);
+    same([null, false, 'XAAA'], [$old->position(1), $old->hasPositions(), $old->airport(1)['code']], 'a file from before the map');
 });

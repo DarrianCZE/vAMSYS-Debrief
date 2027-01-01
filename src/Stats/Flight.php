@@ -24,7 +24,6 @@ final readonly class Flight
         public int $minutes,
         public int $distance,
         public ?int $landingRate,
-        public ?float $landingG,
         public ?string $network,
     ) {
     }
@@ -65,8 +64,6 @@ final readonly class Flight
             $minutes,
             max(0, self::int($pirep['distance'] ?? null) ?? 0),
             self::int($pirep['landing_rate'] ?? null),
-            // Not in the Pilot API so far, see docs/VAMSYS-API.md.
-            self::float($pirep['landing_g'] ?? null),
             is_string($network) && $network !== '' ? $network : null,
         );
     }
@@ -82,11 +79,6 @@ final readonly class Flight
         } catch (\Exception) {
             return null;
         }
-    }
-
-    private static function float(mixed $value): ?float
-    {
-        return is_int($value) || is_float($value) ? (float) $value : null;
     }
 
     private static function int(mixed $value): ?int

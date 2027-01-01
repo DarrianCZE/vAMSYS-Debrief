@@ -81,8 +81,8 @@ describe('files', () => {
     const png = Buffer.from(await page.run(bytes(0)), 'base64');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 2337]);
     const files = unzip(Buffer.from(await page.run(bytes(1)), 'base64'));
-    assert.equal(files.length, 14);
-    assert.deepEqual([files[0].name, files[4].name, files[13].name], ['01 Welcome.png', '05 Favourite aircraft.png', '14 Summary.png']);
+    assert.equal(files.length, 15);
+    assert.deepEqual([files[0].name, files[4].name, files[14].name], ['01 Welcome.png', '05 Map of the year.png', '15 Summary.png']);
     for (const { name, data } of files) assert.equal(data.toString('latin1', 1, 4) + data.readUInt32BE(16), 'PNG1080', name);
     assert.equal(await page.run('printed.title'), 'Debrief 2026');
     assert.match(await page.run('printed.text'), /It was the A320neo\./, 'the guess shows its answer');
@@ -151,17 +151,17 @@ describe('files', () => {
     await page.until('window.printed');
     const pdf = async (options) => Buffer.from((await page.cdp('Page.printToPDF', { printBackground: true, ...options })).data, 'base64').toString('latin1');
     const own = await pdf({ preferCSSPageSize: true });
-    assert.equal(own.match(/\/Type\s*\/Page\b/g).length, 18);
+    assert.equal(own.match(/\/Type\s*\/Page\b/g).length, 19);
     const [, width, height] = own.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/).map(Number);
     // The slide is 292.5 x 633 points. A larger page would leave a white line.
     assert.ok(Math.abs(width - 291) < 0.5 && Math.abs(height - 630) < 0.5, `${width} x ${height}`);
-    assert.equal((await pdf({ paperWidth: 8.27, paperHeight: 11.69 })).match(/\/Type\s*\/Page\b/g).length, 18);
+    assert.equal((await pdf({ paperWidth: 8.27, paperHeight: 11.69 })).match(/\/Type\s*\/Page\b/g).length, 19);
     await page.cdp('Emulation.setEmulatedMedia', { media: 'print' });
     await page.resize(794, 1123);
     assert.deepEqual(await page.run(`[...document.querySelectorAll('.print-page')].map((p) => { const a = p.getBoundingClientRect(), b = p.firstChild.getBoundingClientRect(); return [b.width, b.height, Math.round(b.left - a.left), b.top >= a.top, b.bottom <= a.bottom].join(); }).filter((v, i, all) => all.indexOf(v) === i)`), ['390,844,202,true,true']);
   });
   test('browsers without printing or drawing show no button for it', async () => {
-    const page = await open('demo', '#screen=story&slide=14&still=1');
+    const page = await open('demo', '#screen=story&slide=15&still=1');
     await page.until(`${slideId} === 'summary'`);
     await page.run(`window.print = undefined; delete CanvasRenderingContext2D.prototype.roundRect; document.querySelector('.summary .button').click()`);
     assert.deepEqual(await page.run(`[...document.querySelectorAll('.panel .button')].map((b) => b.textContent)`), []);

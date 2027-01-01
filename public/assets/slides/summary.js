@@ -4,7 +4,7 @@ import { titleName } from '../js/titles.js';
 import { openPanel } from '../js/panel.js';
 
 /** The heading and up to six facts. */
-function summaryContent(data, { t, number, laps, landing, year, withName }) {
+function summaryContent(data, { t, number, laps, year, withName }) {
   const hours = Math.floor(data.minutes / 60);
   return {
     small: data.title ? t('summary.title', { first_name: data.name, year }) : t('summary.no_title', { year }),
@@ -16,7 +16,7 @@ function summaryContent(data, { t, number, laps, landing, year, withName }) {
       data.laps >= 0.1 && [laps(data.laps), t('summary.laps')],
       [number(data.airports), t('summary.airports', { count: data.airports })],
       data.aircraft && [data.aircraft, t('summary.aircraft')],
-      data.landing && [landing(data.landing), t(`summary.landing.${data.landing.unit}`)],
+      data.landing !== null && [number(data.landing), t('summary.landing')],
     ].filter(Boolean),
   };
 }

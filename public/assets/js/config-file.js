@@ -56,10 +56,8 @@ return [
     'stats' => [
         'statuses'          => ${list(c.stats.statuses)},
         'min_coverage'      => ${scalar(c.stats.min_coverage)}, // percent
-        'landing_unit'      => ${scalar(c.stats.landing_unit)}, // fpm or g
         // Only landings above this count, because very soft ones are often a technical fault.
         'landing_above_fpm' => ${scalar(c.stats.landing_above_fpm)},
-        'landing_above_g'   => ${scalar(c.stats.landing_above_g)},
     ],
     // First match wins. 'name' => null uses the language file.
     'titles' => ${rows(c.titles, title)},

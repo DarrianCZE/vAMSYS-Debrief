@@ -10,7 +10,7 @@ import { createStory } from './story.js';
 const data = pageData();
 const SLIDE_NAMES = {
   welcome: 'Welcome', flights: 'Flights and hours', distance: 'Distance', passengers: 'Passengers', cargo: 'Cargo', airports: 'Airports',
-  guess: 'Guess first', aircraft: 'Aircraft', activities: 'Activities', networks: 'Online networks', badges: 'Badges', month: 'Busiest month',
+  map: 'Map of the year', guess: 'Guess first', aircraft: 'Aircraft', activities: 'Activities', networks: 'Online networks', badges: 'Badges', month: 'Busiest month',
   records: 'Records', longest: 'Longest flight', landing: 'Smoothest landing', title: 'Pilot title', thanks: 'Thank you', summary: 'Summary',
 };
 const SLIDE_NOTES = {
@@ -44,7 +44,7 @@ const button = (label, onclick, props = {}) => h('button', { type: 'button', cla
 // --- Fields -------------------------------------------------------------------------------
 
 let fieldNumber = 0;
-/** A field that writes into the settings. kinds: text, optional (empty is null), number, decimal, secret, area, check, choice */
+/** A field that writes into the settings. kinds: text, optional (empty is null), number, secret, area, check, choice */
 function field(path, label, { kind = 'text', help = '', options = [], slide = null, placeholder = '', list = null } = {}) {
   const id = `f${++fieldNumber}`;
   const value = at(path);
@@ -54,7 +54,6 @@ function field(path, label, { kind = 'text', help = '', options = [], slide = nu
     changed();
   };
   const number = (text) => (text.trim() === '' ? null : /^\d+$/.test(text.trim()) ? Number(text.trim()) : text);
-  const decimal = (text) => (/^\d+([.,]\d{1,3})?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : text);
   const common = { id, 'aria-describedby': `${id}-help ${id}-error`, 'data-path': path, onfocus: () => slide && showSlide(slide) };
   let input;
   if (kind === 'check') {
@@ -66,9 +65,9 @@ function field(path, label, { kind = 'text', help = '', options = [], slide = nu
     input = h('textarea', { ...common, rows: 4, value: value ?? '', placeholder, oninput: () => change(input.value) });
   } else {
     input = h('input', {
-      ...common, type: kind === 'secret' ? 'password' : 'text', inputmode: { number: 'numeric', decimal: 'decimal' }[kind], list, placeholder,
+      ...common, type: kind === 'secret' ? 'password' : 'text', inputmode: kind === 'number' ? 'numeric' : null, list, placeholder,
       autocomplete: 'off', spellcheck: 'false', value: value ?? '',
-      oninput: () => change(kind === 'number' ? number(input.value) : kind === 'decimal' ? decimal(input.value) : kind === 'secret' || kind === 'optional' ? input.value || null : input.value),
+      oninput: () => change(kind === 'number' ? number(input.value) : kind === 'secret' || kind === 'optional' ? input.value || null : input.value),
     });
   }
   const helpText = h('p', { class: 's-help', id: `${id}-help` }, help);
@@ -244,9 +243,6 @@ function previewStory() {
     const custom = (title) => title && { ...title, name: config.titles.find((t) => t.rule === title.rule)?.name || null };
     if (id === 'title') Object.assign(slide, custom(slide));
     if (id === 'summary') Object.assign(slide, { title: custom(slide.title), button: config.button.label && config.button.url ? config.button : null });
-    const landing = config.stats.landing_unit === 'g' ? { value: 1.12, unit: 'g' } : { value: -124, unit: 'fpm' };
-    if (id === 'landing') Object.assign(slide, landing);
-    if (id === 'summary') slide.landing = landing;
     if (id === 'thanks') Object.assign(slide, config.thanks.message ? config.thanks : data.example.thanks);
     if (id === 'activities') slide.activities = example(config.activities.filter((a) => a.name), data.example.activities.slice(0, 2)).map((a, i) => ({ name: a.name, completed: i === 0 }));
     return { id, data: slide, module: modules.get(id) };
@@ -301,10 +297,7 @@ function start(values) {
     group('Staff', 'Who may open the staff console.', staffField()),
     group('Slides', 'Choose the slides and their order.', slideList(), errorFor('slides')),
     group('Smoothest landing', 'Very soft landings are often a technical fault, so you can leave them out.',
-      h('div', { class: 's-inline' },
-        field('stats.landing_unit', 'Measured in', { kind: 'choice', options: [['fpm', 'Feet per minute'], ['g', 'G-force']], slide: 'landing' }),
-        field('stats.landing_above_fpm', 'Only count above (feet per minute)', { kind: 'number', slide: 'landing', help: '0 counts every landing.' }),
-        field('stats.landing_above_g', 'Only count above (G)', { kind: 'decimal', slide: 'landing', help: 'For example 1.01.' }))),
+      field('stats.landing_above_fpm', 'Only count landings above (feet per minute)', { kind: 'number', slide: 'landing', help: '0 counts every landing.' })),
     group('Activities', 'Up to 10 events or tours to celebrate. We recommend 5, because each one needs a request for every pilot.', activityList()),
     group('Thank you message', null,
       field('thanks.message', 'Message from your team', { kind: 'area', slide: 'thanks', help: 'Without a message, this slide is skipped.' }),

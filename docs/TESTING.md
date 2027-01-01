@@ -147,9 +147,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Values from `custom/config.php` win and can't be changed in the browser; a broken `config.php` is explained to staff only
 - The demo saves nothing and refuses real-looking secrets
 
-**Landing unit**
+**Landing limit**
 - Feet per minute with the VA's limit: just below, exactly at and just above it, and 0
-- Only if the real API sends the G-force: both units, missing and impossible values, too little data, the field disappearing, and the same number of requests with both
 
 **Updates, with a fake GitHub and throwaway keys**
 - Update, rollback, the "oldest safe version" limit, and no safe version left
@@ -204,7 +203,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [ ] Set up a new installation from an empty folder, only in the browser
-- [ ] Run the check for the landing G-force and send only its output
+- [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn the globe on an old phone: it stays smooth, and taps and swipes still change the slide
 - [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
 - [ ] On the real hosting: update, go back, and repair an interrupted update by hand

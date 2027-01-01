@@ -179,6 +179,24 @@
 .badges li { display: flex; align-items: center; gap: calc(var(--u) * 16); font-size: max(16px, var(--u) * 22); font-weight: 800; }
 .badge { flex: none; width: calc(var(--u) * 56); }
 
+/* Map of the year */
+.map-slide { touch-action: none; }
+.globe-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 77.251%; cursor: grab; }
+.globe-canvas:active { cursor: grabbing; }
+.globe-canvas:focus-visible { outline: 3px solid var(--on-primary); outline-offset: -6px; box-shadow: none; }
+.map-slide .backdrop { pointer-events: none; }
+.globe-ruler { position: absolute; width: calc(var(--u) * 100); visibility: hidden; }
+.map-body { justify-content: space-between; overflow: hidden; pointer-events: none; }
+.map-heading { margin-top: calc(var(--u) * -17); font-size: calc(var(--u) * 34); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; white-space: pre-line; }
+.map-facts { display: flex; align-items: flex-end; gap: calc(var(--u) * 16); }
+.map-facts .number { flex: none; line-height: 0.8; }
+.map-facts > div:last-child { min-width: 0; padding-bottom: 1px; }
+.map-routes { margin-bottom: calc(var(--u) * 6); font-size: max(17px, var(--u) * 24); line-height: 1.1; font-weight: 800; }
+.map-best { font-size: max(14px, var(--u) * 16); line-height: 1.3; font-weight: 600; }
+.map-hint, .map-reset { position: absolute; left: calc(var(--u) * 24); font-size: max(14px, var(--u) * 16); }
+.map-hint { bottom: calc(22.749% + var(--u) * 47); line-height: 1.3; font-weight: 600; pointer-events: none; }
+.map-reset { bottom: calc(22.749% + var(--u) * 30); min-height: 44px; padding: 0 18px; border: 2px solid var(--on-primary); border-radius: 22px; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+
 /* Summary */
 .summary { gap: calc(var(--u) * 14); }
 .summary-top { min-height: calc(var(--u) * 254); }

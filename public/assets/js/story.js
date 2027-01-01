@@ -60,6 +60,12 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
     covered = value;
     updatePlayback();
   }
+  /** A slide uses this press for itself, so it is no tap or swipe. */
+  function takeOver() {
+    start = null;
+    held = false;
+    updatePlayback();
+  }
   /** What can be saved: this slide, or all of them. */
   const saving = {
     current: () => ({ slide: slides[index], tone: tones[index] }),
@@ -80,13 +86,14 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
     const tone = tones[index];
     const slide = h('div', { class: `slide tone-${tone}` });
     const seconds = module.seconds;
-    const slideCtx = { ...ctx, tone, next: () => go(index + 1), hold, story: saving, stage: card };
+    const slideCtx = { ...ctx, tone, next: () => go(index + 1), hold, pause: () => setPaused(true), takeOver, story: saving, stage: card };
     cleanup = module.render(slide, data, slideCtx) ?? null;
     const position = t('story.position', { number: index + 1, total: slides.length });
     const spoken = module.describe(data, slideCtx);
     // Screen readers get one clear sentence instead of loose numbers and shapes.
     if (!module.interactive) slide.setAttribute('aria-hidden', 'true');
     holder.replaceChildren(slide);
+    slide.layOut?.();
     card.dataset.slide = slides[index].id;
     const chrome = card.querySelector('.chrome');
     chrome.className = `chrome tone-${module.chromeTone ?? tone}`;

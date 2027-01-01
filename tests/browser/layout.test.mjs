@@ -26,7 +26,7 @@ describe('layout', () => {
       for (const [server, pilot] of [['demo', 'alex'], ['long', 'max'], ['long', 'alex']]) {
         const page = await open(server, `#screen=story&pilot=${pilot}&optional=1&still=1`, { width, height });
         await page.until(`${slideId} === 'welcome'`);
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 19; i++) {
           assert.deepEqual(await page.run(PROBLEMS), [], `${server} ${pilot}`);
           assert.deepEqual(await page.run(BROKEN), [], `broken words, ${server} ${pilot}`);
           await page.key('ArrowRight');

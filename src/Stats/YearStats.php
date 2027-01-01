@@ -94,6 +94,48 @@ final class YearStats
         return array_slice(self::ranked($airports), 0, $limit);
     }
 
+    /**
+     * Pairs of two different airports, both directions together, most flown first.
+     *
+     * @return list<array{a: int, b: int, count: int}> a is the lower ID
+     */
+    public function routes(): array
+    {
+        $routes = [];
+        foreach ($this->flights as $f) {
+            if ($f->from !== $f->to) {
+                // Padded, so that a tie goes to the lower IDs in text order, too.
+                self::add($routes, sprintf('%020d %020d', min($f->from, $f->to), max($f->from, $f->to)), $f);
+            }
+        }
+        return array_map(static function (array $route): array {
+            [$a, $b] = array_map(intval(...), explode(' ', (string) $route['id']));
+            return ['a' => $a, 'b' => $b, 'count' => $route['count']];
+        }, self::ranked($routes));
+    }
+
+    /** @return array<int, int> flights that started or landed there, by airport ID */
+    public function airportFlights(): array
+    {
+        $airports = [];
+        foreach ($this->flights as $f) {
+            foreach (array_unique([$f->from, $f->to]) as $id) {
+                $airports[$id] = ($airports[$id] ?? 0) + 1;
+            }
+        }
+        return $airports;
+    }
+
+    /**
+     * Whether enough flights have what a slide needs.
+     *
+     * @param callable(Flight): bool $known
+     */
+    public function covered(callable $known): bool
+    {
+        return $this->enough($this->count($known));
+    }
+
     /** @return list<array{code: string, name: string, count: int}>|null null if too many names are missing */
     public function aircraftTypes(): ?array
     {
@@ -200,28 +242,16 @@ final class YearStats
     }
 
     /**
-     * In the unit the VA chose. Landings at or below its limit are left out, because very
-     * soft ones are often a technical fault.
-     *
-     * @return array{flight: Flight, value: int|float, unit: string}|null
+     * Landings at or below the VA's limit are left out, because very soft ones are often a
+     * technical fault.
      */
-    public function smoothestLanding(): ?array
+    public function smoothestLanding(): ?Flight
     {
-        $settings = $this->options['stats'];
-        $inG = $settings['landing_unit'] === 'g';
-        // How hard the landing was: the lower, the smoother. Null if it doesn't count.
-        $force = static function (Flight $f) use ($settings, $inG): int|float|null {
-            $force = $inG ? $f->landingG : ($f->landingRate === null ? null : -$f->landingRate);
-            return $force !== null && $force > ($inG ? $settings['landing_above_g'] : $settings['landing_above_fpm']) ? $force : null;
-        };
-        $flight = $this->best(
-            static fn (Flight $a, Flight $b): int => $force($a) <=> $force($b) ?: $b->minutes <=> $a->minutes ?: $a->id <=> $b->id,
-            static fn (Flight $f): bool => $force($f) !== null,
+        $limit = -$this->options['stats']['landing_above_fpm'];
+        return $this->best(
+            static fn (Flight $a, Flight $b): int => $b->landingRate <=> $a->landingRate ?: $b->minutes <=> $a->minutes ?: $a->id <=> $b->id,
+            static fn (Flight $f): bool => $f->landingRate !== null && $f->landingRate < $limit,
         );
-        if ($flight === null) {
-            return null;
-        }
-        return ['flight' => $flight, 'value' => $inG ? $flight->landingG : $flight->landingRate, 'unit' => $inG ? 'g' : 'fpm'];
     }
 
     public function passengers(): ?int

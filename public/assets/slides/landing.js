@@ -6,7 +6,7 @@ const airport = (data, t) => (data.airport ? t('landing.airport', { airport: dat
 export default {
   tones: ['primary', 'white', 'secondary'],
   seconds: 6,
-  render(root, data, { t, landing }) {
+  render(root, data, { t, number }) {
     root.append(
       // The curve comes down from the right and flattens into the runway.
       backdrop(
@@ -16,11 +16,11 @@ export default {
       drawing('landing-plane', '-20 -20 40 40', plane('fill-white outline', 'rotate(-122)')),
       h('div', { class: 'body' },
         h('h1', { class: 'lead' }, t('landing.heading')),
-        bigNumber(landing(data)),
-        h('p', { class: 'lead' }, t(`unit.${data.unit}`)),
+        bigNumber(number(data.rate)),
+        h('p', { class: 'lead' }, t('unit.fpm')),
         h('p', { class: 'note narrow' }, airport(data, t)),
         h('p', { class: 'note on-accent bottom landing-text' }, t('landing.text'))),
     );
   },
-  describe: (data, { t, landing }) => `${t('landing.heading')}: ${landing(data)} ${t(`unit.${data.unit}`)} ${airport(data, t)}. ${t('landing.text')}`,
+  describe: (data, { t, number }) => `${t('landing.heading')}: ${number(data.rate)} ${t('unit.fpm')} ${airport(data, t)}. ${t('landing.text')}`,
 };

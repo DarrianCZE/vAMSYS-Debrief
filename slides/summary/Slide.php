@@ -25,7 +25,7 @@ return new class implements Slide {
             'laps' => $stats->distance() / YearStats::EARTH_NM,
             'airports' => $stats->airportsVisited(),
             'aircraft' => $stats->aircraftTypes()[0]['name'] ?? null,
-            'landing' => $landing === null ? null : ['value' => $landing['value'], 'unit' => $landing['unit']],
+            'landing' => $landing?->landingRate,
             'button' => $button['label'] !== '' && $button['url'] !== '' ? $button : null,
         ];
     }

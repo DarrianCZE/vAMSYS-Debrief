@@ -7,7 +7,8 @@ defined('DEBRIEF_ROOT') || exit;
 use Debrief\Config\{Config, Defaults};
 use Debrief\Consent\ConsentText;
 use Debrief\Demo\{DemoPilots, DemoStory};
-use Debrief\Slides\{Need, Registry};
+use Debrief\Slides\{Need, Registry, SlideContext};
+use Debrief\Stats\{Names, YearStats};
 use Debrief\Text\Texts;
 use Debrief\Web\{Calendar, Page};
 
@@ -30,7 +31,7 @@ test('wrong settings give a clear error and never show the value', function () u
     foreach ([
         ['va', 'website', 'http://secret-value.example'], ['va', 'website', 'javascript:secret-value'], ['va', 'timezone', 'secret-value'], ['app', 'language', 'secret-value'], ['app', 'distance', 'secret-value'],
         ['app', 'demo', 'secret-value'], ['vamsys', 'pilot_client_id', 'secret-value'], ['vamsys', 'ops_client_secret', 'secret-value'], ['vamsys', 'rate_reserve', -1],
-        ['queue', 'max_waiting', 0], ['stats', 'statuses', []], ['stats', 'landing_above_fpm', -50], ['stats', 'landing_above_g', 0.5], ['stats', 'landing_unit', 'secret-value'], ['stats', 'unknown', 'secret-value'], ['button', 'url', 'secret-value'],
+        ['queue', 'max_waiting', 0], ['stats', 'statuses', []], ['stats', 'landing_above_fpm', -50], ['stats', 'landing_above_fpm', 'secret-value'], ['stats', 'unknown', 'secret-value'], ['button', 'url', 'secret-value'],
     ] as [$section, $key, $value]) {
         $errors = Config::fromArray(array_replace_recursive($valid, [$section => [$key => $value]]))->errors();
         yes($errors !== [], "$section.$key");
@@ -62,7 +63,7 @@ test('the year shown follows the time zone of the VA', function (): void {
     same(2025, $year('2027-01-01T09:59:59Z', 'Pacific/Honolulu'), 'UTC-10');
 });
 test('every slide works, and knows its needs', function () use ($registry, $story): void {
-    same(18, count($registry->ids()));
+    same(19, count($registry->ids()));
     foreach ($registry->ids() as $id) {
         yes(is_file(DEBRIEF_ROOT . "/public/assets/slides/$id.js"), "$id has no drawing");
     }
@@ -76,7 +77,7 @@ test('the default slides need no bookings and no badges', function () use ($regi
     yes(in_array(Need::Bookings, $registry->needs(['passengers']), true), 'passengers need bookings');
 });
 test('pilots with few flights get a short story', function () use ($story): void {
-    same(['welcome', 'flights', 'distance', 'longest', 'thanks', 'summary'], array_keys($story('sam')));
+    same(['welcome', 'flights', 'distance', 'map', 'longest', 'thanks', 'summary'], array_keys($story('sam')));
     same([], $story('kim'));
     yes(!isset($story('robin')['landing']), 'no landing data, no landing slide');
 });
@@ -124,4 +125,27 @@ test('texts can be replaced and fall back to English', function (): void {
 test('HTML in any value stays text', function (): void {
     same('&lt;script&gt;&quot;&apos;', Page::e('<script>"\''));
     yes(!str_contains(Page::json('</script><script>alert(1)</script>'), '<'), 'JSON in the page');
+});
+test('the map is skipped when it would be wrong', function () use ($registry): void {
+    $place = static fn (int $id, ?float $lat = 50.0): array => ['icao' => "XX$id", 'iata' => null, 'name' => "N$id", 'lat' => $lat, 'lon' => (float) $id];
+    $map = static function (array $pairs, array $airports) use ($registry): ?array {
+        $pireps = [];
+        foreach ($pairs as $i => [$from, $to]) {
+            $pireps[] = ['id' => $i + 1, 'departure_id' => $from, 'arrival_id' => $to, 'departure_time' => '2026-05-05T10:00:00Z', 'flight_time' => 60, 'status' => 'accepted', 'type' => 'scheduled'];
+        }
+        $names = new Names($airports);
+        $settings = Defaults::all();
+        $stats = new YearStats($pireps, 2026, $names, new DateTimeZone('UTC'), $settings);
+        return $registry->get('map')->data($stats, new SlideContext('Alex', 2026, $settings, $names, static fn (array $x): array => $x));
+    };
+    $all = [1 => $place(1), 2 => $place(2), 3 => $place(3)];
+    $one = $map([[2, 1]], $all);
+    same([['XX1', 'XX2'], [[0, 1, 1]], 1], [array_column($one['airports'], 'code'), $one['routes'], $one['number']]);
+    same(null, $map([[1, 2]], []), 'no airline data');
+    same(null, $map([[1, 1]], $all), 'one airport');
+    $flights = [...array_fill(0, 9, [1, 2]), [1, 3]];
+    same([2, 1], [$map($flights, [3 => $place(3, null)] + $all)['number'], count($map($flights, [3 => $place(3, null)] + $all)['routes'])], 'exactly 90%: shown, and the missing route still counts');
+    same(null, $map([...$flights, [1, 3]], [3 => $place(3, null)] + $all), 'just below the limit');
+    same(null, $map($flights, [1 => $place(1, null)] + $all), 'no position for the main base');
+    yes(!preg_match('/2026|"N\d|minutes|day/', json_encode($map($flights, $all))), 'only codes, positions and counts');
 });

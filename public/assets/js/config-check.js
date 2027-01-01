@@ -37,9 +37,6 @@ export function checkConfig(c, { home = null, timezones = [], limits = {} } = {}
   if (!whole(c.queue.max_waiting, 1, 500)) add('queue.max_waiting', 'Use a whole number from 1 to 500.');
   if (!whole(c.stats.min_coverage, 0, 100)) add('stats.min_coverage', 'Use a whole number from 0 to 100.');
   if (!whole(c.stats.landing_above_fpm, 0, 500)) add('stats.landing_above_fpm', 'Use a whole number from 0 to 500.');
-  const g = c.stats.landing_above_g;
-  if (typeof g !== 'number' || !(g >= 1 && g <= 2)) add('stats.landing_above_g', 'Use a number from 1 to 2, such as 1.01.');
-  if (c.stats.landing_unit === 'g') add('stats.landing_unit', 'vAMSYS doesn’t send the G-force with a pilot’s login yet. Until it does, pilots won’t see a landing.', true);
   if (!c.stats.statuses.length || !c.stats.statuses.every((s) => typeof s === 'string' && s)) add('stats.statuses', 'Enter at least one status.');
 
   if (!c.staff.every((id) => whole(id, 1, Number.MAX_SAFE_INTEGER))) add('staff', 'Pilot IDs are whole numbers, separated by commas.');

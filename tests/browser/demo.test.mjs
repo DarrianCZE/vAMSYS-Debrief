@@ -43,7 +43,7 @@ describe('demo', () => {
     await page.key(' ');
     assert.equal(await page.run(label), 'Pause');
     await page.key(' ');
-    for (let i = 0; i < 4; i++) await page.key('ArrowRight');
+    for (let i = 0; i < 5; i++) await page.key('ArrowRight');
     assert.equal(await page.run(slideId), 'guess');
     await page.run(`document.querySelector('.choice').focus()`);
     await page.key('Enter');
@@ -54,7 +54,7 @@ describe('demo', () => {
     clean(page);
   });
   test('all controls can be reached with the Tab key', async () => {
-    const page = await open('demo', '#screen=story&slide=14&still=1');
+    const page = await open('demo', '#screen=story&slide=15&still=1');
     await page.until(`${slideId} === 'summary'`);
     const seen = new Set();
     for (let i = 0; i < 10; i++) { await page.key('Tab'); seen.add(await page.run(`document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent`)); }
