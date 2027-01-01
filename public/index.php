@@ -58,4 +58,4 @@ if ($setup->demo) {
 }
 $title = $texts->get('consent.heading', ['year' => $setup->year]);
 $title = strtr($settings['app']['title'], ['{year}' => (string) $setup->year]) ?: $title;
-Page::render($title, $settings['app']['language'], 'assets', ['base', 'stage', ...($setup->demo ? ['demo'] : [])], $setup->demo ? 'demo' : 'closed', $data, '<div class="app" id="app"></div>');
+Page::render($title, $settings['app']['language'], 'assets', ['base', 'stage', 'save', ...($setup->demo ? ['demo'] : [])], $setup->demo ? 'demo' : 'closed', $data, '<div class="app" id="app"></div>');

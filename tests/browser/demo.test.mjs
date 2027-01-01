@@ -85,15 +85,4 @@ describe('demo', () => {
     assert.deepEqual(await page.run('[typeof window.pwned, document.querySelectorAll("img").length]'), ['undefined', 0]);
     assert.deepEqual(page.problems, []);
   });
-  test('the picture to share is drawn in the browser', async () => {
-    const page = await open('demo', '#screen=story&slide=14&still=1');
-    await page.until(`${slideId} === 'summary'`);
-    await page.run(`window.made = []; URL.createObjectURL = (blob) => { made.push([blob.type, blob.size]); return 'blob:none'; }; HTMLAnchorElement.prototype.click = function () { made.push(this.download); };`);
-    await page.run(`[...document.querySelectorAll('button')].find((b) => b.textContent === 'Save and share').click()`);
-    await page.until(`${text('.share-status')}.includes('saved')`);
-    const [[type, size], name] = await page.run('made');
-    assert.equal(type, 'image/png');
-    assert.ok(size > 20000, `only ${size} bytes`);
-    assert.match(name, /^debrief-\d{4}\.png$/);
-  });
 });

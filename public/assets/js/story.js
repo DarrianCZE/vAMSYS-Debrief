@@ -30,6 +30,7 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
   let progress = null;
   let paused = !autoplay;
   let held = false;
+  let covered = false;
   let cleanup = null;
 
   const bars = slides.map(() => h('span', { class: 'bar' }, h('span', { class: 'bar-fill' })));
@@ -44,7 +45,7 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
   const element = h('section', { class: 'story', 'aria-label': t('story.label', { year: ctx.year }) }, previousButton, card, nextButton, status);
 
   function updatePlayback() {
-    const stop = paused || held || document.hidden;
+    const stop = paused || held || covered || document.hidden;
     if (progress) stop ? progress.pause() : progress.play();
     pauseButton.setAttribute('aria-label', t(paused ? 'story.play' : 'story.pause'));
     pauseButton.replaceChildren(icon(paused ? 'play' : 'pause'));
@@ -53,6 +54,17 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
     paused = value;
     updatePlayback();
   }
+
+  /** Stops the slides while something lies over them. */
+  function hold(value) {
+    covered = value;
+    updatePlayback();
+  }
+  /** What can be saved: this slide, or all of them. */
+  const saving = {
+    current: () => ({ slide: slides[index], tone: tones[index] }),
+    all: () => slides.map((slide, i) => ({ slide, tone: tones[i] })),
+  };
 
   function go(target) {
     if (target < 0 || target >= slides.length || target === index) return;
@@ -68,7 +80,7 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
     const tone = tones[index];
     const slide = h('div', { class: `slide tone-${tone}` });
     const seconds = module.seconds;
-    const slideCtx = { ...ctx, tone, next: () => go(index + 1), replay: () => go(0), pause: () => setPaused(true) };
+    const slideCtx = { ...ctx, tone, next: () => go(index + 1), hold, story: saving, stage: card };
     cleanup = module.render(slide, data, slideCtx) ?? null;
     const position = t('story.position', { number: index + 1, total: slides.length });
     const spoken = module.describe(data, slideCtx);
@@ -119,7 +131,7 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
     go(index + (event.clientX - box.left < box.width * 0.33 ? -1 : 1));
   };
   const onKey = (event) => {
-    if (event.target.closest?.('input, select, textarea, dialog') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (covered || event.target.closest?.('input, select, textarea, dialog') || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'ArrowRight') go(index + 1);
     else if (event.key === 'ArrowLeft') go(index - 1);
     else if (event.key === ' ' && !event.target.closest?.('button, a')) {

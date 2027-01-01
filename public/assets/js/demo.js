@@ -24,6 +24,7 @@ const SCREENS = {
   flow: 'Everything, from the consent screen',
   story: 'Slides',
   gallery: 'All slides side by side',
+  panel: '“Keep your Debrief” panel',
   consent: 'Consent',
   waiting: 'Waiting in the queue',
   turn: 'Your turn',
@@ -129,6 +130,9 @@ async function open(screen = state.screen) {
       }));
     case 'story':
       return story(state.slide, !state.still);
+    case 'panel':
+      await story(Infinity, false);
+      return app.querySelector('.summary .button')?.click();
     case 'consent':
       return show(consentScreen(ctx, data.consent, { onAgree: nothing, onDecline: nothing }));
     case 'waiting':

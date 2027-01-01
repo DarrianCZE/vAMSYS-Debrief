@@ -51,6 +51,13 @@ test('texts: values, plurals and numbers', () => {
   assert.equal(duration(59), 'time.short');
 });
 
+test('every text with the name has a version without it', () => {
+  const lines = readFileSync(new URL('../../lang/en.php', import.meta.url), 'utf8').split('\n');
+  const keys = lines.filter((line) => line.includes('{first_name}')).map((line) => line.match(/'([\w.]+)' =>/)[1]).filter((key) => !key.startsWith('message.'));
+  assert.ok(keys.length >= 4);
+  for (const key of keys) assert.ok(lines.some((line) => line.includes(`'${key}.no_name' =>`) && !line.includes('{first_name}')), key);
+});
+
 const slideFolder = new URL('../../public/assets/slides/', import.meta.url);
 const tones = Object.fromEntries(readdirSync(slideFolder).map((file) => [file.slice(0, -3), { tones: readFileSync(new URL(file, slideFolder), 'utf8').match(/tones: \[(.*?)\]/)[1].split(', ').map((tone) => tone.slice(1, -1)) }]));
 test('two neighbouring slides never have the same background, whichever are skipped', () => {

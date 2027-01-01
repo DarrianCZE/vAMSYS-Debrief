@@ -5,14 +5,18 @@ import { contrast, palette } from './palette.js';
 const KM_PER_NM = 1.852;
 const LBS_PER_KG = 2.20462;
 
-export function createContext({ texts, language, year, va, distance, weight }) {
-  const text = createTexts(texts, language);
+export function createContext(settings, withName = true) {
+  const { texts, language, year, va, distance, weight } = settings;
+  const text = createTexts(texts, language, withName);
   const colours = palette(va.primary, va.secondary);
   const area = { primary: colours.primary, secondary: colours.secondary, white: '#ffffff' };
   return {
     ...text,
     year,
     va,
+    withName,
+    /** The same, but the pilot's name can't appear anywhere. */
+    withoutName: () => createContext(settings, false),
     colours,
     isDark: (tone) => contrast('#ffffff', area[tone]) >= 4.5,
     distance: (nm) => text.number(Math.round(distance === 'km' ? nm * KM_PER_NM : nm)),

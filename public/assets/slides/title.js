@@ -8,7 +8,7 @@ export default {
   render(root, data, ctx) {
     const name = titleName(data, ctx.t);
     root.append(
-      tail('title-tail'),
+      tail('title-tail', true),
       h('div', { class: 'body' },
         h('p', { class: 'lead' }, ctx.t('title.heading', { first_name: ctx.firstName })),
         // A hyphen is a good place for a new line, too.

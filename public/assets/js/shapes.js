@@ -19,7 +19,8 @@ export const path = (d, className, props) => s('path', { d, class: className, ..
 
 export const plane = (className, transform) => path(PLANE, className, { transform });
 
-export const tail = (className) => drawing(className, '6 4 94 92', path(TAIL, 'fill-accent'), path(TAIL_STRIPE, 'fill-on-accent'));
+export const tail = (className, mirrored = false) =>
+  drawing(className, '6 4 94 92', s('g', { transform: mirrored ? 'translate(106 0) scale(-1 1)' : null }, path(TAIL, 'fill-accent'), path(TAIL_STRIPE, 'fill-on-accent')));
 
 // Rough letter widths of Archivo Black, good enough to choose a size that fits.
 const width = (text) => [...text].reduce((sum, c) => sum + (/[il1.,:'’!| \-\u2011]/.test(c) ? 0.34 : /[MWmw@%]/.test(c) ? 0.95 : /[A-Z0-9]/.test(c) ? 0.69 : 0.62), 0);

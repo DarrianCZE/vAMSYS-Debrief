@@ -1,6 +1,7 @@
 // Fills texts with values, chooses plurals and formats numbers in the VA's language.
 
-export function createTexts(texts, language) {
+/** @param withName false uses the version of each text without the pilot's name, and never fills in the name */
+export function createTexts(texts, language, withName = true) {
   // Plain "en" would mean American dates.
   const locale = language === 'en' ? 'en-GB' : language;
   const plural = new Intl.PluralRules(locale);
@@ -8,7 +9,8 @@ export function createTexts(texts, language) {
 
   const number = (value, options) => new Intl.NumberFormat(locale, options).format(value).replace('-', '−');
   const t = (key, values = {}) => {
-    const text = texts[key] ?? key;
+    const text = (withName ? null : texts[`${key}.no_name`]) ?? texts[key] ?? key;
+    if (!withName) values = { ...values, first_name: '' };
     if (typeof text === 'string') return replace(text, values);
     return replace(text[plural.select(values.count ?? 0)] ?? text.other ?? '', values);
   };

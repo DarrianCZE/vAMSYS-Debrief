@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2). Saving and sharing, the setup page, updates and the landing unit were added afterwards and aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built and approved (phase 2). Saving and sharing is built in demo mode and waits for approval. The setup page, updates and the landing unit aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -533,19 +533,19 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 
 The look is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html`, `saved-image.html` and `pdf.html`.
 
-- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so its place is still to be approved in demo mode.
+- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so its place is still to be approved in demo mode. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
 - **Image:** the summary as a PNG, in the proportions of a slide. Use the phone's share menu where available, and a download otherwise.
 - **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Debrief 2026.zip`, with numbered names such as `01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
 - **PDF:** the browser's print window with a print stylesheet. Every slide of this pilot's story, one per page, in order and in its final state, with background colours and our font. Without progress bars, buttons and other things that only make sense on screen. The guess slide shows its answer.
-- PDF pages have the proportions of a slide. If the browser ignores that size, centre each slide on A4 without cutting anything off. If a browser can't print, hide the PDF button.
+- PDF pages are 291 × 630 points, a little smaller than a slide, so that no white line shows at the edges. Firefox needs its own rule for the height of a page; the reason is in `save.css`. If the browser ignores that size, centre each slide on A4 without cutting anything off. If a browser can't print, hide the PDF button.
 - **Without the name:** with "Show my name" off, the name is nowhere in the file, its title or its file name. Every text with a name has a version without it (`.no_name` in the language file). A translation that lacks one falls back to the English version, never to the one with the name.
 - File name and page title are neutral, such as "Debrief 2026", because browsers can print them on the page.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
 ### Slides without a picture
 
-Built in demo mode, to be approved there:
+Built and approved in demo mode:
 
 | Slide | Idea |
 |---|---|
@@ -639,9 +639,9 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 ## 11. Build phases
 
 1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. *Done and approved on 1 January 2027.*
-2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built; waits for the owner's approval.* Added afterwards, in this order:
+2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built and approved.* Added afterwards, in this order:
    1. A check the owner runs to see whether the real API sends the landing G-force (section 6).
-   2. Saving and sharing (section 9). **Stop: the owner approves the panel and a sample PDF.**
+   2. Saving and sharing (section 9). *Built.* **Stop: the owner approves the panel and a sample PDF.**
    3. The look of every setup step and of the changed console, with made-up data. It replaces the page that created a `config.php`. **Stop for design approval.**
 3. **Consent, queue, login, live data, staff console, setup page, airline data download and the landing unit**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**

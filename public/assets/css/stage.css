@@ -46,7 +46,7 @@
 
 /* Top of a slide */
 .chrome { position: absolute; inset: 0 0 auto; padding: calc(var(--u) * 20) calc(var(--u) * 24) 0; color: var(--fg); pointer-events: none; }
-.bars { display: flex; gap: calc(var(--u) * 4); }
+.bars { min-height: max(3px, var(--u) * 4); display: flex; gap: calc(var(--u) * 4); }
 .bar { flex: 1; height: max(3px, var(--u) * 4); background: var(--track); overflow: hidden; }
 .bar-fill { display: block; height: 100%; background: var(--fg); transform: scaleX(0); transform-origin: 0 50%; }
 .bar.is-done .bar-fill { transform: none; }
@@ -103,7 +103,7 @@
 /* Shapes */
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
 .welcome-tail, .title-tail { position: absolute; right: calc(var(--u) * -34); bottom: 0; width: calc(var(--u) * 400); }
-.title-tail { right: auto; left: calc(var(--u) * -40); width: calc(var(--u) * 340); transform: scaleX(-1); }
+.title-tail { right: auto; left: calc(var(--u) * -40); width: calc(var(--u) * 340); }
 .globe { position: absolute; left: 50%; bottom: calc(var(--u) * -170); width: calc(var(--u) * 560); margin-left: calc(var(--u) * -280); }
 .globe svg { display: block; width: 100%; }
 .globe-text { padding-bottom: calc(var(--u) * 36); }
@@ -188,13 +188,32 @@
 .facts dt { font-weight: 600; color: var(--soft); }
 .facts dd { line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
 .one-line { white-space: nowrap; }
-.share-status { margin-top: auto; text-align: center; font-weight: 600; }
+/* Saved files have no buttons, so the facts get their space. */
+.summary.is-still .summary-top { min-height: calc(var(--u) * 322); }
+.summary.is-still .facts { row-gap: calc(var(--u) * 56); }
+.summary > .actions { margin-top: auto; }
 
 /* Buttons */
 .actions { display: flex; flex-direction: column; gap: calc(var(--u) * 10); }
 .button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: max(48px, var(--u) * 56); padding: 6px 20px; border: 2px solid var(--button); border-radius: 30px; background: var(--button); color: var(--on-button); font-size: max(16px, var(--u) * 19); font-weight: 800; text-align: center; text-decoration: none; }
 .button.is-accent { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .button.is-outline { min-height: 48px; border-color: var(--fg); background: transparent; color: var(--fg); font-size: max(16px, var(--u) * 17); font-weight: 700; }
+
+/* "Keep your Debrief" */
+.panel-layer { z-index: 3; color: var(--ink); }
+.panel-shade { position: absolute; inset: 0; background: var(--ink); opacity: 0.72; }
+.panel { position: absolute; inset: auto 0 0; max-height: 100%; overflow-y: auto; padding: calc(var(--u) * 20) calc(var(--u) * 24) calc(var(--u) * 32); border-radius: calc(var(--u) * 28) calc(var(--u) * 28) 0 0; background: #ffffff; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel h2 { font-size: max(24px, var(--u) * 30); line-height: 1.1; font-weight: 900; letter-spacing: -0.03em; }
+.panel h2:focus { outline: none; box-shadow: none; }
+.panel-close { flex: none; width: 48px; height: 48px; margin-right: -12px; padding: 13px; border: 0; border-radius: 24px; background: #ffffff; color: inherit; }
+.panel-close svg { display: block; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.panel-check { display: flex; align-items: center; gap: 14px; min-height: 48px; margin: calc(var(--u) * 10) 0 calc(var(--u) * 14); font-size: max(17px, var(--u) * 18); font-weight: 700; }
+.panel-check input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--button); }
+.panel-status { margin-top: calc(var(--u) * 14); font-weight: 700; }
+.panel-status:empty { display: none; }
+.panel-note { margin-top: calc(var(--u) * 18); font-size: max(15px, var(--u) * 16); line-height: 1.4; font-weight: 600; color: var(--soft); }
+.button[aria-disabled='true'] { opacity: 0.5; }
 
 /* Screens around the story */
 .screen-body { padding-top: calc(var(--u) * 8); }

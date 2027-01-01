@@ -111,6 +111,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The PDF has one page per slide, in order, no white line at the edges, and nothing is cut off on A4
 - The guess slide shows its answer; progress bars and buttons are missing
 - The ZIP file opens in Windows, macOS, iOS and Android, has one picture per slide in order, and the name is in no file name
+- In Firefox, which the automatic tests don't cover, check by hand that the PDF has no empty pages. This went wrong once
 - The pictures match the slides on screen, with long names, all colour pairs and a logo
 - The panel: the focus moves in, stays in, and returns; Escape closes it; the slides are paused
 - Without the phone's share menu, the image is downloaded; without printing, the PDF button is hidden

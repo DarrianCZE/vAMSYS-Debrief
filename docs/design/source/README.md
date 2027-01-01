@@ -30,6 +30,6 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 
 - Saved files leave out the progress bar and buttons. Only the summary gets new spacing, to fill the free space.
 - With "Show my name" off, "Alex, your 2026 title is" becomes "Your 2026 title is", and "flights, Alex." becomes "flights". Every text with a name needs such a version.
-- `pdf.html` was tested only in Chromium, with its own page size and on A4. Test the other browsers. A white line thinner than a pixel can remain at the bottom edge; fix it if it shows.
+- `pdf.html` was tested only in Chromium, with its own page size and on A4. Test the other browsers. The app uses another page size and a rule for Firefox, because `100vh` adds empty pages there; see `public/assets/css/save.css`.
 
 The other slides have no drawing yet and follow the same style. If the approved look changes, update these files and the pictures with it.
