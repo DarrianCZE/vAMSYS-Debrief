@@ -98,7 +98,7 @@ function colourField(key, label) {
   return h('div', { class: 'c-field' }, h('label', { for: `field-${key}` }, label), h('div', { class: 'c-row' }, picker, Object.assign(text, { id: `field-${key}` })), error);
 }
 function logoField(key, label) {
-  const frame = h('div', { class: `c-logo is-${key}` }, 'No logo');
+  const frame = h('div', { class: `c-logo is-${key}` }, 'Your logo');
   const error = h('p', { class: 'c-error', role: 'alert' });
   const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'sr-only', id: `logo-${key}`, onchange: async () => {
     const file = input.files[0];

@@ -45,7 +45,7 @@ input:focus-visible + .c-button { outline: 3px solid #ffffff; box-shadow: 0 0 0 
 .c-logo.is-dark { background: var(--ink); color: #ffffff; }
 .c-logo img { max-width: 100%; max-height: 100%; }
 .c-label { font-size: 15px; font-weight: 700; }
-.stage.c-preview { width: 180px; height: 390px; margin-top: 6px; border-radius: 16px; }
+.stage.c-preview { width: 156px; height: 320px; margin-top: 6px; border-radius: 16px; }
 .c-preview-body { padding: calc(var(--u) * 30) calc(var(--u) * 24); }
 .c-preview .header, .c-preview .lead { font-size: calc(var(--u) * 32); margin: 0; }
 .c-preview .lead { margin-top: calc(var(--u) * 12); }
