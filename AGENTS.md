@@ -1,6 +1,6 @@
 # Agent instructions
 
-vAMSYS Wrapped is a self-hosted PHP web app that shows a virtual airline pilot their year in review as story slides. Any vAMSYS virtual airline (VA) can host its own branded copy.
+Debrief is a self-hosted PHP web app that shows a virtual airline pilot their year in review as story slides. Any vAMSYS virtual airline (VA) can host its own branded copy.
 
 ## Status
 

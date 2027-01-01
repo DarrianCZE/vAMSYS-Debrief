@@ -5,7 +5,7 @@ Status: in review with the owner. Nothing has been built yet.
 | Review step | Status |
 |---|---|
 | 1. Story and slides (sections 6 and 7) | Approved, 1 January 2027 |
-| 2. Look (section 9) | In progress: colour rules agreed, visual direction open |
+| 2. Look (section 9) | Name and colour rules agreed. Livery is the working direction, awaiting the owner's yes |
 | 3. What each VA can change (section 8) | Open |
 | 4. Technical side (sections 3, 4, 5 and 10) | Open |
 
@@ -31,6 +31,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 8 | GUI ships in English; VAs can add languages | Keeps version 1 small |
 | 9 | Licence Apache-2.0 | Chosen by the owner |
 | 10 | Each VA sets a primary and a secondary colour, and the whole design adapts | Owner requirement |
+| 11 | The app is called Debrief | Chosen by the owner; the review pilots do after a flight |
 
 ## 3. Flow
 
@@ -197,7 +198,7 @@ return [
         'privacy_url' => 'https://example.com/privacy',
     ],
     'app' => [
-        'title'    => 'Your Year with Example Virtual',
+        'title'    => 'Your 2026 Debrief',
         'year'     => 2026,
         'language' => 'en',
         'distance' => 'nm',   // nm or km
@@ -207,7 +208,7 @@ return [
     ],
     'vamsys' => [
         'pilot_client_id'   => 42,
-        'redirect_uri'      => 'https://example.com/wrapped/',
+        'redirect_uri'      => 'https://example.com/debrief/',
         // Optional. Use a client limited to ops:read.
         'ops_client_id'     => null,
         'ops_client_secret' => null,
@@ -238,9 +239,22 @@ Also in `custom/`: `theme/` (logo, and optional fonts and backgrounds), `lang/` 
 
 ## 9. Look and behaviour
 
+**Working direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Tail fins and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
+
+![Three Livery screens](design/livery.png)
+
+The same screens in other VA colours: [design/livery-colours.png](design/livery-colours.png). All names and numbers are made up. The pictures show the style, not exact measurements. The other slides follow the same language.
+
+- **Typeface:** Archivo, self-hosted, in heavy weights for numbers and headings. Check and include its licence.
+- **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
+- **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm.
+- **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
+
+### Behaviour
+
 - Mobile first. On desktop, a centred portrait card.
 - Progress bars, auto-advance, tap left/right, hold to pause, swipe, arrow keys, and a visible pause button.
-- Animated numbers and bold, aviation-inspired visuals. Original design: no Spotify branding or copied layouts.
+- Original design: no Spotify branding or copied layouts, and don't use the word "Wrapped".
 - Respect `prefers-reduced-motion`. Target WCAG 2.2 AA, with keyboard and screen-reader support.
 
 ### Colours
@@ -281,5 +295,4 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 
 ## 12. Open questions
 
-- The project name: see the trade mark note in VAMSYS-SETUP.md.
 - Everything in the unverified list in VAMSYS-API.md.

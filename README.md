@@ -1,4 +1,4 @@
-# vAMSYS Wrapped
+# Debrief
 
 A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual airline (VA), shown as full-screen, tap-through story slides.
 
@@ -23,6 +23,6 @@ Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 
 ## Disclaimer
 
-This is an unofficial community project. It is not operated, run or endorsed by vAMSYS. vAMSYS is a registered trade mark of its owner.
+This is an unofficial community project. It is not operated, run or endorsed by vAMSYS. vAMSYS is a registered trade mark of its owner and is mentioned only to say which platform Debrief works with.
 
 Licensed under [Apache-2.0](LICENSE).

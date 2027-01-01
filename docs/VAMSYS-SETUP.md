@@ -16,7 +16,7 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 
 A starting point to adapt and check:
 
-> **Year in review (Wrapped).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights, bookings and activity progress at our airline and, if enabled, your profile and badges. We use your first name, flight and activity data only to create your personal presentation. We do not store this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. You can withdraw access at any time in your vAMSYS account. The lawful basis is [your consent].
+> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights, bookings and activity progress at our airline and, if enabled, your profile and badges. We use your first name, flight and activity data only to create your personal presentation. We do not store this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. You can withdraw access at any time in your vAMSYS account. The lawful basis is [your consent].
 
 ## 2. Create the Pilot API client (required)
 
@@ -59,6 +59,6 @@ New Terms of Service apply from 1 February 2027. Check this page against them be
 
 ## 5. Name, logo and documents
 
-- **Name:** "vAMSYS" and its logo are registered trade marks, and ToS §5.2 restricts their use. Ask vAMSYS for written permission to use the name in this project, or pick a neutral one. Saying that the app works with vAMSYS still needs care: never suggest that vAMSYS runs or endorses it.
+- **Name:** "vAMSYS" and its logo are registered trade marks, and ToS §5.2 restricts their use. That is why this app has its own name. Mention vAMSYS only to say which platform the app works with, and never suggest that vAMSYS runs or endorses it.
 - **Logo:** don't include the vAMSYS logo in this repository. ToS §5.3 covers a "Powered by vAMSYS" badge for VAs.
 - **OpenAPI files:** ToS §5.1 restricts copying and distributing vAMSYS material, so don't commit them here without permission.
