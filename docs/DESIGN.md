@@ -272,7 +272,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 - **Length:** about 6 seconds per slide, roughly 90 seconds in total. The guess slide waits for a tap and can be skipped.
 - **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone. Everywhere, show the IATA code, and the ICAO code only for airports that have no other.
 - **Long names:** VAs choose the names of airports and aircraft themselves, and some are long. The IATA code is the large text, and the airport's name is small below it. Names of airports and aircraft can use two lines, then end with an ellipsis. Never break a word in the middle.
-- **Guess first:** the answers are the pilot's own top types in random order. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
+- **Guess first:** the answers are the pilot's own top types in random order, with the names the VA gave its fleets. No aircraft name is built into the app. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
 - **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name, because vAMSYS offers no list of a pilot's activities with names. Skip the slide if the pilot took part in none.
 - **Thank you:** skipped if the VA hasn't written a message.
 - **Summary:** "Save and share" opens the panel for the images and the PDF (section 9). The VA's own button, for example to its Discord or website, is an optional setting with its own switch. Without it, the last slide has only "Save and share".
@@ -736,7 +736,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built.* Added afterwards, in this order:
    1. A check by the owner whether the real API sends the landing G-force. *Done on 1 January 2027: it doesn't (section 6).*
    2. Saving and sharing (section 9). *Built.*
-   3. The map of the year, from its approved design (section 9). *Built.* **Stop: the owner looks at it in demo mode.**
+   3. The map of the year, from its approved design (section 9). *Built and approved.*
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. They replace the page that created a `config.php`. **Stop: the owner compares them with the design.**
 3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**

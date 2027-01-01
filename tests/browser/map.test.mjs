@@ -13,6 +13,21 @@ const map = async (hash = '', options = {}) => {
   return page;
 };
 const picture = `document.querySelector('.globe-canvas').toDataURL()`;
+/**
+ * How many colour values clearly differ between two pictures. Not simply "equal": Chrome draws
+ * with or without the graphics card, and single values can then differ by 1 of 255.
+ */
+const difference = (page, a, b) => page.run(`(async () => {
+  const read = async (source) => {
+    const image = new Image(); image.src = source; await image.decode();
+    const c = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
+    c.drawImage(image, 0, 0); return c.getImageData(0, 0, image.width, image.height).data;
+  };
+  const [x, y] = await Promise.all([read(${JSON.stringify(a)}), read(${JSON.stringify(b)})]);
+  return x.length === y.length ? x.reduce((n, v, i) => n + (Math.abs(v - y[i]) > 8), 0) : Infinity;
+})()`);
+const same = async (page, a, b, message) => { const n = await difference(page, a, b); assert.equal(n, 0, `${message ?? 'the picture changed'}: ${n} values differ`); };
+const turned = async (page, a, b) => { const n = await difference(page, a, b); assert.ok(n > 5000, `it hardly moved: ${n} values differ`); };
 const hint = `(document.querySelector('.map-hint').hidden ? '' : ${text('.map-hint')})`;
 const paused = `document.querySelector('.pause').getAttribute('aria-label') === 'Play'`;
 const drag = async (page, [x, y], [toX, toY], steps = 6) => {
@@ -30,18 +45,19 @@ describe('turning the globe', () => {
     for (const to of [[60, 350], [340, 350], [200, 480]]) await drag(page, [200, 350], to);
     assert.equal(await page.run(slideId), 'map');
     assert.equal(await page.run(paused), true);
-    assert.ok(await page.run(picture) !== before, 'it didn’t turn');
+    await turned(page, await page.run(picture), before);
     assert.equal(await page.run(hint), '');
     await wait(9000);
     assert.equal(await page.run(slideId), 'map', 'it stays paused');
-    const requests = page.requests.length;
+    const loaded = () => page.requests.filter((url) => url.startsWith('http')).length;
+    const requests = loaded();
     await page.run(`document.querySelector('.map-reset').click()`);
     await page.until(`${hint} === 'Drag to look around'`);
     await wait(100);
-    assert.ok(await page.run(picture) === before, 'not exactly the first view');
+    await same(page, await page.run(picture), before, 'not the first view');
     await page.key('ArrowLeft');
     assert.equal(await page.run(slideId), 'airports', 'after a drag with the mouse, the arrow keys still change the slide');
-    assert.equal(page.requests.length, requests);
+    assert.equal(loaded(), requests, 'turning and resetting must not load anything');
     clean(page);
   });
   test('taps, tiny movements and swipes next to the globe belong to the story', async () => {
@@ -67,7 +83,7 @@ describe('turning the globe', () => {
     await page.run(`document.querySelector('.globe-canvas').focus()`);
     await page.key('ArrowRight');
     assert.equal(await page.run(slideId), 'map');
-    assert.notEqual(await page.run(picture), before);
+    await turned(page, await page.run(picture), before);
     await page.key('Tab');
     assert.equal(await page.run('document.activeElement.textContent'), 'Reset view');
     await page.run('document.activeElement.blur()');
@@ -87,7 +103,7 @@ describe('drawing', () => {
     const page = await map('', { reducedMotion: false });
     const early = await page.run(picture);
     await wait(3000);
-    assert.notEqual(await page.run(picture), early);
+    await turned(page, await page.run(picture), early);
     const drawn = await page.run('drawings');
     await wait(700);
     assert.equal(await page.run('drawings'), drawn);
@@ -96,11 +112,12 @@ describe('drawing', () => {
     const page = await map('&still=1', { reducedMotion: true });
     const before = await page.run(picture);
     await wait(500);
-    assert.equal(await page.run(picture), before);
+    await same(page, await page.run(picture), before);
     await drag(page, [200, 350], [100, 350]);
     const after = await page.run(picture);
     await wait(500);
-    assert.equal(await page.run(picture), after);
+    await turned(page, after, before);
+    await same(page, await page.run(picture), after);
   });
   test('turning stays fast with 45 routes', async () => {
     const page = await map('&still=1&pilot=max', { scale: 3 });
@@ -136,7 +153,7 @@ describe('saved files', () => {
     const first = await saved();
     await drag(page, [200, 350], [60, 300]);
     const second = await saved();
-    assert.ok(first[1] === second[1], 'the saved picture changed after turning');
+    await same(page, first[1], second[1], 'the saved picture changed after turning');
     assert.equal(first[0], 1);
     assert.match(first[2], /^\d airports? beyond the horizon$/);
     assert.equal(first[3], true);
