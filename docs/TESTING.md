@@ -10,7 +10,12 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Every status, deleted flights, and flights without `departure_time`
 - Null values in every nullable field
 - Landing rates of null, 0, positive, -1 and -900
-- Ties for route, month, aircraft type and longest flight
+- Ties for airport, month, aircraft type, registration and longest flight
+- Main base left out of the top airports; a pilot with one airport only
+- Every pilot title, exactly at and just below its limit, and fewer than 5 flights
+- Day, night and weekend rules in several time zones, including a clock change; unknown time zone names
+- Guess slide with 1, 2 and 3 types
+- Activity progress: 404, in progress, completed, unknown status, dated in another year, and a deleted activity
 - No flights, 1 flight, 2 flights, 1,500 flights
 - Bookings missing for some flights, just above and just below the coverage limit
 
@@ -50,8 +55,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 
 - [ ] Log in and check that the consent page shows the right scopes and privacy policy
 - [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`
-- [ ] Check the top route, smoothest landing and longest flight by hand
-- [ ] Check aircraft types against the logbook
+- [ ] Check the top airports, smoothest landing and longest flight by hand
+- [ ] Check aircraft types, registrations and activities against the logbook
 - [ ] Reload: the app asks for a new login
 - [ ] Refuse consent: a friendly message appears
 - [ ] Revoke access in vAMSYS, then try again

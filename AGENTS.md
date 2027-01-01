@@ -2,6 +2,10 @@
 
 vAMSYS Wrapped is a self-hosted PHP web app that shows a virtual airline pilot their year in review as story slides. Any vAMSYS virtual airline (VA) can host its own branded copy.
 
+## Status
+
+The design is still in review. Don't write application code until the table at the top of `docs/DESIGN.md` shows all four steps as approved.
+
 ## Read before changing anything
 
 1. `docs/DESIGN.md`: the source of truth for what is built and how
@@ -17,7 +21,7 @@ If a document is wrong or contradicts another, say so and propose a fix. Don't s
 - **Never call the live vAMSYS API.** Use mock data. The owner does all live testing.
 - **Never store pilot data or tokens:** no files, database, cache, logs, PHP sessions, cookies, localStorage or IndexedDB. The only exception is in DESIGN.md, section 4.
 - **Never put secrets in the repository.** Real configuration lives in `custom/`, which is gitignored.
-- **Nothing VA-specific in the code:** no real VA names, logos, colours, airports or fleets. Use fictional VAs in demos and tests.
+- **This repository is public.** Never add personal information or details of a real VA, its pilots or staff: no names, email addresses, client IDs, server addresses, logos, colours, routes, registrations or screenshots. This covers code, tests, documents, examples and commit messages. Use fictional VAs, pilots and data.
 - **Don't commit or push.** The owner does that.
 - **Don't guess API behaviour.** Anything marked *unverified* in VAMSYS-API.md must fail safely.
 - **Read-only:** only the endpoints listed in DESIGN.md, section 5, may be called.

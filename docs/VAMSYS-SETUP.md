@@ -16,7 +16,7 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 
 A starting point to adapt and check:
 
-> **Year in review (Wrapped).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights and bookings at our airline and, if enabled, your profile and badges. We use your first name and flight data only to create your personal presentation. We do not store this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. You can withdraw access at any time in your vAMSYS account. The lawful basis is [your consent].
+> **Year in review (Wrapped).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights, bookings and activity progress at our airline and, if enabled, your profile and badges. We use your first name, flight and activity data only to create your personal presentation. We do not store this data: our server discards it when the request ends, and your browser discards it when you close the page. Our web server keeps normal access logs for [period]. You can withdraw access at any time in your vAMSYS account. The lawful basis is [your consent].
 
 ## 2. Create the Pilot API client (required)
 
@@ -26,7 +26,7 @@ In Orwell, open **Settings → API** and create a **Pilot API** client:
 |---|---|
 | Redirect URI | The exact address of your installation. HTTPS is required |
 | Privacy policy URL | The page from step 1 |
-| Scopes | Identity (basic) and flights (read). Add pilot profile (read) only for the badge slide |
+| Scopes | Identity (basic), flights (read) and activities (read). Leave out activities if you switch that slide off. Add pilot profile (read) only for the badge slide |
 
 New clients start deactivated. The **VA Owner** must select **Attest & Activate**, which confirms that the privacy policy covers this use. Staff can't do this step.
 
@@ -34,7 +34,7 @@ Copy the client ID into `custom/config.php`. There is no secret.
 
 ## 3. Create the Operations API client (optional)
 
-Needed only to show airport and aircraft type names.
+Needed only to show airport names, aircraft types and registrations.
 
 1. Create an **Operations API** client.
 2. Select **only `ops:read`**. If you select nothing, the client gets unrestricted access to your airline.

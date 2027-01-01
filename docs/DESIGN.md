@@ -1,6 +1,15 @@
 # Design
 
-Status: agreed starting point, 1 January 2027. Nothing has been built yet.
+Status: in review with the owner. Nothing has been built yet.
+
+| Review step | Status |
+|---|---|
+| 1. Story and slides (sections 6 and 7) | Approved, 1 January 2027 |
+| 2. Look (section 9) | Open |
+| 3. What each VA can change (section 8) | Open |
+| 4. Technical side (sections 3, 4, 5 and 10) | Open |
+
+Development starts only when all four steps are approved.
 
 ## 1. Goal
 
@@ -65,10 +74,14 @@ Only these may be called:
 | `GET /user` | Pilot | 1 |
 | `GET /pireps` | Pilot | 1 per page |
 | `GET /bookings?filter[status]=completed` | Pilot | 1 per page, only if an aircraft or passenger slide is on |
+| `GET /activities/{id}/progress` | Pilot | 1 per featured activity, up to 10 |
 | `GET /badges` | Pilot | 1, only if the badge slide is on |
 | `POST /oauth/token` (client credentials) | OAuth | 1, only if an Operations API client is configured |
-| `GET /airports/{id}` | Operations | about 2–4 |
-| `GET /fleet/{id}` | Operations | about 1–3 |
+| `GET /airports/{id}` | Operations | up to about 7 |
+| `GET /fleet/{id}` | Operations | up to 3 |
+| `GET /fleet/{fleet_id}/aircraft/{aircraft_id}` | Operations | up to 3 |
+
+**Problem to solve in review step 4:** with every slide on, this is about 30 requests per pilot. At 100 per minute for the whole airline, only about three pilots a minute can open the app, and fewer if other tools are running.
 
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
 
@@ -93,40 +106,81 @@ Flights without `departure_time` are left out. Sort by `-departure_time` and sto
 | Hours | Sum of `flight_time` (minutes) |
 | Distance | Sum of `distance` (NM). Once around the Earth = 21,639 NM |
 | Airports visited | Distinct IDs across `departure_id` and `arrival_id` |
-| Top route | Most flights for a departure → arrival pair; the direction matters |
+| Main base | Airport with the most departures and landings together |
+| Top airports | Most landings, main base left out |
 | Aircraft type | PIREP `booking_id` → booking `fleet_id` → fleet `name` and `code` |
+| Registration | PIREP `aircraft_id` with the booking's `fleet_id` → aircraft `registration` |
+| Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
+| Flights in one day, run of flying days | By departure date in the pilot's time zone |
+| Night and weekend flying | By departure time in the pilot's time zone |
 | Smoothest landing | Negative `landing_rate` closest to zero; ignore null, 0 and positive values |
 | Longest flight | Highest `flight_time` |
 | Busiest month | Most flights, by `departure_time` in UTC |
 | Networks | Group by `network` exactly as returned; leave null out of the split |
 | Passengers and cargo | Sum from the matched bookings |
 
+The year and busiest month use UTC. Where the pilot's own time zone matters, the browser sends its time zone name; check it against PHP's list and fall back to the VA's configured zone. It is used for the request and not stored.
+
 Break ties by more flight time, then by the lower ID, so results are always the same. If a statistic covers only part of the flights (for example, bookings missing for some), skip its slide when coverage is below a configurable share (default 90%).
 
 ## 7. Slides
 
+Approved by the owner on 1 January 2027. The story opens softly, builds through the big numbers, gets more personal, and ends with something to share. It shows only flattering facts: no worst landing, no rejected flights.
+
 Each slide is a module that states which data it needs, when it should be skipped, and how it is drawn. Adding one must not require changes to the core.
 
-| Slide | Needs | Without an Operations API client |
-|---|---|---|
-| Welcome | First name | Works |
-| Flights and hours | PIREPs | Works |
-| Distance | PIREPs | Works |
-| Airports visited | PIREPs | Works (a count) |
-| Top route | PIREPs, airport names | Skipped |
-| Most-flown aircraft type | PIREPs, bookings, fleet name | Skipped |
-| Smoothest landing | PIREPs, optional airport name | Works without the airport |
-| Longest flight | PIREPs, optional airport names | Works without the airports |
-| Busiest month | PIREPs | Works |
-| Online networks | PIREPs | Works |
-| Passengers and cargo (off by default) | Bookings | Works |
-| Badges earned this year (off by default) | Badges | Works |
-| Custom static slide | Configuration only | Works |
-| Summary | All of the above | Works with what is available |
+| # | Slide | Content | Without an Operations API client |
+|---|---|---|---|
+| 1 | Welcome | First name and year | Works |
+| 2 | Flights and hours | Two big numbers | Works |
+| 3 | Distance | Total, and trips around the Earth | Works |
+| 4 | Passengers | People carried, from the matched bookings | Works |
+| 5 | Airports | Number visited, main base, then the top 3 others | Shows only the number |
+| 6 | Guess first | "Which aircraft did you fly most?" with up to 3 answers | Skipped |
+| 7 | Aircraft | Top 3 types and top 3 registrations, with flight counts | Skipped |
+| 8 | Activities | Featured activities flown, and whether completed | Works |
+| 9 | Busiest month | Month and number of flights | Works |
+| 10 | Records | Most flights in one day, longest run of flying days | Works |
+| 11 | Longest flight | Time, distance and airports | Works without the airports |
+| 12 | Smoothest landing | Landing rate and airport | Works without the airport |
+| 13 | Pilot title | For example "Night Owl" | Works |
+| 14 | Thank you | Short message from the VA's staff | Works |
+| 15 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
 
-Special cases: a friendly screen for pilots with no flights, and a shorter story for 1–2 flights, without "busiest month" or "top route".
+**Off by default:** online networks, cargo, badges earned this year, and custom static slides.
 
-The summary can be saved as a PNG, created in the browser. Badge images come from another server, so they need either a strict allow-list in the Content-Security-Policy or a text-only version. Start with text only.
+**Left for version 2:** a map of the year. It would look best, but needs the position of every airport flown to. Test the API's page size first.
+
+### Details
+
+- **Length:** about 6 seconds per slide, roughly 90 seconds in total. The guess slide waits for a tap and can be skipped.
+- **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone.
+- **Guess first:** the answers are the pilot's own top types in random order. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
+- **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name, because vAMSYS offers no list of a pilot's activities with names. Skip the slide if the pilot took part in none.
+- **Thank you:** skipped if the VA hasn't written a message.
+- **Summary:** can be saved and shared as an image, created in the browser. A configurable button can link to the VA's Discord or website. Use the phone's share menu where available, and a download otherwise.
+- **Badge images** come from another server, so start with text only.
+
+### Pilot titles
+
+The first matching rule wins. VAs can rename titles, change limits, reorder and switch off rules. Starting values, to be tuned in the live test:
+
+| Title | Rule |
+|---|---|
+| Long-Haul Legend | At least 30% of flights last 6 hours or more |
+| Night Owl | At least 40% of departures between 22:00 and 05:59 |
+| Weekend Flyer | At least 60% of departures on Saturday or Sunday |
+| Explorer | At least 10 flights, and different arrival airports equal at least 60% of flights |
+| Type Specialist | At least 80% of flights on one aircraft type |
+| Short-Haul Hero | At least 70% of flights last under 90 minutes |
+| All-Rounder | Everyone else |
+
+Needs at least 5 flights; otherwise skip the slide.
+
+### Few or no flights
+
+- **No flights:** one friendly screen with an invitation to fly, plus the VA's button.
+- **1–2 flights:** welcome, flights and hours, distance, longest flight, thank you and summary only.
 
 ## 8. Configuration
 
@@ -147,6 +201,7 @@ return [
         'language' => 'en',
         'distance' => 'nm',   // nm or km
         'weight'   => 'kg',   // kg or lbs
+        'timezone' => 'UTC',  // used if the browser sends none
         'demo'     => false,
     ],
     'vamsys' => [
@@ -158,8 +213,15 @@ return [
         'rate_reserve'      => 20,
     ],
     'theme'  => 'default',
-    'slides' => ['welcome', 'flights', 'distance', 'airports', 'route',
-                 'aircraft', 'landing', 'longest', 'month', 'networks', 'summary'],
+    'slides' => ['welcome', 'flights', 'distance', 'passengers', 'airports', 'guess',
+                 'aircraft', 'activities', 'month', 'records', 'longest', 'landing',
+                 'title', 'thanks', 'summary'],
+    // Up to 10. The ID is the vAMSYS activity ID.
+    'activities' => [
+        ['id' => 101, 'name' => 'Summer Island Tour'],
+    ],
+    'thanks' => ['message' => 'Thank you for flying with us!', 'signed' => 'The Example Virtual team'],
+    'button' => ['label' => 'Join our Discord', 'url' => 'https://example.com/discord'],
 ];
 ```
 

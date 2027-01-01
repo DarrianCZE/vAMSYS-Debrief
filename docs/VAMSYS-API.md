@@ -27,7 +27,7 @@ The full interactive documentation is on your vAMSYS instance at `/docs/pilot` a
 | `client_id` | The VA's Pilot API client ID |
 | `redirect_uri` | Exactly as registered |
 | `response_type` | `code` |
-| `scope` | `identity:basic pilot:read flights:read` |
+| `scope` | `identity:basic flights:read`, plus the optional scopes below |
 | `state` | Random value, checked on return |
 | `code_challenge` | `BASE64URL(SHA256(code_verifier))` |
 | `code_challenge_method` | `S256` |
@@ -46,9 +46,10 @@ Errors return HTTP 400: `invalid_grant` (code expired or verifier mismatch) or `
 |---|---|---|
 | `identity:basic` | Name and email; always required | First name |
 | `flights:read` | Bookings, PIREPs, claims, logbook | All flight slides |
+| `activities:read` | Activity registrations and progress, rosters, community goals | Activities slide |
 | `pilot:read` | Profile, rank, statistics, badges | Badge slide only |
 
-Request `pilot:read` only when a slide that needs it is switched on.
+Request an optional scope only when a slide that needs it is switched on.
 
 ## Pagination
 
@@ -96,6 +97,12 @@ This is the only Pilot API link from a flight to its `fleet_id`. Because the boo
 
 All badges earned, newest first: `id`, `name`, `description`, `image_url`, `earned_at`. Filter by `earned_at`.
 
+### `GET /activities/{id}/progress`
+
+The pilot's **most recent** logbook entry for one activity: `activity_id`, `status` (for example `in_progress`), `leg_status`, `created_at`, `updated_at`. A 404 means no progress, which is normal. There is no activity name.
+
+`GET /activities/registrations` lists registrations with `activity_id` and `created_at` only. We don't use it: it has no names, misses activities without registration, and registering isn't taking part.
+
 ### Endpoints we deliberately don't use
 
 - `GET /statistics`: has "last year" and "year to date" totals, but is tied to today's date, so it can't show any chosen year. Useful for comparing totals in a live test.
@@ -109,8 +116,9 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 |---|---|
 | `GET /airports/{airport_id}` | `name`, `icao`, `iata`, `country`, `latitude`, `longitude` |
 | `GET /fleet/{fleet_id}` | `name`, `code` (ICAO type code) |
+| `GET /fleet/{fleet_id}/aircraft/{aircraft_id}` | `registration`, `name` |
 
-A 404 is normal for something the VA has removed. Show the slide without the name or skip it. Aircraft can't be looked up by ID alone, because the path also needs the fleet ID.
+A 404 is normal for something the VA has removed. Show the slide without the name or skip it. Aircraft can't be looked up by ID alone, because the path also needs the fleet ID. Take it from the booking. An aircraft moved to another fleet since the flight may return 404.
 
 ## Traps
 
@@ -131,6 +139,8 @@ Confirm these in a live test. Until then, the app must handle either answer.
 8. Whether `landing_rate` can be 0 or positive.
 9. Whether token requests count towards the rate limit.
 10. The exact `scope` value for a read-only Operations API token (`ops:read` expected; the OpenAPI file mentions `*`).
+11. The `status` values of activity progress, and which one means completed.
+12. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 
 ## Example response
 
