@@ -8,7 +8,7 @@ defined('DEBRIEF_ROOT') || exit;
 
 use Debrief\Config\{Config, Defaults, Editor, Secret};
 use Debrief\Queue\Queue;
-use Debrief\Setup\SetupCode;
+use Debrief\Setup\{Checks, SetupCode};
 use Debrief\Store\Store;
 use Debrief\Web\{Logins, Opening, Session};
 
@@ -268,6 +268,24 @@ test('the setup code: once, for a day, in any spelling, and nobody can lock the 
     $old = $store->read('setup-code')['setup_code'];
     same('expired', $codes->check($old, 3000 + 86401));
     yes($store->read('setup-code')['setup_code'] !== $old, 'a new one is written');
+});
+test('private files: our server looks itself, and otherwise the browser has to', function () use ($lastFolder): void {
+    $store = temporaryStore();
+    $folder = $lastFolder();
+    $icon = [200, '', '<svg></svg>'];
+    $check = static fn (Closure $answer): array => (new Checks($store, static fn (string $origin, string $path): ?array => str_ends_with($path, 'icon.svg') ? $answer($path, true) : $answer($path, false)))->privateFiles(1000);
+    same(['fine', true], [$check(static fn (string $p, bool $known): array => $known ? $icon : [404, '', 'Not found'])['result'], (new Checks($store))->privateFilesFine(1001)]);
+    $open = $check(static fn (string $p, bool $known): array => $known ? $icon : [200, '', (string) file_get_contents("$folder/" . basename($p))]);
+    same(['open', false], [$open['result'], (new Checks($store))->privateFilesFine(1001)]);
+    // No answer, or a firewall that turns every request of ours away
+    foreach ([null, [466, '', 'Access Forbidden'], [403, '', ''], [200, '', 'Please wait']] as $blocked) {
+        $asked = $check(static fn (): ?array => $blocked);
+        same('ask', $asked['result']);
+        same('fine', (new Checks($store))->browserSaw($asked['id'], '', 1000));
+    }
+    $asked = $check(static fn (): ?array => null);
+    same('open', (new Checks($store))->browserSaw($asked['id'], (string) file_get_contents("$folder/probe-$asked[id].txt"), 1000));
+    same('open', (new Checks($store))->browserSaw($asked['id'], '', 1000), 'an answer to a question that is over');
 });
 test('login tickets work once, for 10 minutes, and only for their own purpose', function (): void {
     $logins = new Logins(temporaryStore());

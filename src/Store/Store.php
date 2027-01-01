@@ -16,7 +16,7 @@ final class Store
     private const GUARD = '<?php exit; ?>';
     private const FORMAT = 1;
 
-    public function __construct(private readonly string $folder)
+    public function __construct(public readonly string $folder)
     {
     }
 

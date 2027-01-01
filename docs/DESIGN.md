@@ -386,7 +386,7 @@ The VA owner uploads the folder, opens its address, and sets up everything in th
 
 Without the code, nothing can be read or saved. Over plain HTTP, the page accepts nothing.
 
-**The check with a real request** needs the app to call its own address before that address is configured. It must not trust the address in the request, or a stranger could make the server call other sites. So it connects only to the server's own IP address and looks only for the test file. If the host doesn't allow such a request, the owner's browser does the check instead.
+**The check with a real request** needs the app to call its own address before that address is configured. It must not trust the address in the request, or a stranger could make the server call other sites. So it connects only to the server's own IP address and looks only for the test file. If the host doesn't allow such a request, or its firewall turns it away, the owner's browser does the check instead. To notice a firewall, the app first asks for a file that everybody can open.
 
 **Steps,** one short screen each. Progress is kept if the owner comes back. "Back" on step 1 returns to the setup code and ends the session.
 

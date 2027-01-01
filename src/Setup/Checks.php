@@ -16,8 +16,12 @@ final readonly class Checks
     private const FRESH = 600;
     private const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
 
-    public function __construct(private Store $store)
+    /** @param \Closure(string, string): ?array $get asks our own server for a page, see OwnSite */
+    private \Closure $get;
+
+    public function __construct(private Store $store, ?\Closure $get = null)
     {
+        $this->get = $get ?? OwnSite::get(...);
     }
 
     // --- Private files ----------------------------------------------------------------------------
@@ -29,25 +33,29 @@ final readonly class Checks
      */
     public function privateFiles(int $now): array
     {
-        foreach (glob(DEBRIEF_ROOT . '/var/probe-*.txt') ?: [] as $old) {
+        foreach (glob($this->store->folder . '/probe-*.txt') ?: [] as $old) {
             if ($now - (int) @filemtime($old) > self::FRESH) {
                 @unlink($old);
             }
         }
-        if (count(glob(DEBRIEF_ROOT . '/var/probe-*.txt') ?: []) > 50) {
+        if (count(glob($this->store->folder . '/probe-*.txt') ?: []) > 50) {
             return ['result' => 'busy']; // nobody can fill the disk this way
         }
         $secret = bin2hex(random_bytes(16));
         // Several people may check at the same time, so each check has its own file.
         $id = substr(hash('sha256', $secret), 0, 16);
         $name = "probe-$id.txt";
-        $file = DEBRIEF_ROOT . "/var/$name";
+        $file = $this->store->folder . "/$name";
         if (@file_put_contents($file, "Debrief test file $secret") === false) {
             return ['result' => 'open'];
         }
         $paths = [Address::folder() . "../var/$name", Address::folder() . "var/$name"];
+        // A firewall of the host may turn our own request away. "Not found" would then mean nothing,
+        // so a file that everybody can open has to arrive first.
+        $known = ($this->get)(Address::origin(), Address::folder() . 'assets/icon.svg');
+        $works = $known !== null && $known[0] === 200 && str_contains($known[2], '<svg');
         foreach ($paths as $path) {
-            $answer = OwnSite::get(Address::origin(), self::tidy($path));
+            $answer = $works ? ($this->get)(Address::origin(), self::tidy($path)) : null;
             if ($answer === null) {
                 return ['result' => 'ask', 'id' => $id, 'addresses' => array_map(self::tidy(...), $paths)];
             }
@@ -65,7 +73,7 @@ final readonly class Checks
     /** What the browser found at the addresses. Without the text of the test file, they are closed. */
     public function browserSaw(string $id, string $text, int $now): string
     {
-        $file = DEBRIEF_ROOT . "/var/probe-$id.txt";
+        $file = $this->store->folder . "/probe-$id.txt";
         // Only an answer to a question that was really asked counts.
         $known = preg_match('/^[0-9a-f]{16}$/', $id) === 1 && is_file($file);
         $open = !$known || (preg_match('/Debrief test file ([0-9a-f]{32})/', $text, $m) && str_starts_with(hash('sha256', $m[1]), $id));
@@ -127,7 +135,7 @@ final readonly class Checks
         if (!Address::isSecure()) {
             $problems[] = 'This address isn’t secure. Switch HTTPS on in your host’s settings.';
         } elseif (str_starts_with($app->origin(), 'https://')) {
-            $plain = OwnSite::get(preg_replace('~^https://([^:]+).*$~', 'http://$1', $app->origin()), Address::folder());
+            $plain = ($this->get)(preg_replace('~^https://([^:]+).*$~', 'http://$1', $app->origin()), Address::folder());
             if ($plain !== null && !(in_array($plain[0], [301, 302, 307, 308], true) && str_starts_with($plain[1], 'https://')) && $plain[0] < 400) {
                 $problems[] = 'Debrief also opens without HTTPS. Switch on “Force HTTPS” in your host’s settings.';
             }
@@ -135,7 +143,7 @@ final readonly class Checks
         if (in_array(strtolower((string) ini_get('display_errors')), ['1', 'on', 'yes', 'true', 'stdout'], true)) {
             $problems[] = 'PHP shows errors to visitors. Switch off “display_errors” in your host’s settings.';
         }
-        $setup = OwnSite::get($app->origin(), Address::folder() . 'setup/');
+        $setup = ($this->get)($app->origin(), Address::folder() . 'setup/');
         if ($app->state !== 'ready' || ($setup !== null && str_contains($setup[2], '"setupOpen":true'))) {
             $problems[] = 'The setup page can still be opened.';
         }
