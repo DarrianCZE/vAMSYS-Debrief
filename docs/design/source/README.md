@@ -7,6 +7,7 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [flights.html](flights.html) | Flights and hours |
 | [aircraft.html](aircraft.html) | Aircraft types and registrations |
 | [summary.html](summary.html) | Summary |
+| [map.html](map.html) | Map of the year, with [globe.js](globe.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
 | [saved-image.html](saved-image.html) | The image that "Share as image" creates |
 | [pdf.html](pdf.html) | Sample PDF with three slides. Print it to see the result |
@@ -23,8 +24,16 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 - The font is loaded from Google here. The app must host it itself.
 - Styles are inline here. The app's Content-Security-Policy needs them in CSS files.
 - Phone screens have a fixed size of 390 × 844 here. The app must fit every screen.
-- Nothing works or moves here. Behaviour and animations are described in `docs/DESIGN.md`.
+- Nothing works or moves here, except the globe. Behaviour and animations are described in `docs/DESIGN.md`.
 - All names and numbers are made up.
+
+**Map of the year** ([picture](../map.png)):
+
+- The globe works: drag it, or focus it and use the arrow keys. Its drawing and maths can be taken over into the app.
+- Made-up pilots: `map.html?pilot=region`, `?pilot=world` and `?pilot=few`. Add `&still=1` for the saved image.
+- Every route is a great circle. Great circles look straight from directly above, so the globe is seen at an angle and the lines are raised, like a flight.
+- `palette.js` now also calculates `map-land` and `map-route`.
+- The land outlines come from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain. Small islands are left out.
 
 **Saving and sharing** ([picture](../saving.png)):
 

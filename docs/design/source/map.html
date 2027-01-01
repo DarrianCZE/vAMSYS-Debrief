@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map of the year</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&amp;display=swap">
+<style>body { margin: 0; } [hidden] { display: none; } canvas:focus-visible { outline: 3px solid var(--on-primary); outline-offset: -6px; }</style>
+<script src="palette.js"></script>
+<script src="globe-land.js"></script>
+<script src="globe.js"></script>
+</head>
+<body>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 20px 24px 32px; background: var(--primary); color: var(--on-primary); font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<canvas id="globe" tabindex="0" role="img" aria-label="Globe with the routes flown, main base QEX. Turn it with the arrow keys." style="position: absolute; left: 0; top: 0; width: 390px; height: 652px"></canvas>
+<svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="position: absolute; left: 0; top: 0; pointer-events: none">
+<path d="M0 652 C130 656 280 630 390 566 L390 844 L0 844 Z" style="fill: #ffffff"></path>
+<path d="M0 674 C130 678 284 656 390 594 L390 844 L0 844 Z" style="fill: var(--secondary)"></path>
+</svg>
+<div aria-hidden="true" style="position: relative; height: 4px; pointer-events: none">
+<div style="position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--track-primary) 0 19px, transparent 19px 23.07px)"></div>
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: 115px; background: repeating-linear-gradient(90deg, var(--on-primary) 0 19px, transparent 19px 23.07px)"></div>
+</div>
+<div style="position: relative; display: flex; justify-content: space-between; margin-top: 22px; font-size: 16px; font-weight: 700; pointer-events: none"><span>Example Virtual</span><span>2026</span></div>
+<h1 style="position: relative; margin: 20px 0 0; font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; pointer-events: none">Your year<br>from above.</h1>
+<p id="hint" style="position: absolute; left: 24px; top: 584px; margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; pointer-events: none"></p>
+<button id="reset" type="button" hidden style="position: absolute; left: 24px; top: 578px; height: 44px; padding: 0 18px; border: 2px solid var(--on-primary); border-radius: 22px; background: var(--primary); color: var(--on-primary); font: 700 16px Archivo, sans-serif">Reset view</button>
+<div style="position: relative; display: flex; align-items: flex-end; gap: 16px; margin-top: auto; color: var(--on-secondary); pointer-events: none">
+<div style="font-size: 104px; line-height: 0.8; font-weight: 900; font-stretch: 88%; letter-spacing: -0.04em" id="number">32</div>
+<div style="padding-bottom: 1px"><div style="font-size: 24px; line-height: 1.1; font-weight: 800">different routes</div><div style="margin-top: 6px; font-size: 16px; line-height: 1.3; font-weight: 600" id="best">Most flown: QEX–QNP<br>14 flights</div></div>
+</div>
+</div>
+<script>
+// Made-up pilots. Choose one with ?pilot=region, ?pilot=world or ?pilot=few. Add &still=1 for the saved image.
+const PILOTS = {"region": {"airports": [{"code": "QEX", "lon": 12.65, "lat": 55.6, "flights": 99}, {"code": "QKA", "lon": -9.1, "lat": 38.8, "flights": 6}, {"code": "QDS", "lon": -3.6, "lat": 40.5, "flights": 9}, {"code": "QCB", "lon": 2.7, "lat": 39.6, "flights": 11}, {"code": "QKE", "lon": 2.1, "lat": 41.3, "flights": 7}, {"code": "QNP", "lon": 0.1, "lat": 51.5, "flights": 14}, {"code": "QKI", "lon": -6.3, "lat": 53.4, "flights": 5}, {"code": "QKO", "lon": -3.4, "lat": 55.9, "flights": 4}, {"code": "QKU", "lon": 5.2, "lat": 60.3, "flights": 8}, {"code": "QLS", "lon": 11.1, "lat": 60.2, "flights": 10}, {"code": "QKR", "lon": 10.9, "lat": 63.5, "flights": 3}, {"code": "QFJ", "lon": 18.9, "lat": 69.7, "flights": 2}, {"code": "QOT", "lon": 17.9, "lat": 59.7, "flights": 9}, {"code": "QKL", "lon": 24.9, "lat": 60.3, "flights": 6}, {"code": "QKN", "lon": 24.8, "lat": 59.4, "flights": 3}, {"code": "QMA", "lon": 21, "lat": 52.2, "flights": 4}, {"code": "QME", "lon": 16.6, "lat": 48.1, "flights": 6}, {"code": "QMI", "lon": 19.3, "lat": 47.4, "flights": 3}, {"code": "QMO", "lon": 23.9, "lat": 37.9, "flights": 5}, {"code": "QCI", "lon": 25.2, "lat": 35.3, "flights": 7}, {"code": "QMU", "lon": 12.2, "lat": 41.8, "flights": 6}, {"code": "QMR", "lon": 15.1, "lat": 37.5, "flights": 2}, {"code": "QML", "lon": 7.2, "lat": 43.7, "flights": 5}, {"code": "QMN", "lon": 6.1, "lat": 46.2, "flights": 4}, {"code": "QRA", "lon": 28.8, "lat": 41.3, "flights": 3}, {"code": "QSC", "lon": -16.3, "lat": 28, "flights": 4}, {"code": "QRE", "lon": -22.6, "lat": 64, "flights": 3}], "routes": [[0, 1, 6], [0, 2, 9], [0, 3, 11], [0, 4, 7], [0, 5, 14], [0, 6, 5], [0, 7, 4], [0, 8, 8], [0, 9, 10], [0, 10, 3], [0, 11, 2], [0, 12, 9], [0, 13, 6], [0, 14, 3], [0, 15, 4], [0, 16, 6], [0, 17, 3], [0, 18, 5], [0, 19, 7], [0, 20, 6], [0, 21, 2], [0, 22, 5], [0, 23, 4], [0, 24, 3], [0, 25, 4], [0, 26, 3], [5, 3, 3], [9, 8, 5], [12, 13, 4], [2, 25, 2], [18, 19, 4], [20, 21, 2]], "number": "32", "best": "Most flown: QEX–QNP<br>14 flights"}, "world": {"airports": [{"code": "QEX", "lon": 12.65, "lat": 55.6, "flights": 99}, {"code": "QFP", "lon": -73.8, "lat": 40.6, "flights": 9}, {"code": "QRI", "lon": -71, "lat": 42.4, "flights": 4}, {"code": "QRO", "lon": -80.3, "lat": 25.8, "flights": 3}, {"code": "QRU", "lon": -87.9, "lat": 42, "flights": 2}, {"code": "QRR", "lon": -46.5, "lat": -23.4, "flights": 3}, {"code": "QRL", "lon": -17.1, "lat": 14.7, "flights": 2}, {"code": "QRN", "lon": 18.6, "lat": -34, "flights": 4}, {"code": "QTA", "lon": 36.9, "lat": -1.3, "flights": 3}, {"code": "QAV", "lon": 55.4, "lat": 25.3, "flights": 8}, {"code": "QTE", "lon": 77.1, "lat": 28.6, "flights": 4}, {"code": "QTI", "lon": 100.7, "lat": 13.7, "flights": 5}, {"code": "QTO", "lon": 104, "lat": 1.4, "flights": 3}, {"code": "QTU", "lon": 140.4, "lat": 35.8, "flights": 2}, {"code": "QNP", "lon": 0.1, "lat": 51.5, "flights": 10}, {"code": "QDS", "lon": -3.6, "lat": 40.5, "flights": 7}, {"code": "QMO", "lon": 23.9, "lat": 37.9, "flights": 5}, {"code": "QRE", "lon": -22.6, "lat": 64, "flights": 4}, {"code": "QKL", "lon": 24.9, "lat": 60.3, "flights": 6}, {"code": "QTR", "lon": 31.4, "lat": 30.1, "flights": 3}, {"code": "QTL", "lon": 3.3, "lat": 6.6, "flights": 2}], "routes": [[0, 1, 9], [0, 2, 4], [0, 3, 3], [0, 4, 2], [0, 5, 3], [0, 6, 2], [0, 7, 4], [0, 8, 3], [0, 9, 8], [0, 10, 4], [0, 11, 5], [0, 12, 3], [0, 13, 2], [0, 14, 10], [0, 15, 7], [0, 16, 5], [0, 17, 4], [0, 18, 6], [0, 19, 3], [0, 20, 2], [9, 11, 2], [1, 3, 2]], "number": "22", "best": "Most flown: QEX–QNP<br>10 flights"}, "few": {"airports": [{"code": "QEX", "lon": 12.65, "lat": 55.6, "flights": 99}, {"code": "QHB", "lon": 9.15, "lat": 55.7, "flights": 3}, {"code": "QOT", "lon": 12.3, "lat": 57.7, "flights": 2}, {"code": "QLS", "lon": 10, "lat": 53.6, "flights": 1}], "routes": [[0, 1, 3], [0, 2, 2], [0, 3, 1]], "number": "3", "best": "Most flown: QEX–QHB<br>3 flights"}};
+const query2 = new URLSearchParams(location.search);
+const pilot = PILOTS[query2.get('pilot')] ?? PILOTS.region;
+const still = query2.has('still');
+const colour = (name) => getComputedStyle(document.documentElement).getPropertyValue('--' + name);
+const find = (id) => document.getElementById(id);
+find('number').textContent = pilot.number;
+find('best').innerHTML = pilot.best;
+const map = createGlobe(find('globe'), {
+  land: LAND, airports: pilot.airports, routes: pilot.routes, width: 390, height: 652,
+  box: { left: 36, right: 354, top: 205, bottom: 545, labelTop: 165, labelBottom: 572 }, globe: { x: 195, y: 374, scale: 184 }, animate: !still,
+  colours: { sea: colour('primary'), land: colour('map-land'), route: colour('map-route'), text: colour('on-primary') },
+  onChange({ hidden, moved }) {
+    find('hint').hidden = moved;
+    find('reset').hidden = !moved;
+    const airports = hidden === 1 ? '1 airport' : `${hidden} airports`;
+    find('hint').textContent = still
+      ? hidden ? `${airports} beyond the horizon` : ''
+      : hidden ? `Drag to see ${hidden} more airport${hidden === 1 ? '' : 's'}` : 'Drag to look around';
+  },
+});
+find('reset').onclick = () => map.reset();
+</script>
+</body>
+</html>

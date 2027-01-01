@@ -32,6 +32,12 @@ function palette(primary, secondary) {
   let ink = darker;
   for (let t = 0; contrast(ink, white) < 9 && t <= 1; t += 0.05) ink = mix(darker, black, t);
   const textOn = (area) => (contrast(white, area) >= 4.5 ? white : contrast(ink, area) >= 4.5 ? ink : black);
+  // Land stands out from the sea, but never so much that text on it becomes hard to read
+  const text = textOn(primary);
+  const towardsText = mix(primary, text, 0.16);
+  const land = contrast(text, towardsText) >= 4.5 ? towardsText : mix(primary, text === white ? black : white, 0.16);
+  // Routes use the secondary colour only where it stands out from both the sea and the land
+  const route = contrast(secondary, primary) >= 3 && contrast(secondary, land) >= 2.4 ? secondary : text;
   const button = contrast(primary, white) >= 3 ? primary : ink;
   return {
     primary,
@@ -42,6 +48,8 @@ function palette(primary, secondary) {
     'track-primary': mix(primary, textOn(primary), 0.35),
     'track-secondary': mix(secondary, textOn(secondary), 0.35),
     soft: mix(ink, white, 0.2),
+    'map-land': land,
+    'map-route': route,
     button,
     'on-button': textOn(button),
   };
