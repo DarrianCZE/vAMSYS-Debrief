@@ -19,11 +19,15 @@ final class Names
     ) {
     }
 
-    /** @return array{code: string, name: string}|null */
+    /**
+     * With the IATA code, or the ICAO code for airports that have no other.
+     *
+     * @return array{code: string, name: string}|null
+     */
     public function airport(int $id): ?array
     {
         $airport = $this->airports[$id] ?? null;
-        $code = $airport['icao'] ?? $airport['iata'] ?? null;
+        $code = $airport['iata'] ?? $airport['icao'] ?? null;
         return $airport === null || $code === null ? null : ['code' => $code, 'name' => $airport['name']];
     }
 

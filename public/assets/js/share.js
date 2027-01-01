@@ -37,6 +37,19 @@ function drawLogo(c, { image, plate }, ink) {
   c.drawImage(image, plate ? 28 : 24, 42 - height / 2, width, height);
 }
 
+/** A fact in one line, or a long name in two. */
+function drawValue(c, value, x, y) {
+  c.font = `900 36px ${FONT}`;
+  const words = value.split(' ');
+  if (words.length < 2 || c.measureText(value).width <= 220) return textLine(c, value, x, y, 36, 900, 164);
+  // Break where both lines are about the same length.
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+  const longest = (lines) => Math.max(...lines.map((line) => c.measureText(line).width));
+  const lines = cuts.reduce((best, cut) => (longest(cut) < longest(best) ? cut : best));
+  const size = Math.min(19, (36 * 164) / longest(lines));
+  lines.forEach((line, i) => textLine(c, line, x, y - 17 + i * 18, size, 900, 164));
+}
+
 export async function drawPicture(content, { va, year, colours, t, isDark }) {
   const logo = await loadLogo(va, isDark('primary'));
   await Promise.all(['900 74px', '700 20px', '600 16px'].map((font) => document.fonts.load(`${font} ${FONT}`)));
@@ -73,7 +86,7 @@ export async function drawPicture(content, { va, year, colours, t, isDark }) {
     const x = i % 2 ? 205 : 24;
     const y = 412 + Math.floor(i / 2) * 76;
     c.fillStyle = colours.ink;
-    textLine(c, value, x, y, 36, 900, 164);
+    drawValue(c, value, x, y);
     c.fillStyle = colours.soft;
     textLine(c, label, x, y + 22, 16, 600, 164);
   });

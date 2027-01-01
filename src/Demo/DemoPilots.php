@@ -25,23 +25,35 @@ final class DemoPilots
         'kim' => ['Kim', 'No flights'],
         'robin' => ['Robin', 'No landing data'],
         'jo' => ['Jo', 'Without airline data (no names)'],
-        'max' => ['Maximiliana-Alexandrina', 'Long name, 1,500 flights'],
+        'max' => ['Maximiliana-Alexandrina', 'Long names everywhere, 1,500 flights'],
     ];
 
-    /** ICAO-style codes that no real airport has, with distance in NM from the base. */
+    /** Made-up airports: ICAO code, IATA code, name and distance in NM from the base. */
     private const AIRPORTS = [
-        501 => ['XEXA', 'Example Central', 0],
-        502 => ['XNOR', 'Northport', 412],
-        503 => ['XHAR', 'Harbour City', 655],
-        504 => ['XALP', 'Alpine Valley', 288],
-        505 => ['XISL', 'Coral Island', 1480],
-        506 => ['XLAK', 'Lakeside', 198],
-        507 => ['XDES', 'Desert Springs', 1930],
-        508 => ['XFJO', 'Fjordhaven', 940],
-        509 => ['XBAY', 'Crescent Bay', 760],
-        510 => ['XFAR', 'Farewell Point', 4310],
-        511 => ['XOLD', 'Old Town', 530],
-        512 => ['XSUN', 'Sunny Coast', 1210],
+        501 => ['XEXA', 'QEX', 'Example Central International', 0],
+        502 => ['XNOR', 'QNP', 'Northport Regional', 412],
+        503 => ['XHAR', 'QHB', 'Harbour City International', 655],
+        504 => ['XALP', 'QAV', 'Alpine Valley', 288],
+        505 => ['XISL', 'QCI', 'Coral Island', 1480],
+        506 => ['XLAK', 'QLS', 'Lakeside Municipal', 198],
+        507 => ['XDES', 'QDS', 'Desert Springs International', 1930],
+        508 => ['XFJO', 'QFJ', 'Fjordhaven', 940],
+        509 => ['XBAY', 'QCB', 'Crescent Bay', 760],
+        510 => ['XFAR', 'QFP', 'Farewell Point', 4310],
+        511 => ['XOLD', 'QOT', 'Old Town', 530],
+        512 => ['XSUN', 'QSC', 'Sunny Coast Gateway', 1210],
+    ];
+
+    /** VAs choose these names themselves, and some are long. */
+    private const LONG_NAMES = [
+        'airports' => [
+            501 => 'Example Central Maximilian von Hohenstein International Airport',
+            502 => 'Northport–Saint Magnus and the Isles Regional Airport',
+            503 => 'Harbour City International Airport (Terminal 2)',
+            505 => 'Coral Island Princess Alexandra Memorial Airport',
+            510 => 'Farewell Point Intercontinental Airport',
+        ],
+        'fleets' => [1 => 'Airbus A320-271neo (Sharklets)', 2 => 'Boeing 737-800 Winglets Long Range', 3 => 'Airbus A220-300 Regional Fleet'],
     ];
 
     private const FLEETS = [
@@ -87,7 +99,7 @@ final class DemoPilots
                 ['name' => 'Century Club', 'earned_at' => "$year-09-12T10:00:00+00:00"],
                 ['name' => 'First Flight', 'earned_at' => ($year - 2) . '-03-01T10:00:00+00:00'],
             ],
-            'names' => $id === 'jo' ? new Names() : self::names(),
+            'names' => $id === 'jo' ? new Names() : self::names($id === 'max'),
         ];
     }
 
@@ -109,17 +121,23 @@ final class DemoPilots
         ];
     }
 
-    public static function names(): Names
+    public static function names(bool $long = false): Names
     {
         $aircraft = [];
         foreach (['NTA', 'RVB', 'PDO', 'KEL', 'WXS', 'GHT', 'BCE', 'ZUL', 'QAF', 'JIV', 'MOR', 'TEX'] as $i => $letters) {
             $aircraft[601 + $i] = ['fleet_id' => intdiv($i, 3) + 1, 'registration' => "EX-$letters"];
         }
-        return new Names(
-            array_map(static fn (array $a): array => ['icao' => $a[0], 'iata' => null, 'name' => $a[1]], self::AIRPORTS),
-            array_map(static fn (array $f): array => ['name' => $f[0], 'code' => $f[1]], self::FLEETS),
-            $aircraft,
-        );
+        $airports = array_map(static fn (array $a): array => ['icao' => $a[0], 'iata' => $a[1], 'name' => $a[2]], self::AIRPORTS);
+        $fleets = array_map(static fn (array $f): array => ['name' => $f[0], 'code' => $f[1]], self::FLEETS);
+        if ($long) {
+            foreach (self::LONG_NAMES['airports'] as $airport => $name) {
+                $airports[$airport]['name'] = $name;
+            }
+            foreach (self::LONG_NAMES['fleets'] as $fleet => $name) {
+                $fleets[$fleet]['name'] = $name;
+            }
+        }
+        return new Names($airports, $fleets, $aircraft);
     }
 
     /** @return list<array<string, mixed>> */
@@ -145,7 +163,7 @@ final class DemoPilots
                 // Lower numbers are flown more often.
                 $away = 502 + min($random->getInt(0, 10), $random->getInt(0, 10));
             }
-            $distance = self::AIRPORTS[$away][2] + $random->getInt(0, 25);
+            $distance = self::AIRPORTS[$away][3] + $random->getInt(0, 25);
             $fleet = $distance > 2500 ? 4 : ($chance(0.55) ? 1 : ($chance(0.7) ? 2 : 3));
             $minutes = (int) round($distance / 7.4 + 24 + $random->getInt(0, 12));
             $hour = $chance($nights) ? [22, 23, 0, 1, 2, 3, 4, 5][$random->getInt(0, 7)] : $random->getInt(6, 21);

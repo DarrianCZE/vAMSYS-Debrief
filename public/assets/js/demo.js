@@ -34,7 +34,7 @@ const SCREENS = {
   screens: 'All screens side by side',
 };
 
-const state = { pilot: 'alex', colours: 0, screen: 'flow', slide: 0, optional: false, logo: false, still: false };
+const state = { pilot: 'alex', colours: 0, screen: 'flow', slide: 0, optional: false, logo: false, still: false, nobutton: false };
 let current = null;
 let timers = [];
 let run = 0; // a newer choice makes running loads give up
@@ -45,11 +45,11 @@ function readHash() {
   if (hash.get('screen') in SCREENS) state.screen = hash.get('screen');
   if (PAIRS[Number(hash.get('colours'))]) state.colours = Number(hash.get('colours'));
   state.slide = Math.max(0, (parseInt(hash.get('slide'), 10) || 1) - 1);
-  for (const flag of ['optional', 'logo', 'still']) state[flag] = hash.has(flag);
+  for (const flag of ['optional', 'logo', 'still', 'nobutton']) state[flag] = hash.has(flag);
 }
 function writeHash() {
   const hash = new URLSearchParams({ screen: state.screen, pilot: state.pilot, colours: state.colours });
-  for (const flag of ['optional', 'logo', 'still']) if (state[flag]) hash.set(flag, '1');
+  for (const flag of ['optional', 'logo', 'still', 'nobutton']) if (state[flag]) hash.set(flag, '1');
   history.replaceState(null, '', `#${hash}`);
 }
 
@@ -64,6 +64,7 @@ function context() {
 async function loadStory() {
   const response = await fetch(`api/demo.php?demo&pilot=${state.pilot}${state.optional ? '&all' : ''}`);
   const story = await response.json();
+  if (state.nobutton) story.slides.filter(({ id }) => id === 'summary').forEach((slide) => { slide.data.button = null; });
   return { ...story, slides: await loadModules(story.slides) };
 }
 
@@ -87,7 +88,7 @@ async function open(screen = state.screen) {
   const mine = ++run;
   const ctx = context();
   const message = (id, options = {}) => show(messageScreen(ctx, id, { onAgain: () => open('flow'), ...options }));
-  const noFlights = (name) => messageScreen(ctx, 'no_flights', { firstName: name, button: data.button });
+  const noFlights = (name) => messageScreen(ctx, 'no_flights', { firstName: name, button: state.nobutton ? null : data.button });
   const closed = (landed) => closedScreen(ctx, { landed, opens: `${data.year + 1}-01-05` });
   const nothing = () => {};
   document.body.classList.toggle('is-gallery', screen === 'gallery' || screen === 'screens');
@@ -194,6 +195,7 @@ function panel() {
     select('colours', 'Colours', PAIRS.map(([name], i) => [i, name])),
     check('optional', 'Add the slides that are off by default'),
     check('logo', 'Show a logo instead of the VA name'),
+    check('nobutton', 'Hide the VA’s own button, such as “Join our Discord”'),
     h('p', { class: 'demo-links' }, h('a', { href: 'staff/?demo' }, 'Staff console'), h('a', { href: 'settings/' }, 'Settings page')),
     h('button', { class: 'demo-close', type: 'button', onclick: () => dialog.close() }, 'Close'));
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());

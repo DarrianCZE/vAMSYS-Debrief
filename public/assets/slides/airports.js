@@ -8,15 +8,15 @@ export default {
   render(root, data, { t, number }) {
     const label = t('airports.label', { count: data.visited });
     root.append(h('div', { class: data.base ? 'body' : 'body middle' },
-      bigNumber(number(data.visited), data.base ? 120 : 220),
+      bigNumber(number(data.visited), data.base ? 104 : 220),
       h('h1', { class: 'lead' }, label),
       data.base && h('div', { class: 'sign' },
         h('p', { class: 'sign-label' }, t('airports.base')),
         sized('p', 'sign-code', fitLine(data.base.code, 84, 280), data.base.code),
-        h('p', { class: 'sub' }, data.base.name)),
+        h('p', { class: 'sign-name' }, data.base.name)),
       data.top.length > 0 && [
         h('h2', { class: 'sub section' }, t('airports.top')),
-        bars(data.top.map((a) => [a.name, number(a.count)]), { firstIsLarge: false }),
+        bars(data.top.map((a) => [a.code, number(a.count), a.name]), { firstIsLarge: false }),
       ]));
   },
   describe: (data, { t, number }) => [

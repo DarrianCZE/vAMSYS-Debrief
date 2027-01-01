@@ -26,6 +26,8 @@ const width = (text) => [...text].reduce((sum, c) => sum + (/[il1.,:'’!| \-\u2
 
 /** The largest font size, up to max, that fits text into the space (both in design pixels). */
 export const fitLine = (text, max, space = 342) => Math.min(max, space / Math.max(width(text), 0.1));
+/** The same for a name that may use up to two lines. */
+export const fitTwoLines = (text, max, space = 342) => Math.min(fitWords(text, max, space), (space * 1.7) / Math.max(width(text), 0.1));
 /** The same for text that may wrap between words. */
 export const fitWords = (text, max, space = 342) => Math.min(max, ...text.split(/[\s]+/).map((w) => fitLine(w, max, space)));
 

@@ -15,6 +15,12 @@ describe('layout', () => {
       return r.width && e.textContent.trim() && !e.closest('.sr-only') && (Math.min(r.left, t.left) < box.left - 1 || Math.max(r.right, t.right) > box.right + 1 || (t.bottom > box.bottom + 1 && !e.closest('.body')));
     }).map((e) => (stage.dataset.slide ?? stage.dataset.screen) + ': ' + e.className + ' ' + e.textContent);
   })`;
+  // A single word that continues on the next line, such as "A320ne-o".
+  const BROKEN = `[...document.querySelectorAll('.stage :is(h1, h2, dd, strong, .pill-name, .pill-code, .choice, .sign-code)')].filter((e) => {
+    if (!e.offsetWidth || /[\\s\\u2010-\\u2015-]/.test(e.textContent.trim())) return false;
+    const range = document.createRange(); range.selectNodeContents(e);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+  }).map((e) => e.textContent)`;
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
     test(`every slide and screen fits ${width} x ${height}, with long names and texts`, async () => {
       for (const [server, pilot] of [['demo', 'alex'], ['long', 'max'], ['long', 'alex']]) {
@@ -22,6 +28,7 @@ describe('layout', () => {
         await page.until(`${slideId} === 'welcome'`);
         for (let i = 0; i < 18; i++) {
           assert.deepEqual(await page.run(PROBLEMS), [], `${server} ${pilot}`);
+          assert.deepEqual(await page.run(BROKEN), [], `broken words, ${server} ${pilot}`);
           await page.key('ArrowRight');
         }
         for (const screen of ['consent', 'waiting', 'turn', 'loading', 'closed-before', 'message-too_many', 'message-no_flights']) {

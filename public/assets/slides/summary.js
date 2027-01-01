@@ -1,5 +1,5 @@
 import { h } from '../js/dom.js';
-import { backdrop, fitLine, fitWords, path, sized } from '../js/shapes.js';
+import { backdrop, fitLine, fitTwoLines, fitWords, path, sized } from '../js/shapes.js';
 import { titleName } from '../js/titles.js';
 import { sharePicture } from '../js/share.js';
 
@@ -45,7 +45,7 @@ export default {
           h('p', { class: 'summary-small' }, content.small),
           sized('h1', 'huge', fitWords(content.large, 74, 290), content.large)),
         h('dl', { class: 'facts' }, content.facts.map(([value, label]) =>
-          h('div', null, h('dt', null, label), sized('dd', '', fitLine(value, 36, 166), value)))),
+          h('div', null, h('dt', null, label), sized('dd', value.includes(' ') ? '' : 'one-line', value.includes(' ') ? fitTwoLines(value, 36, 166) : fitLine(value, 36, 166), value)))),
         status,
         h('div', { class: 'actions' },
           share,

@@ -306,10 +306,10 @@ function start(values) {
         field('stats.landing_above_fpm', 'Only count above (feet per minute)', { kind: 'number', slide: 'landing', help: '0 counts every landing.' }),
         field('stats.landing_above_g', 'Only count above (G)', { kind: 'decimal', slide: 'landing', help: 'For example 1.01.' }))),
     group('Activities', 'Up to 10 events or tours to celebrate. We recommend 5, because each one needs a request for every pilot.', activityList()),
-    group('Thank you and final button', null,
+    group('Thank you message', null,
       field('thanks.message', 'Message from your team', { kind: 'area', slide: 'thanks', help: 'Without a message, this slide is skipped.' }),
-      field('thanks.signed', 'Signed', { slide: 'thanks', placeholder: 'The Example Virtual team' }),
-      h('div', { class: 's-inline' }, field('button.label', 'Button label', { slide: 'summary', placeholder: 'Join our Discord' }), field('button.url', 'Button link', { slide: 'summary', placeholder: 'https://' }))),
+      field('thanks.signed', 'Signed', { slide: 'thanks', placeholder: 'The Example Virtual team' })),
+    group('Your own button', 'Optional. A button on the last slide, for example to your Discord or website.', ownButton()),
     group('Pilot titles', 'The first rule that fits wins. Needs at least 5 flights.', titleList()),
     group('Language and units', null,
       field('app.title', 'Page title', { help: '{year} becomes the year shown.' }),
@@ -329,6 +329,22 @@ function start(values) {
   previewSlide = config.slides[0];
   check();
   drawPreview();
+}
+
+/** Switched off means: no button. The texts come back if it is switched on again. */
+function ownButton() {
+  const fields = h('div', { class: 's-inline' }, field('button.label', 'Label', { slide: 'summary', placeholder: 'Join our Discord' }), field('button.url', 'Link', { slide: 'summary', placeholder: 'https://' }));
+  let kept = { ...config.button };
+  const box = h('input', { type: 'checkbox', id: 'own-button', onchange: () => {
+    if (!box.checked) kept = { ...config.button };
+    Object.assign(config.button, box.checked ? kept : { label: '', url: '' });
+    fields.hidden = !box.checked;
+    previewSlide = 'summary';
+    changed();
+  } });
+  box.checked = Boolean(config.button.label || config.button.url);
+  fields.hidden = !box.checked;
+  return [h('div', { class: 's-field' }, h('label', { class: 's-check' }, box, 'Show a button')), fields];
 }
 
 /** A field for a list, separated by commas. */

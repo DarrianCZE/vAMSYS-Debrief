@@ -8,7 +8,7 @@ export default {
   render(root, data, { t, number }) {
     const heading = t('aircraft.heading', { aircraft: data.types[0].name });
     root.append(h('div', { class: 'body' },
-      sized('h1', 'heading-sized', fitWords(heading, heading.length > 44 ? 32 : 40), heading),
+      sized('h1', 'heading-sized', fitWords(heading, heading.length > 60 ? 27 : heading.length > 40 ? 32 : 40), heading),
       bars(data.types.map((type) => [type.name, number(type.count)])),
       data.tails.length > 0 && [
         h('h2', { class: 'sub section' }, t('aircraft.tails')),

@@ -195,6 +195,10 @@ test('activities need progress dated in the year', function () use ($stats): voi
 test('badges of other years are left out', function () use ($stats): void {
     same(['First', 'Second'], $stats([], badges: [['name' => 'Second', 'earned_at' => '2026-05-01T00:00:00+00:00'], ['name' => 'First', 'earned_at' => '2026-02-01T00:00:00+00:00'], ['name' => 'Old', 'earned_at' => '2025-02-01T00:00:00+00:00'], ['name' => null, 'earned_at' => null]])->badges());
 });
+test('airports show the IATA code, and the ICAO code only if there is no other', function (): void {
+    $names = new Names([1 => ['icao' => 'XAAA', 'iata' => 'XAA', 'name' => 'A'], 2 => ['icao' => 'XBBB', 'iata' => null, 'name' => 'B'], 3 => ['icao' => null, 'iata' => null, 'name' => 'C']]);
+    same(['XAA', 'XBBB', null], [$names->airport(1)['code'], $names->airport(2)['code'], $names->airport(3)]);
+});
 test('networks are grouped as returned, without null', function () use ($stats): void {
     same([['name' => 'VATSIM', 'count' => 2], ['name' => 'Offline', 'count' => 1]], $stats([pirep(), pirep(['network' => 'Offline']), pirep(), pirep(['network' => null])])->networks());
 });

@@ -8,7 +8,7 @@ export default {
   seconds: 6,
   render(root, data, ctx) {
     const time = ctx.duration(data.minutes);
-    const end = (airport, side) => h('div', { class: side }, sized('strong', 'code', fitLine(airport.code, 40, 130), airport.code), h('span', null, airport.name));
+    const end = (airport, side) => h('div', { class: side }, sized('strong', 'code', fitLine(airport.code, 40, 130), airport.code), h('span', { class: 'route-name' }, airport.name));
     root.append(h('div', { class: 'body split' },
       h('div', null,
         h('p', { class: 'lead' }, ctx.t('longest.heading')),

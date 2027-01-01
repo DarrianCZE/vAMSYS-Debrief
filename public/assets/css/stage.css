@@ -109,6 +109,7 @@
 .globe-text { padding-bottom: calc(var(--u) * 36); }
 .sign { margin-top: calc(var(--u) * 26); padding: calc(var(--u) * 16) calc(var(--u) * 22) calc(var(--u) * 20); border-radius: calc(var(--u) * 20); background: var(--accent); color: var(--on-accent); }
 .sign-label { font-size: max(14px, var(--u) * 16); font-weight: 700; }
+.sign-name { font-size: max(15px, var(--u) * 19); line-height: 1.15; font-weight: 700; }
 .sign-code { line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
 
 .pills { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u) * 8); margin: calc(var(--u) * 30) calc(var(--u) * -24) 0 0; }
@@ -119,8 +120,16 @@
 .pill-2 { width: 82%; height: calc(var(--u) * 76); }
 .pill-3 { width: 70%; height: calc(var(--u) * 64); }
 .pill-4 { width: 62%; height: calc(var(--u) * 58); }
-.pill-name { font-weight: 800; white-space: nowrap; }
-.pill-number { font-weight: 900; letter-spacing: -0.03em; }
+.pill-name { min-width: 0; line-height: 1.12; font-weight: 800; }
+.pill-code { display: block; font-size: calc(var(--u) * 27); line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
+/* Long names get two lines, then an ellipsis. */
+.pill-name:not(:has(.pill-code)), .pill-details, .route-name, .sign-name, .choice span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pill-details { margin-top: calc(var(--u) * 3); font-size: max(13px, var(--u) * 14); line-height: 1.15; font-weight: 600; }
+.is-detailed .pill { height: auto; min-height: calc(var(--u) * 70); padding-block: calc(var(--u) * 8); }
+.is-detailed .pill-2 { width: 94%; }
+.is-detailed .pill-3 { width: 86%; }
+.is-detailed .pill-4 { width: 78%; }
+.pill-number { flex: none; font-weight: 900; letter-spacing: -0.03em; }
 
 .tails { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 12); margin-top: calc(var(--u) * 16); text-align: center; }
 .tails li { display: flex; flex-direction: column; gap: calc(var(--u) * 6); font-weight: 600; }
@@ -128,7 +137,8 @@
 .tail { display: block; width: 100%; padding: 0 calc(var(--u) * 6); }
 
 .choices { display: flex; flex-direction: column; gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 40); }
-.choice { min-height: calc(var(--u) * 92); padding: 8px calc(var(--u) * 32); border: calc(var(--u) * 3) solid transparent; border-radius: 999px; background: #ffffff; color: var(--ink); text-align: left; font-weight: 800; }
+/* One line for short names, two for long ones */
+.choice { line-height: 1.12; min-height: calc(var(--u) * 92); padding: 8px calc(var(--u) * 32); border: calc(var(--u) * 3) solid transparent; border-radius: 999px; background: #ffffff; color: var(--ink); text-align: left; font-weight: 800; }
 .tone-white .choice { border-color: var(--ink); }
 .choice.is-right { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .choice.is-other { background: transparent; color: var(--fg); border-color: var(--track); }
@@ -155,6 +165,7 @@
 .route-arc { display: block; width: 100%; overflow: visible; }
 .route { padding-bottom: calc(var(--u) * 60); }
 .route-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: calc(var(--u) * 14); font-weight: 600; }
+.route-ends > * { flex: 1 1 0; min-width: 0; }
 .route-ends strong { display: block; font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
 
 .runway { position: absolute; inset: auto 0 0; width: 100%; }
@@ -175,7 +186,8 @@
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 18) calc(var(--u) * 20); }
 .facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: calc(var(--u) * 5); }
 .facts dt { font-weight: 600; color: var(--soft); }
-.facts dd { line-height: 1; font-weight: 900; letter-spacing: -0.03em; white-space: nowrap; }
+.facts dd { line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
+.one-line { white-space: nowrap; }
 .share-status { margin-top: auto; text-align: center; font-weight: 600; }
 
 /* Buttons */

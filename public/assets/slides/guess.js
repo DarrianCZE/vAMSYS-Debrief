@@ -1,5 +1,5 @@
 import { h } from '../js/dom.js';
-import { fitLine, sized } from '../js/shapes.js';
+import { fitTwoLines, sized } from '../js/shapes.js';
 
 export default {
   tones: ['primary', 'white', 'secondary'],
@@ -10,7 +10,7 @@ export default {
     let timer = null;
     const answer = h('p', { class: 'lead answer', role: 'status' }, t('guess.hint'));
     const buttons = data.options.map((name, i) =>
-      sized('button', 'choice', fitLine(name, 34, 250), name));
+      sized('button', 'choice', fitTwoLines(name, 34, 262), name));
     buttons.forEach((button, i) => {
       button.type = 'button';
       button.addEventListener('click', () => {
