@@ -5,7 +5,7 @@ Status: in review with the owner. Nothing has been built yet.
 | Review step | Status |
 |---|---|
 | 1. Story and slides (sections 6 and 7) | Approved, 1 January 2027 |
-| 2. Look (section 9) | Open |
+| 2. Look (section 9) | In progress: colour rules agreed, visual direction open |
 | 3. What each VA can change (section 8) | Open |
 | 4. Technical side (sections 3, 4, 5 and 10) | Open |
 
@@ -30,6 +30,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 7 | Pilot data comes only from the Pilot API | The pilot sees and consents to what is shared |
 | 8 | GUI ships in English; VAs can add languages | Keeps version 1 small |
 | 9 | Licence Apache-2.0 | Chosen by the owner |
+| 10 | Each VA sets a primary and a secondary colour, and the whole design adapts | Owner requirement |
 
 ## 3. Flow
 
@@ -212,7 +213,11 @@ return [
         'ops_client_secret' => null,
         'rate_reserve'      => 20,
     ],
-    'theme'  => 'default',
+    'theme' => [
+        'primary'   => '#00594F',
+        'secondary' => '#FFC72C',
+        'logo'      => 'logo.svg',
+    ],
     'slides' => ['welcome', 'flights', 'distance', 'passengers', 'airports', 'guess',
                  'aircraft', 'activities', 'month', 'records', 'longest', 'landing',
                  'title', 'thanks', 'summary'],
@@ -225,11 +230,10 @@ return [
 ];
 ```
 
-Also in `custom/`: `themes/` (colours, fonts, logo, backgrounds), `lang/` (text overrides and new languages with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides).
+Also in `custom/`: `theme/` (logo, and optional fonts and backgrounds), `lang/` (text overrides and new languages with placeholders such as `{first_name}` and `{va_name}`) and `slides/` (extra slides).
 
 - Validate the configuration and show clear setup errors to the installer, never to pilots.
-- Ship one neutral default theme and two contrasting themes for fictional VAs.
-- Warn when theme colours have too little contrast.
+- Ship neutral default colours and several contrasting colour pairs for fictional VAs in demo mode.
 - Recommend keeping `custom/` outside the web root. If that isn't possible, block web access to it.
 
 ## 9. Look and behaviour
@@ -238,6 +242,24 @@ Also in `custom/`: `themes/` (colours, fonts, logo, backgrounds), `lang/` (text 
 - Progress bars, auto-advance, tap left/right, hold to pause, swipe, arrow keys, and a visible pause button.
 - Animated numbers and bold, aviation-inspired visuals. Original design: no Spotify branding or copied layouts.
 - Respect `prefers-reduced-motion`. Target WCAG 2.2 AA, with keyboard and screen-reader support.
+
+### Colours
+
+A VA sets only `primary` and `secondary`. Every other colour is calculated, so any pair stays readable and nobody has to choose text colours.
+
+| Colour | Used for | Rule |
+|---|---|---|
+| Ink | Text on white | The darker of the two VA colours, mixed with black until its contrast on white is at least 9:1 |
+| Text on primary, text on secondary | Text on coloured areas | White if its contrast is at least 4.5:1, otherwise ink, otherwise black |
+| Soft | Labels on white | Ink mixed with 20% white |
+| Button | Main button on white | Primary if its contrast with white is at least 3:1, otherwise ink |
+| Track | Unfilled progress bars | The area's colour mixed with 35% of its text colour |
+
+- Contrast is the WCAG 2 contrast ratio. Text must always reach 4.5:1. A prototype of these rules held that for 50,000 random colour pairs.
+- Separate areas of primary and secondary with a white line, so similar colours can still be told apart.
+- Never use a fixed colour in a slide, except white. Use the calculated ones.
+- The summary image uses the same colours.
+- Accept six-digit hex values and show a setup error for anything else.
 
 ## 10. Security
 

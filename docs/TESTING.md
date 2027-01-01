@@ -41,6 +41,11 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Security headers are present
 - `custom/` can't be opened in a browser
 
+**Colours**
+- Text contrast is at least 4.5:1 for thousands of random colour pairs
+- Difficult pairs: both dark, both pale, two identical colours, black and white, pale primary with dark secondary
+- Invalid colour values give a setup error
+
 **Configuration and interface**
 - Missing or wrong settings give a clear setup error
 - Installation in a subfolder works
