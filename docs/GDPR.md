@@ -12,15 +12,17 @@ How Debrief handles personal data, and what each VA must do itself. Written for 
 | One purpose | Data is used only to create that pilot's own presentation |
 | As little data as possible | Only the calls the chosen slides need. Surname and email arrive with the login, can't be avoided, and are dropped at once |
 | No storage | Flights and tokens exist only while one request runs. Results exist only in the open browser page |
+| Anonymous queue | The queue holds only random ticket numbers, times and status, for minutes. No names, pilot IDs or IP addresses |
 | No tracking | No analytics, no third-party requests, no cookies |
 
 ## Data flow
 
 1. The pilot agrees on the Debrief consent screen.
-2. The pilot logs in at vAMSYS and approves the listed permissions.
-3. The VA's server receives the data, calculates the results and discards the data when the request ends.
-4. The browser shows the results until the page is closed.
-5. If the pilot saves the summary image, it is created in the browser and belongs to the pilot. The server never sees it.
+2. If Debrief is busy, the pilot waits in a queue with a random ticket.
+3. The pilot logs in at vAMSYS and approves the listed permissions.
+4. The VA's server receives the data, calculates the results and discards the data when the request ends.
+5. The browser shows the results until the page is closed.
+6. If the pilot saves the summary image, it is created in the browser and belongs to the pilot. The server never sees it.
 
 Handling data for a few seconds still counts as processing, so GDPR applies even though nothing is stored.
 
@@ -29,6 +31,12 @@ Handling data for a few seconds still counts as processing, so GDPR applies even
 Removing names doesn't make flights anonymous. To show a pilot their own year, the data must lead back to that pilot, and then it is still personal data ([GDPR, Article 4](https://eur-lex.europa.eu/eli/reg/2016/679/oj), points 1 and 5). Without any code, the combination of aircraft, route and time can still point to one flight, which the VA can look up in vAMSYS. See also the EU Court of Justice's judgment in case C-413/23 P and the European Data Protection Board's [draft Guidelines 02/2026 on anonymisation](https://www.edpb.europa.eu/system/files/2026-09/edpb_guidelines_202602_anonymisation_v1_en_0.pdf).
 
 The names file holds only airports, aircraft types and registrations. It is downloaded as a whole, so it doesn't show what any pilot looked up.
+
+## The queue
+
+A ticket is a random number that exists only to keep a place in line. It is never connected to a pilot, not even while their visit is loading, and it is deleted when the visit ends or the ticket expires. Until then, the pilot's browser also keeps it in `sessionStorage`. That is needed for a service the pilot asked for, and it is used for nothing else.
+
+The web server's own access log still records IP addresses and times of the checks, like for any page. Tickets are sent in the request body, so they don't appear there.
 
 **Rule for contributors:** any new stored data, statistic across pilots, cache or log needs a new look at this document first.
 

@@ -35,15 +35,27 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A visit never starts a refresh or changes the file, and unknown IDs aren't recorded
 - The refresh address does nothing without a key or with a wrong one, and never runs twice at once
 
+**Queue**
+- With room, the pilot continues without seeing the waiting screen
+- Two visitors at exactly the same time never get the same place or exceed the limit
+- Order is kept when people in the middle leave
+- Waiting tickets expire after 2 minutes, admitted ones after 3; one check a minute keeps a place
+- A used, expired, invented or still waiting ticket is refused before vAMSYS is called
+- The place is freed after success, an error, a timeout and a refused login
+- A low, missing or old remaining value, and a `429` during a visit
+- 500 waiting tickets, a damaged file, and a file that can't be written
+- The file never contains an IP address, browser details, a name or a pilot ID
+- Wording for 0, 1, 2 and 100 pilots ahead; the number never goes up
+
 **Consent**
-- Before agreement there is no request to vAMSYS and no `state` or verifier
+- Before agreement there is no request to vAMSYS, no ticket, and no `state` or verifier
 - The server refuses a missing, old or invented consent version before calling vAMSYS
 - "No thanks" loads nothing
 - The screen lists exactly the data that the active slides use
 
 **Privacy**
 - The response to the browser has no token, email, surname or raw flight list
-- No files are created or changed during a visit, including the names file
+- The queue file is the only file created or changed during a visit
 - No cookies, `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
 - Errors and logs contain no code, token or pilot data
 
@@ -85,6 +97,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Refuse consent: a friendly message appears
 - [ ] Revoke access in vAMSYS, then try again
 - [ ] Test with a pilot who has many flights; note the time and number of requests
-- [ ] Count requests in the Orwell API log
+- [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
+- [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [ ] Test on iPhone, Android and desktop, and save the summary image
 - [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository

@@ -33,20 +33,22 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 12 | A settings page creates the configuration file; there is no admin area | VA owners may not know PHP, and no accounts means much less to secure |
 | 13 | Nothing is loaded until the pilot agrees on a consent screen | Owner requirement; consent is the legal basis. See GDPR.md |
 | 14 | Flights are not stored, not even without names | A flight that can be linked back to a pilot is still personal data. See GDPR.md |
+| 15 | A queue before the vAMSYS login shares out the request limit | Owner requirement; many pilots will open Debrief just after it is announced |
 
 ## 3. Flow
 
 1. **Consent screen.** Says what is loaded, why, and that it isn't stored, with a link to the VA's privacy policy. Buttons: "Agree and continue" and "No thanks", equally easy to find. Before the pilot agrees, nothing is requested from vAMSYS.
-2. **Login.** Only after agreement, the browser creates `state` and the PKCE verifier and redirects to vAMSYS, which shows its own permission screen.
-3. **Callback.** The browser checks `state`, removes the code from the URL with `history.replaceState`, and deletes the temporary values.
-4. **One POST to our server**, with the code, the verifier, the time zone name and the version of the consent text the pilot agreed to. The server refuses the request if that version is missing or not the current one. While the request runs, PHP:
+2. **Queue.** After agreement, the browser gets a place in the queue (section 5). If there is room, the pilot continues at once and never sees the waiting screen.
+3. **Login.** When it is their turn, the browser creates `state` and the PKCE verifier and redirects to vAMSYS, which shows its own permission screen.
+4. **Callback.** The browser checks `state`, removes the code from the URL with `history.replaceState`, and deletes the temporary values.
+5. **One POST to our server**, with the code, the verifier, the queue ticket, the time zone name and the version of the consent text the pilot agreed to. The server refuses the request if that version is missing or not the current one, or if the ticket isn't valid. While the request runs, PHP:
    1. exchanges the code for an access token and ignores the refresh token
    2. fetches the pilot's name, PIREPs, bookings and activity progress, as far as the slides need them
    3. calculates the statistics
    4. adds names from the stored names file
    5. returns only the finished slide data
-5. **The request ends.** Token and raw flights disappear with the PHP process.
-6. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed.
+6. **The request ends.** Token and raw flights disappear with the PHP process.
+7. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed.
 
 "No thanks" goes to the VA's website. Refusing at vAMSYS leads back to a friendly page.
 
@@ -56,7 +58,8 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 
 | Data | Where | Until |
 |---|---|---|
-| `state` and PKCE verifier | `sessionStorage` (the only exception) | The callback has read them |
+| `state`, PKCE verifier and queue ticket | `sessionStorage` (the only exception) | The callback has read them, or the pilot leaves the queue |
+| Queue: random ticket numbers, times and status | `var/` on the server | The visit is done, or the ticket expires within minutes; contains no pilot data |
 | Access token, raw API responses | PHP process memory | The request ends |
 | Operations API token | PHP process memory of the names refresh | The refresh ends |
 | Names file: airports, aircraft types, registrations | `var/` on the server | Replaced weekly; contains no pilot data |
@@ -114,6 +117,23 @@ The limit is 100 requests per minute per airline, shared with all the VA's other
 - On `429`, or if required calls can't finish, show "It's busy, please try again in a minute". Never show partial numbers as if they were complete.
 - Set timeouts per call and for the whole request. Measure how long a heavy flyer takes, because shared hosts may stop long requests.
 - Advise VAs to announce Debrief to pilots in groups.
+
+### Queue
+
+Plain PHP with one locked file. No database, background program or cron.
+
+- **Before the login, never after it.** The login code expires after 60 seconds, and we don't store tokens while someone waits.
+- **Ticket:** at least 128 random bits, valid for one visit. Store only the ticket, its order, when it was last seen, and its status: waiting, admitted or loading. Never store an IP address, browser details or anything about the pilot.
+- **Order:** first come, first served.
+- **Checking:** the browser asks our server about every 5 seconds, with a small random variation. This uses no vAMSYS requests. Send the ticket in the request body, so it doesn't appear in server logs.
+- **Admitting:** let the next pilot in when the requests left, minus the reserve and minus the expected requests of everyone already admitted, cover one more visit. Use the last `X-RateLimit-Remaining` value and when it was seen. Assume the full limit again after 60 seconds without a newer value; how the limit really resets is unverified.
+- **Expected requests per visit:** work out a starting value from the active slides, and let the VA change it.
+- **Closed pages:** a waiting ticket expires 2 minutes after it was last seen. Shorter isn't safe, because browsers slow down pages in the background to about one check a minute.
+- **Unused turns:** an admitted pilot has 3 minutes to come back from the login. After that, the place goes to the next pilot.
+- **Finished:** the ticket is deleted as soon as the visit ends, also after an error.
+- **Full queue:** stop at 500 waiting tickets and show the busy message.
+- **Safety:** lock the file for every change and hold the lock only briefly, never during a vAMSYS call. Clean up expired tickets on every change. If the file is damaged, start a new one. If it can't be used at all, continue without a queue.
+- **Still needed:** the handling of `429`, because the VA's other tools can use up the limit at any time.
 
 ## 6. Statistics rules
 
@@ -258,6 +278,8 @@ return [
         'rate_reserve'      => 20,
         // Only for refreshing names through a web address. At least 32 random characters.
         'refresh_key'       => null,
+        // Expected requests per visit for the queue. null = worked out from the slides.
+        'visit_cost'        => null,
     ],
     'theme' => [
         'primary'   => '#00594F',
@@ -294,6 +316,24 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 - **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
 - **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm.
 - **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
+
+### Waiting screens
+
+![Waiting in the queue, and your turn](design/queue.png)
+
+**Waiting: "You're in the holding pattern."** The number of pilots ahead is the largest thing on the screen, inside a holding pattern seen from above. The pilot's own plane is larger and in the secondary colour. Give it a white outline if the two VA colours are too similar. Up to 4 planes fly ahead of it, however long the queue is.
+
+- Use the correct wording: "12 pilots ahead of you", "1 pilot ahead of you", and "You're next" instead of 0.
+- Show the time in rough steps: "Less than a minute", "About 2 minutes". Never a countdown, because it can't be exact.
+- The number never goes up. Flip the digits when it changes.
+- The planes circle slowly. With reduced motion they stand still.
+- "Leave the queue" gives up the place and goes back to the start.
+- If the connection drops, say so and keep trying.
+
+**Your turn: "You're cleared."** Shows how long the place is kept, and the button to log in. Don't redirect automatically, because the pilot may be in another tab. Change the page title to "Your turn", so it can be seen there.
+
+- Announce changes to screen readers, but not on every check: only when the number changes, at most every 30 seconds, and always when it's their turn.
+- If the time runs out, explain it kindly and offer a new place in the queue.
 
 ### Behaviour
 

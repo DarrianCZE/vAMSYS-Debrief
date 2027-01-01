@@ -140,7 +140,8 @@ Confirm these in a live test. Until then, the app must handle either answer.
 9. Whether token requests count towards the rate limit.
 10. The exact `scope` value for a read-only Operations API token (`ops:read` expected; the OpenAPI file mentions `*`).
 11. The `status` values of activity progress, and which one means completed.
-12. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
+12. Whether both rate limit headers appear on Pilot API responses, and how the limit resets: at a fixed minute or gradually.
+13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 
 ## Example response
 
