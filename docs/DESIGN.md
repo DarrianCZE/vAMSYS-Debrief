@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing. The map of the year has an approved design and isn't built yet. The setup page, the "Version" row and the new console settings wait for a visual design. Updates and the landing unit aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing. The map of the year, the setup page, the console settings and the "Version" row have an approved design and aren't built yet. Updates and the landing unit aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -156,6 +156,7 @@ Only these may be called, and nothing else on the internet.
 | Call | Count |
 |---|---|
 | List of published releases | 1 per page, at most once a day when staff open the console, and for "Check now" |
+| Signed information and signature of a newer release | 2, right after the list, and only if there is one |
 | Signed information, signature and ZIP of one release | 3, only when staff start an update or a rollback |
 
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
@@ -330,7 +331,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 | View their own Debrief at any time, also while it's off or closed | See who is in the queue or who has visited |
 | Download the airline data: airports, fleets and aircraft | See the Operations API secret, not even partly |
 | See when it was last downloaded, and how many pilots are waiting | Change the client ID, redirect URI, privacy policy link, staff list, consent texts or the updater switch without a setup code from the server |
-| Set the VA name, two logos and two colours, with a live preview | Install anything but a signed release |
+| Set the VA name (only while Debrief is off), two logos and two colours, with a live preview | Install anything but a signed release |
 | Change slides and their order, texts, pilot titles, activities, the thank-you message, the button, units and limits, with the same live preview | Update or go back while Debrief is on |
 | Replace, test or remove the Operations API secret | |
 | Run the security check. Debrief can't be turned on while a critical check fails | |
@@ -349,7 +350,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 **Appearance**
 
 - Set during the setup or here, and nowhere else, so there is one place to look.
-- Neutral defaults apply until it is set. Debrief can't be turned on without a VA name, because the consent text needs it. Changing the name creates a new version of that text.
+- Neutral defaults apply until it is set. Debrief can't be turned on without a VA name, because the consent text needs it. Changing the name creates a new version of that text, so it is locked while Debrief is on. Colours and logos stay open.
 - **Two logos:** one for light and one for dark areas. Each screen picks the right one from the background colour. With only one logo, place it on a white shape where it would be hard to see. Without any, show the VA name.
 - **Uploads:** PNG, JPEG or WebP, up to 1 MB and 2000 × 2000 pixels. Check the real content, not the file name, and check the size before decoding. Create a new PNG from it and keep it in `var/`. PHP sends it to the browser, so no folder is both public and writable. If the host can't process images, refuse the upload and explain how to place the file by hand.
 - **No SVG uploads,** because SVG files can contain code. An owner with server access can place an SVG in `custom/theme/`; it then wins over an uploaded logo.
@@ -359,9 +360,14 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 
 Everything except the layout, the animations and how statistics are calculated can be set in the browser. Those three stay fixed, so the numbers mean the same at every VA.
 
+**Where.** The everyday rows and the "Version" row are on the first page of the console. The settings are eight sections of their own: Slides, Activities, Titles and landing, Messages to pilots, Texts, Language and units, More, and Protected settings. On a desktop they are listed below the main switch, on a phone at the end of the first page.
+
 - Changing slides can change which data is loaded. Say so before saving when a slide needs bookings or the pilot profile, and remind staff of the privacy policy.
 - Settings that change the consent text (VA name, slides, activities) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
-- **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell.
+- **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell. Wherever a new secret is asked for, the help says: "Create a separate client in Orwell and select only ops:read. If you select nothing, the client gets full access. vAMSYS shows the secret only once."
+- **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, for example in `config.php`, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
+- **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
+- **Single texts with a plural** ("hour in the air" and "hours in the air") can be replaced, too. Both forms are then needed.
 
 ### Setup page
 
@@ -377,7 +383,7 @@ The VA owner uploads the folder, opens its address, and sets up everything in th
 
 1. The app first checks that private files can't be opened from the web, with a harmless test file. Until this works, it creates no setup code and accepts no input.
 2. It then writes a random code of 160 bits into `var/setup-code.php`. The page says exactly where the file is, and that FTP or the host's file manager opens it. Opened from the web, the file shows nothing.
-3. Entering the code starts a setup session of 30 minutes, with the same protection as a staff session. Entering it again ends the earlier session, so two people can't set up at once.
+3. Entering the code starts a setup session of 30 minutes, with the same protection as a staff session. Entering it again ends the earlier session, so two people can't set up at once. Accept the code with or without dashes and spaces, in upper or lower case.
 4. The code works for one setup and for 24 hours. After that, the page writes a new one. Deleting the file also gives a new code.
 5. Compare the code in constant time. After 30 wrong attempts in a minute, further wrong ones are refused at once. The right code still works, so nobody can lock the owner out.
 
@@ -385,19 +391,21 @@ Without the code, nothing can be read or saved. Over plain HTTP, the page accept
 
 **The check with a real request** needs the app to call its own address before that address is configured. It must not trust the address in the request, or a stranger could make the server call other sites. So it connects only to the server's own IP address and looks only for the test file. If the host doesn't allow such a request, the owner's browser does the check instead.
 
-**Steps,** one short screen each. Progress is kept if the owner comes back.
+**Steps,** one short screen each. Progress is kept if the owner comes back. "Back" on step 1 returns to the setup code and ends the session.
+
+The setup uses the neutral colours until the end, also after the owner has chosen colours; only the preview shows the VA's. "Debrief is set up." is the first page in the VA's colours.
 
 | # | Step | Content |
 |---|---|---|
 | 1 | Server check | PHP version and extensions, HTTPS, write access, private files. Each with a plain explanation of how to fix it |
-| 2 | Address and privacy policy | Suggests the redirect URI from the address in the browser; the owner confirms it. Copy button for Orwell, the scopes to tick, and the reminder that the VA Owner must activate the client |
+| 2 | Address and privacy policy | Suggests the redirect URI from the address in the browser; the owner confirms it. The help text is hidden while an error or warning is shown. Copy button for Orwell, the scopes to tick, and the reminder that the VA Owner must activate the client |
 | 3 | Pilot API client | Client ID. Explains that this client has no secret |
 | 4 | Staff | "Log in with vAMSYS to add yourself" reads the owner's pilot ID through the normal staff login. Others are added by pilot ID |
 | 5 | Operations API client | Optional. ID and secret, with the reminder to select only `ops:read`. "Test" shows only whether it worked. If vAMSYS reports the client's scopes, warn when there are more; if not, say nothing about them |
 | 6 | VA name, logos and colours | With the live preview. Logos and colours can be skipped |
 | 7 | Summary | Everything except the secret, and the final security check. Debrief stays off |
 
-**Later changes that need a code.** The client ID, redirect URI, privacy policy link, staff list, consent texts and updater switch need the staff login **and** a new setup code from the server. Someone who takes over a staff account can't add themselves permanently or redirect logins. If nobody on the staff list can log in, the code alone opens the staff list, and nothing else. The app can't know whether that is the case, so this way is always open to someone with access to the server's files, who could change everything anyway.
+**Later changes that need a code.** The client ID, redirect URI, privacy policy link, staff list, consent texts and updater switch need the staff login **and** a new setup code from the server. Entering the code opens them for 30 minutes and renews the staff session, so that both end together. Someone who takes over a staff account can't add themselves permanently or redirect logins. If nobody on the staff list can log in, the code alone opens the staff list, and nothing else. The app can't know whether that is the case, so this way is always open to someone with access to the server's files, who could change everything anyway.
 
 **Demo mode** shows every step and the console with made-up data. It saves nothing and refuses real-looking secrets.
 
@@ -494,12 +502,12 @@ Staff start every update and every rollback in the console. Nothing is ever inst
 |---|---|
 | Up to date | The complete list contains the installed version and nothing newer |
 | New version available | The list contains a newer version |
-| This version was withdrawn | The list is complete and valid, has at least one release, and the installed version is missing. Prominent warning, and "Go back to version X", the latest earlier release that is still published |
+| This version was withdrawn | The list is complete and valid, has at least one release, and the installed version is missing. A band at the top of every console page, which can't be closed, and "Go back to version X", the latest earlier release that is still published |
 | Couldn't check | An error, timeout, rate limit, or an empty, broken or incomplete list. Changes nothing and never counts as withdrawn |
 | Development copy | The installed files don't come from a release. Updates are off |
 | Updates switched off | The VA switched the updater off |
 
-- **Before installing,** show the version, the release notes as plain text, and clear warnings about a newer PHP version, a privacy policy change or other manual steps. The warnings come from the signed information, because release notes can be edited later on GitHub.
+- **Before installing,** show the version, the release notes as plain text, and clear warnings about a newer PHP version, a privacy policy change or other manual steps. The warnings, and the note that a version fixes a security problem, come from the signed information, because release notes can be edited later on GitHub. So the check also loads the signed information of a newer release. If its signature is wrong, say "Couldn't check".
 - Updates and rollbacks need Debrief to be off, and it stays off afterwards, so staff can test first.
 - **Going back** is offered only when the installed version was withdrawn. Each release states the oldest version that is still safe. Never go below the highest such value this installation has seen. If no safe version is left, tell staff to keep Debrief off and wait for a fix.
 
@@ -589,6 +597,36 @@ The look is approved. Exact shapes are in [design/source/](design/source/README.
 - File name and page title are neutral, such as "Debrief 2026", because browsers can print them on the page.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
+### Setup page, console settings and "Version" row
+
+![Setup page](design/setup.png)
+
+![Console settings](design/console-settings.png)
+
+![Version row, update dialogs and results](design/version.png)
+
+The look is approved, also [in other colours](design/console-colours.png). Every screen and state is in `setup/`, `console/` and `version/` in [design/source/](design/source/README.md). The README there is binding for movement, focus order, errors, screen readers and screen widths. In short:
+
+- Phone and desktop are one page: the phone layout below 1000 px, and from 1000 to 1160 px the desktop layout with the preview behind its button.
+- **States have a shape, never only a colour:** a tick in a circle is fine, a triangle a warning, a cross in an octagon a problem, dots in a dashed circle waiting, an "i" a note, a padlock locked. There is no red anywhere, also not in the rows that were built earlier.
+- Boxes have three strengths: filled for a problem, outlined for a warning, pale for everything else.
+- Buttons that can't be used have a dashed border, stay focusable, and the text nearby says why.
+- The live preview is beside the form on a desktop, and behind "Show the preview" on a phone. It shows the slide that belongs to the field in use.
+- Unsaved changes show a bar at the bottom of the window that never covers the focused field.
+
+**Not drawn, so approved elements are reused unchanged:**
+
+| State | Reuses |
+|---|---|
+| Entering a new secret in the console | The fields, help, "Test" and results of setup step 5, inside the pale box of the "Airline data" row |
+| Leaving a section with unsaved changes | The dialog "Remove the secret?", with the text "Leave without saving? Your changes will be lost." and the buttons "Stay" and "Leave" |
+| Security check running or failed in the console | Symbol and text as in the setup summary, in the existing row |
+| Trying to turn Debrief on while a check fails or the VA name is missing | The problem symbol with the reason below the switch |
+| A text with a plural | Two fields "Your version", labelled "One" and "Several" |
+| Debrief is on, before the opening or after the closing date | The texts that are already built |
+
+Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
+
 ### Approved as built
 
 These have no drawing in `docs/design/`. The demo shows what they look like, and the owner approved that. Don't change their look without a new design.
@@ -617,9 +655,9 @@ Also approved as built:
 - **Logo:** its place and size in the header, and its white or dark shape when only one logo exists
 - **Long names:** the airport code with a small name below it in the bars, and two lines for long aircraft names
 - **Panel:** "Save all as images" and the messages about progress
-- **Staff console:** the switch when it is on, the question before turning off, messages and errors, and the logo fields after a choice
-- **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`), and the red for errors (`#a11212`)
-- **Pages without a VA look:** "Debrief isn't set up yet" and the list of wrong settings. The page that created a `config.php` is replaced by the setup page
+- **Staff console:** the question before turning off, and the logo fields after a choice
+- **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`)
+- **Pages without a VA look:** the list of wrong settings. "Debrief isn't set up yet" and the page that created a `config.php` are replaced by the setup page
 - **Small things:** the browser tab icon, and the double ring around the focused element. The map has its own approved focus outline, so there are two styles now
 
 ### Closed screen and staff console
@@ -630,7 +668,7 @@ Also approved as built:
 
 ![Staff console](design/staff-console.png)
 
-**Console:** the status is the largest thing on the page, next to one large switch. Turning it off asks for confirmation only while pilots are waiting or loading. Real date and colour fields. It must also work on a phone. The "Version" row and the other settings follow the style of the existing rows.
+**Console:** the status is the largest thing on the page, next to one large switch. Turning it off asks for confirmation only while pilots are waiting or loading. Real date and colour fields. It must also work on a phone. The settings and the "Version" row have their own designs, see above.
 
 ### Waiting screens
 
@@ -669,6 +707,9 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 | Button | Main button on white | Primary if its contrast with white is at least 3:1, otherwise ink |
 | Track | Unfilled progress bars | The area's colour mixed with 35% of its text colour |
 | Map: land | Land on the globe; the sea is primary | Primary mixed with 16% of its text colour. If text on it would fall below 4.5:1, mixed with 16% of the opposite (black or white) instead |
+| Tint | Calm boxes, locked fields and the chosen option | Ink mixed with 92% white |
+| Line on primary, and text on it | Lines, buttons and symbols on primary in the setup and the console | Secondary if its contrast with primary is at least 3:1, otherwise the text colour on primary |
+| Text on reversed areas | The current section, and the button in the band for a withdrawn version | Ink if the area is white, otherwise white |
 | Map: routes | Routes on the globe | Secondary if its contrast is at least 3:1 with the sea and 2.4:1 with the land, otherwise the text colour on primary |
 
 - Contrast is the WCAG 2 contrast ratio. Text must always reach 4.5:1. A prototype of these rules held that for 50,000 random colour pairs.
@@ -704,10 +745,10 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    1. A check the owner runs to see whether the real API sends the landing G-force (section 6).
    2. Saving and sharing (section 9). *Built.*
    3. The map of the year, from its approved design (section 9). **Stop: the owner looks at it in demo mode.**
-   4. Claude Design draws every setup step, the new console settings, and the "Version" row with its dialogs, all from one prompt. **Stop: the owner approves the design.** Then build the setup page and the console settings exactly like that in demo mode, with made-up data. They replace the page that created a `config.php`.
+   4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. They replace the page that created a `config.php`. **Stop: the owner compares them with the design.**
 3. **Consent, queue, login, live data, staff console, setup page, airline data download and the landing unit**, tested only against mock responses. **Stop for the owner's live test.**
 4. **Updates and hardening.**
-   1. Build the "Version" row and its dialogs from the approved design, with made-up data.
+   1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
    3. Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
 5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
