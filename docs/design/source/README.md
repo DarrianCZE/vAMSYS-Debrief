@@ -47,7 +47,7 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 
 ## Setup page, console settings and "Version" row
 
-Pictures: [setup](../setup.png), [console settings](../console-settings.png), [version](../version.png), [other colours](../console-colours.png). Long phone pages are cut off in the pictures, not in the files.
+Pictures: [setup](../setup.png), [console settings](../console-settings.png), [activities](../console-activities.png), [version](../version.png), [other colours](../console-colours.png). Long phone pages are cut off in the pictures, not in the files. `console-settings.png` still shows the first version of "Activities"; `console-activities.png` replaces that part.
 
 Phone and desktop are separate files, but one page in the app. Below 1000 px, use the phone layout. From 1000 to 1160 px, keep the desktop layout, but put the live preview of the console sections behind its button. Phone files also work at 320 px.
 
@@ -84,7 +84,7 @@ Phone and desktop are separate files, but one page in the app. Below 1000 px, us
 - "Continue" with an error moves the focus to the first wrong field. Its message is linked with `aria-describedby` and announced once.
 - After "Remove", the focus goes to the next entry, or to the "Add" field if the list is empty.
 - Dialogs: as in "Keep your Debrief". The focus starts on the heading. Escape means "Cancel", but does nothing while installing.
-- After "Add another" or "Add an activity", the focus goes to the new field.
+- After "Add another", the focus goes to the new field. For "Add an activity", see "Choosing activities".
 
 **Setup code.** Accept it with or without dashes and spaces, in upper or lower case. The field wraps into two lines. The code stays in the field after an error. Nothing is checked before "Start setup".
 
@@ -97,6 +97,18 @@ Phone and desktop are separate files, but one page in the app. Below 1000 px, us
 **Live preview.** On a desktop it stays visible beside the form. On a phone it opens as a full page from "Show the preview". It shows the slide that belongs to the field in use, and is hidden from screen readers.
 
 **While Debrief is on,** the slides, the activities and the VA name are locked, because they are part of the consent text. Colours and logos stay open.
+
+**Choosing activities** ([picture](../console-activities.png)). Approved by the owner on 2 January 2027. English only.
+
+- "Add an activity" is replaced by the search box, with the focus in the search field. "Close" and Escape bring the button back and put the focus on it.
+- The search looks at the names, without looking at upper and lower case. The latest activities come first. 10 are shown, and "Show more" adds 10 and moves the focus to the first new one. Announce the number of results once the typing stops.
+- **After "Add",** the box stays open and the button becomes a tick with "Added". Keep the focus in that row and announce the name. With the tenth activity, the box is replaced by "That is the most you can add: 10 activities.", which gets the focus.
+- "Name pilots see" starts with the name from vAMSYS. The field grows with a long name.
+- **Dates** use the VA's time zone (owner's decision) and leave out what is the same: "12 September 2026", "2 to 8 March 2026", "1 June to 31 August 2026", "15 December 2025 to 31 January 2026". With only one of the two: "from 1 December 2026" or "until 31 January 2026". There is no text for an activity without any date, because every activity should have one. If one does turn up, show only its kind.
+- **Same name, kind and dates:** add the ID to all of them, as in "Event, 2 to 8 March 2026, ID 118", in the results and in the chosen rows.
+- "Enter an ID instead" closes the box and adds a row with the fields for ID and name. If the ID is in the airline data, the row changes to the normal one, and an empty name is filled in. Wait until the ID field loses the focus. Otherwise the fields stay, with "Not in the airline data of 2026."
+- **No airline data,** or a download from before activities were part of it: the note is shown, every row has both fields, and "Add an activity" adds an empty one. The link leads to the "Airline data" row.
+- "2026" is the year of the Debrief.
 
 **Withdrawn version.** The band is the first thing on every console page and can't be closed. Announce it once per visit. If Debrief is on, its dialog says "Turn Debrief off first."
 
@@ -128,7 +140,9 @@ Tested in Chromium only, at 320, 390 and 1280 px, and with 30% longer texts. Tex
 | Overview, with the sections | [Overview: approved rows, new sections and Version, desktop](console/overview-desktop.html) · [Overview, phone](console/overview-phone.html) · [For all settings, states](console/save-states.html) |
 | Airline data | [Every state of the row, states](console/data-states.html) · [Remove the secret, phone](console/data-phone.html) |
 | Slides | [Slides, one being moved, desktop](console/slides-desktop.html) · [Slides, one being moved, phone](console/slides-phone.html) · [Preview, opened from the button, phone](console/slides-phone-preview.html) · [While Debrief is on, desktop](console/slides-desktop-on.html) · [No slide chosen, phone](console/slides-phone-none.html) |
-| Activities | [Three activities, desktop](console/activities-desktop.html) · [None, phone](console/activities-phone-none.html) · [Long name and an error, phone](console/activities-phone-error.html) · [Ten: no more can be added, desktop](console/activities-desktop-ten.html) |
+| Activities | [3 chosen, desktop](console/activities-desktop.html) · [3 chosen, phone](console/activities-phone.html) · [None, phone](console/activities-phone-none.html) · [10: no more can be added, desktop](console/activities-desktop-ten.html) · [Very long names, desktop](console/activities-desktop-long.html) |
+| Activities: search | [300 activities, 3 already added, desktop](console/activities-desktop-search.html) · [300 activities, phone](console/activities-phone-search.html) · [One result, phone](console/activities-phone-one.html) · [Nothing found, phone](console/activities-phone-nothing.html) · [Same name, phone](console/activities-phone-same.html) · [Very long names, phone](console/activities-phone-long.html) |
+| Activities: without the list, or locked | [No airline data, desktop](console/activities-desktop-no-data.html) · [No airline data, phone](console/activities-phone-no-data.html) · [ID not in the airline data, desktop](console/activities-desktop-unknown.html) · [ID missing, phone](console/activities-phone-error.html) · [While Debrief is on, desktop](console/activities-desktop-on.html) · [While Debrief is on, phone](console/activities-phone-on.html) |
 | Pilot titles and smoothest landing | [Titles and landing, desktop](console/titles-desktop.html) · [Titles and landing, phone](console/titles-phone.html) · [Removed rules, and landing with the choice, states](console/landing-states.html) |
 | Messages to pilots | [Message and button, desktop](console/messages-desktop.html) · [Without a button, phone](console/messages-phone.html) |
 | Texts | [One text open, desktop](console/texts-desktop.html) · [Searching, phone](console/texts-phone.html) · [Nothing found, phone](console/texts-phone-none.html) |
