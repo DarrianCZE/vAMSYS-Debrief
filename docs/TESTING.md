@@ -159,6 +159,15 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Errors have a symbol and a text in the calculated colours. There is no red in any style file
 - In Firefox, which the automatic tests don't cover, check every state by hand or with a script before a release
 
+**"Version" row, in demo mode**
+- "Check now" keeps the focus and can't be used while it is checking, while updates are off, or in a development copy
+- A whole update, going back, and continuing or undoing an interrupted update, with the keyboard
+- The dialog can't be closed while installing or after an interruption. Otherwise Escape means "Cancel", and the focus returns
+- Nothing can start while Debrief is on or PHP is too old, and the dialog says why
+- The band for a withdrawn version is the first thing on every page, is announced once, and goes after going back
+- HTML, links and scripts in release notes and warnings are shown as text
+- The real console doesn't show the row until updates are built
+
 **Landing limit**
 - Feet per minute with the VA's limit: just below, exactly at and just above it, and 0. Written as -50 and as 50, it means the same
 

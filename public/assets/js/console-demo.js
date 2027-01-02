@@ -16,6 +16,38 @@ const THANKS = { message: `Thank you for flying with us! Your flights made ${giv
 const OWN = { 'welcome.text': 'Ready for your {year} logbook at {va_name}?' };
 const sample = ['welcome.hello', 'welcome.text', 'welcome.text.no_name', 'consent.agree', 'flights.hours', 'distance.heading'];
 
+const NOTES = `## New
+
+- Pilots can save the map of the year as a picture of its own.
+- Staff can search the texts.
+- The thank-you slide shows longer messages in a smaller size, so nothing is cut off.
+
+## Better
+
+- The queue starts faster when many pilots arrive at once.
+- Airport names with more than two lines end with an ellipsis.
+
+## Fixed
+
+- The busiest month was wrong for pilots with flights around midnight.
+- The switch showed the wrong state after signing in again.
+- Saved pictures had a thin white line on some phones.
+
+## Privacy changes
+
+- None.`;
+const SHORT_NOTES = 'The map of the year loads faster, and long airport names no longer overlap.';
+const WARNINGS = {
+  privacy: 'Add that Debrief also loads your pilots’ badges. Publish the new text before you turn Debrief on.',
+  manual: 'Download the airport and aircraft names again. The new map needs their positions.',
+};
+const FILES = ['index.php', 'assets/css/base.css', 'assets/css/console.css', 'assets/js/story.js', 'assets/js/shapes.js', 'my-notes.txt', 'old-logo.png', 'assets/slides/welcome.js',
+  ...Array.from({ length: 12 }, (_, i) => `backup/file-${String(i + 1).padStart(2, '0')}.php`)].map((file) => `public/${file}`);
+const AT_14 = { day: given.today, time: '14:05' };
+const upToDate = (installed) => ({ installed, state: 'current', checked: AT_14, latest: null, back: null });
+const newer = (more = {}) => ({ ...upToDate('1.2.3'), state: 'new', latest: { version: '1.3.0', notes: SHORT_NOTES, ...more } });
+const withdrawn = () => ({ ...upToDate('1.3.0'), state: 'withdrawn', back: { version: '1.2.4', notes: 'Fixes a security problem in the staff login.' } });
+
 function createServer(d) {
   let ends = Date.now() + 28 * 60000;
   let protectedUntil = 0;
@@ -53,9 +85,26 @@ function createServer(d) {
     },
     async login() { await wait(900); ends = Date.now() + HALF_HOUR; return {}; },
     async signOut() {},
+    async checkVersion() { await wait(1200); return ['failed', 'checking'].includes(d.version.state) ? upToDate(d.version.installed) : { checked: AT_14 }; },
+    /** In the prepared state "installing", it stands still for a while, to look at it. */
+    async install(version, onStep, from) {
+      for (let step = from; step < 5; step++) {
+        onStep(step);
+        await wait(step === from && d.standStill ? 15000 : 1400);
+      }
+      return { result: 'installed', version: upToDate(version) };
+    },
+    async undoInstall() { await wait(); return { result: 'undone' }; },
+    downloadZip() {}, // there is no such version
   };
 }
 
+/** A state of the "Version" row, and a dialog to open. */
+const version = (values, dialog = null, change = null) => overview((d) => { d.version = structuredClone(values); change?.(d); }, { dialog });
+const first = (v, d) => v.askFirst(d.version.latest);
+const back = (v, d) => v.askFirst(d.version.back, true);
+const INCOMPLETE = 'The download was incomplete.';
+const result = (name, more = {}) => (v) => v.showResult({ result: name, ...more }, { version: '1.3.0' });
 const overview = (change, options = {}) => (c, d) => { change?.(d); c.showOverview(options); };
 const section = (id, options = {}, change = null) => (c, d, server) => { change?.(d, server); c.showSection(id, options); };
 const airline = (change, options) => overview((d) => change(d.airline, d.secret), options);
@@ -81,6 +130,31 @@ const STATES = {
   'data-positions': ['Airline data: positions missing', airline((a) => { a.state = 'positions'; })],
   'data-done': ['Airline data: after a download', airline((a) => { Object.assign(a, { state: 'done', downloaded: given.today }); })],
   'data-revoke': ['Airline data: secret removed', airline((a, s) => { Object.assign(a, { revoke: true, downloaded: given.today }); s.saved = null; })],
+  'version-checking': ['Version: checking', version({ ...upToDate('1.2.3'), state: 'checking' })],
+  'version-new': ['Version: a new one, try the whole update', version(newer())],
+  'version-security': ['Version: a security fix', version({ ...newer({ security: true }), latest: { version: '1.2.4', security: true, notes: 'Fixes a security problem in the staff login.' } })],
+  'version-withdrawn': ['Version: withdrawn', version(withdrawn())],
+  'version-withdrawn-on': ['Version: withdrawn, while Debrief is on', version(withdrawn(), null, (d) => { d.on = true; })],
+  'version-withdrawn-none': ['Version: withdrawn, and nothing safe is left', version({ ...withdrawn(), back: null })],
+  'version-withdrawn-slides': ['Version: withdrawn, in a section', section('slides', {}, (d) => { d.version = withdrawn(); })],
+  'version-failed': ['Version: couldn’t check', version({ ...upToDate('1.2.3'), state: 'failed' })],
+  'version-off': ['Version: updates switched off', version({ ...upToDate('1.2.3'), state: 'off' })],
+  'version-dev': ['Version: development copy', version({ ...upToDate('1.2.3'), state: 'dev' })],
+  'update-warnings': ['Update: two warnings', version(newer(WARNINGS), first)],
+  'update-long': ['Update: very long notes', version(newer({ notes: NOTES }), first)],
+  'update-on': ['Update: while Debrief is on', version(newer(), first, (d) => { d.on = true; })],
+  'update-php': ['Update: PHP is too old', version(newer({ php: { needs: '8.4', has: '8.3' } }), first)],
+  'update-back': ['Update: going back', version(withdrawn(), back)],
+  'update-back-on': ['Update: going back, while Debrief is on', version(withdrawn(), back, (d) => { d.on = true; })],
+  'update-installing': ['Update: installing (waits 15 seconds)', version(newer(), (v) => v.install({ version: '1.3.0' }, 3), (d) => { d.standStill = true; })],
+  'update-installed': ['Update: installed', version(upToDate('1.3.0'), result('installed'))],
+  'update-file': ['Update: one file left alone', version(upToDate('1.3.0'), result('files', { files: FILES.slice(0, 1) }))],
+  'update-files': ['Update: 20 files left alone', version(upToDate('1.3.0'), result('files', { files: FILES }))],
+  'update-undone': ['Update: didn’t work', version(newer(), result('undone', { reason: INCOMPLETE }))],
+  'update-fake': ['Update: not genuine', version(newer(), result('fake'))],
+  'update-interrupted': ['Update: interrupted', version(newer(), result('interrupted', { step: 3 }))],
+  'update-readonly': ['Update: the server doesn’t allow it', version(newer(), result('readonly'))],
+  'update-by-hand': ['Update: by hand', version(newer(), result('hand'))],
   slides: ['Slides', section('slides')],
   'slides-move': ['Slides: one being moved', section('slides', { open: 'distance', dirty: true })],
   'slides-preview': ['Slides: preview as a page (phone)', section('slides', { preview: true })],
@@ -128,7 +202,7 @@ let current = null;
 demoPanel(Object.fromEntries(Object.entries(STATES).map(([id, [label]]) => [id, label])),
   'Everything is made up. Nothing is saved, so please don’t enter a real secret. The code T4HN-8WQE-6MKA-R2ZC-7PDX-9GVL-3SUB-5FYJ works.',
   (id, [primary, secondary]) => {
-    const d = { ...structuredClone(given), story, va: { name: given.va, primary, secondary, logos: {} } };
+    const d = { ...structuredClone(given), version: upToDate('1.2.3'), story, va: { name: given.va, primary, secondary, logos: {} } };
     const server = createServer(d);
     // A new one for every state, so that nothing is left from the last one.
     current?.stop();

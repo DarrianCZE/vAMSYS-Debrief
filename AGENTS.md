@@ -4,7 +4,7 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built, including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 (real setup, login, queue, live data, console and airline data download) is built, and the owner is testing it live: the setup and a complete visit with real flights work. The checklist at the end of `docs/TESTING.md` shows what is still open. Next is phase 4, in the order of `docs/DESIGN.md`, section 11: first the "Version" row in demo mode, from its approved design. Updates are planned in the documents but not built. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
+The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built, including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 (real setup, login, queue, live data, console and airline data download) is built, and the owner is testing it live: the setup and a complete visit with real flights work. The checklist at the end of `docs/TESTING.md` shows what is still open. Phase 4 has started, in the order of `docs/DESIGN.md`, section 11. The "Version" row and its dialogs are built in demo mode, and the owner compares them with the approved design. Only after that come the updates themselves and the release script: they are planned in the documents but not built, so the real console doesn't show the row yet. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
 ## Read before changing anything
 

@@ -88,7 +88,7 @@ export const PROBLEMS = `(() => { const wide = document.documentElement.clientWi
   }
   for (const e of document.querySelectorAll(\`:is(\${roots}) :is(button, input, select, textarea, a)\`)) if (e.offsetParent && !e.matches('[aria-hidden=true]') && !(e.labels?.length || e.getAttribute('aria-label') || e.hasAttribute('aria-labelledby') || e.textContent.trim())) out.push('no name: ' + e.outerHTML.slice(0, 80));
   return out; })()`;
-export const LONGER = `(() => { const w = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT); const all = []; while (w.nextNode()) all.push(w.currentNode);
+export const LONGER = `(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const all = []; while (w.nextNode()) if (w.currentNode.parentElement.closest('#app, .ui-dialog[open]')) all.push(w.currentNode);
   for (const t of all) { const words = t.data.trim().split(/\\s+/).filter((x) => /^[A-Za-z’]+[.,?]?$/.test(x)); if (words.length && !t.parentElement.closest('.mini, option')) t.data += ' ' + words.slice(0, Math.max(1, Math.ceil(words.length * 0.3))).join(' '); } })()`;
 /** Opens every prepared state of a demo page in several sizes, also with texts that are 30% longer. */
 export async function checkEveryState(path, atLeast, [width, height]) {

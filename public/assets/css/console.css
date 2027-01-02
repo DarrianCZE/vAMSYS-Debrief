@@ -53,6 +53,15 @@
 .c-settings li { border-bottom: 1px solid #d5dadd; }
 .c-settings a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; color: var(--ink); font-size: 17px; line-height: 1.25; font-weight: 700; text-decoration: none; }
 
+.c-news { font-size: 18px; line-height: 1.35; font-weight: 800; color: var(--ink); }
+
+/* A withdrawn version: above everything else, on every page */
+.c-band { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 20px 24px 22px; border-bottom: 8px solid #ffffff; background: var(--secondary); color: var(--on-secondary); }
+.c-band > div { flex: 1 1 260px; min-width: 0; display: flex; gap: 14px; align-items: flex-start; }
+.c-band p { min-width: 0; font-size: 22px; line-height: 1.14; font-weight: 900; letter-spacing: -0.015em; text-wrap: balance; }
+.c-band .symbol { --sym: var(--on-secondary); --cut: var(--secondary); width: 36px; height: 36px; }
+.ui-button.is-band { width: 100%; min-height: 52px; padding: 8px 26px; border-color: var(--on-secondary); border-radius: 26px; background: var(--on-secondary); color: var(--on-reverse-secondary); font-size: 17px; font-weight: 800; }
+
 /* A section: on a phone it is a page of its own */
 .c-head { padding: 14px 24px 24px; background: var(--primary); color: var(--on-primary); }
 .c-head > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; font-size: 16px; font-weight: 700; }
@@ -166,6 +175,36 @@
 .c-dialog h2 { font-size: 24px; font-weight: 900; }
 .c-dialog p { margin: 10px 0 20px; line-height: 1.5; }
 
+/* Installing a version, and going back */
+.dialog-symbol { margin-bottom: 14px; }
+.dialog-body { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.ui-dialog .dialog-body p { margin: 0; font-size: 17px; }
+.ui-dialog .dialog-body .is-calm { font-size: 16px; font-weight: 600; }
+.ui-dialog .dialog-body .is-strong { font-size: 18px; font-weight: 700; }
+.box-more { display: block; margin-top: 4px; font-weight: 500; }
+.scroll-box { flex: none; padding: 16px 18px; border: 2px solid var(--soft); border-radius: 12px; font-size: 16px; line-height: 1.5; overflow-y: auto; overflow-wrap: anywhere; }
+.scroll-box.is-notes { max-height: 330px; }
+.scroll-box.is-files { max-height: 300px; }
+.ui-dialog .scroll-box p { font-size: 16px; line-height: 1.5; text-wrap: wrap; }
+.ui-dialog .scroll-box p:not(:last-child) { margin-bottom: 14px; }
+.scroll-box h3 { margin-bottom: 6px; font-size: 16px; font-weight: 800; }
+.is-notes ul { margin-bottom: 14px; padding-left: 20px; list-style: disc; }
+.is-notes li { margin: 4px 0; }
+.is-files li { padding: 3px 0; font-weight: 700; }
+.install-steps { margin: 4px 0; }
+.install-steps li { position: relative; display: flex; align-items: center; gap: 20px; min-height: 52px; font-size: 17px; line-height: 1.25; font-weight: 600; }
+.install-steps li::before { content: ''; position: absolute; left: 18px; top: 26px; height: 100%; border-left: 6px dotted var(--ink); }
+.install-steps .is-done::before { border-left-style: solid; }
+.install-steps li:last-child::before { display: none; }
+.install-steps [aria-current] { font-size: 20px; font-weight: 900; }
+.install-stop { position: relative; flex: none; display: flex; justify-content: center; width: 42px; }
+.install-plane { border-radius: 21px; background: #ffffff; }
+.install-open { width: 24px; height: 24px; border: 3px solid var(--ink); border-radius: 12px; background: #ffffff; }
+.hand-steps { display: flex; flex-direction: column; gap: 14px; }
+.hand-steps li { display: flex; gap: 14px; align-items: flex-start; font-size: 17px; line-height: 1.45; font-weight: 600; }
+.hand-steps li > span:first-child { flex: none; width: 28px; font-size: 36px; line-height: 0.95; font-weight: 900; }
+.hand-steps li > span:last-child { min-width: 0; padding-top: 4px; }
+
 /* Login. The rest comes from the full pages of the setup. */
 .login-help { margin-top: 14px; }
 .is-login .ui-link { color: inherit; }
@@ -189,6 +228,11 @@
   .c-main { padding: 36px 48px 40px; }
   .c-top { padding-bottom: 26px; }
   .c-row .look-form { flex-basis: 400px; }
+  .c-band { padding: 24px 48px 24px 40px; }
+  .c-band > div { gap: 20px; align-items: center; }
+  .c-band p { font-size: 28px; }
+  .c-band .symbol { width: 48px; height: 48px; }
+  .ui-button.is-band { width: auto; }
 
   .is-section .c-main { gap: 0; padding: 36px 48px 0; }
   .c-title, .c-title:not(:has(p)) { display: block; padding-top: 26px; border-top: 1px solid #d5dadd; }

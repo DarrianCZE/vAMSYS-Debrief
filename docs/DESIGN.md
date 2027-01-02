@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built, and the owner is testing it live: consent, queue, login, live data, the real console and setup, and the airline data download. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built, and the owner is testing it live: consent, queue, login, live data, the real console and setup, and the airline data download. The "Version" row and its dialogs are built in demo mode only, and wait for the owner's comparison with the design. Updates aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -622,6 +622,10 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 | Something was saved | The button itself says "Saved!" for about 4 seconds, or until the next change. This is the same for every button that saves, also in the bar at the bottom, where it replaces the drawn tick with "Saved." (owner's decision) |
 | Saving a new secret in the console | The buttons "Cancel" and "Save" below the result of "Test" |
 | Consent texts and the privacy policy link while Debrief is on | The locked text, because they are part of what pilots agreed to |
+| Going back while Debrief is on | The dialog for going back, with "Turn Debrief off first." in place of "Debrief stays off afterwards, so you can test it first." |
+| Going back is running, and has finished | The same steps and result as for an update, with the number of the earlier version |
+| "Undo" after an interrupted update | The result "That didn't work, so version 1.2.3 is back.", without a reason. Until then, both buttons have a dashed border |
+| A new version with warnings that can't be installed yet | The warnings, then the problem right above the buttons. If PHP is too old and Debrief is on, only PHP is named, because turning Debrief off wouldn't help |
 | A title rule was removed | "Add a rule" opens the list with "Add again". On a phone, the button appears only then |
 
 Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
@@ -747,7 +751,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
 3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built. The owner's live test is under way: the setup and a complete visit work.* **Stop until the owner is happy with it.**
 4. **Updates and hardening.**
-   1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**
+   1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. *Built.* The real console doesn't show the row until the next step is done. **Stop: the owner compares them with the design.**
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
    3. Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
 5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).

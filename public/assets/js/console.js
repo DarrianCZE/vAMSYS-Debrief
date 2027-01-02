@@ -7,6 +7,7 @@ import { applyPalette, palette } from './palette.js';
 import { createPreview } from './preview.js';
 import { NO_STAFF, PRIVATE_FILES, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
 import { arrowIcon, ask, box, button, code, createSaved, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
+import { createVersion } from './version.js';
 
 const MINUTE = 60000;
 const NOT_SAVED = 'That couldn’t be saved. Nothing was changed.';
@@ -29,7 +30,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * @param server what needs the server, see console-demo.js
  * @param data   everything the page shows, changed in place: va, year, today, dates, on, waiting, security,
- *               airline, secret, settings, inFile, and what the sections choose from
+ *               airline, secret, settings, inFile, and what the sections choose from. Without version, its row is left out
  */
 export function createConsole(root, { server, data }) {
   let page = { dirty: () => false }; // what is open now
@@ -37,6 +38,7 @@ export function createConsole(root, { server, data }) {
   let runCheck = () => {}; // the security check, while its row is on the page
   const stopped = new AbortController();
   const { signal } = stopped;
+  const version = createVersion({ server, data, onClosed: () => focusHeading() });
   const staffName = () => `${data.va.name || 'Your VA'} staff`;
   const paint = () => applyPalette(document.documentElement, palette(data.va.primary, data.va.secondary));
   const phase = () => (data.today < data.dates.opens ? 'before' : data.today > data.dates.closes ? 'after' : 'open');
@@ -47,6 +49,8 @@ export function createConsole(root, { server, data }) {
     scrollTo(0, 0);
     if (focus) [...element.querySelectorAll('[data-heading]')].find((entry) => entry.offsetParent !== null)?.focus();
   }
+  /** A withdrawn version is the first thing on every page. */
+  const withBand = (element) => (data.version ? h('div', { class: 'c-page' }, version.band, element) : element);
   const heading = (tag, text, props = {}) => h(tag, { tabindex: '-1', 'data-heading': true, ...props }, text);
 
   /** Asks before unsaved changes get lost. */
@@ -137,7 +141,8 @@ export function createConsole(root, { server, data }) {
 
   const row = (title, text, control, ...more) => h('section', { class: 'c-row' }, h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', null, title), h('div', { class: 'c-text' }, text)), control), more);
 
-  function showOverview({ focus = true, adding = false, test = null } = {}) {
+  /** @param dialog opens a dialog of the "Version" row, such as after an interrupted update */
+  function showOverview({ focus = true, adding = false, test = null, dialog = null } = {}) {
     const dates = { ...data.dates };
     const look = { ...data.va, logos: { ...data.va.logos } };
     paint();
@@ -146,14 +151,16 @@ export function createConsole(root, { server, data }) {
     const testButton = () => (server.testAddress ? h('a', { class: 'ui-button', href: server.testAddress }, 'View my Debrief')
       : button('View my Debrief', async () => { const error = await server.openTest(); testProblem.replaceChildren(...(error ? [message('warning', LOGIN[error === 'busy' ? 'busy' : 'error'].text())] : [])); }));
     page = { id: 'overview', dirty: () => !same(dates, data.dates) || !same(look, data.va) };
-    place(h('div', { class: 'console' }, createSide(null), h('main', { class: 'c-main' },
+    if (data.version) version.draw();
+    place(withBand(h('div', { class: 'console' }, createSide(null), h('main', { class: 'c-main' },
       sessionLine(), datesRow(dates),
       row('Test it yourself', 'View your own Debrief, even while it’s off. You’ll agree and log in like any pilot.', testButton(), testProblem),
       airlineRow({ adding, test }),
       row('Queue', 'Pilots waiting right now', h('div', { class: 'c-queue' }, String(data.on && phase() === 'open' ? data.waiting : 0))),
-      securityRow(), appearanceRow(look),
+      securityRow(), data.version && row('Version', version.text, version.control), appearanceRow(look),
       h('section', { class: 'c-row c-settings only-phone' }, h('h2', null, 'Settings'), h('nav', { 'aria-label': 'Settings' }, h('ul', null, Object.entries(SECTIONS).map(([id, { title }]) =>
-        h('li', null, h('a', { href: `#${id}`, onclick: follow(id) }, h('span', null, title), arrowIcon.right())))))))), focus);
+        h('li', null, h('a', { href: `#${id}`, onclick: follow(id) }, h('span', null, title), arrowIcon.right()))))))))), focus);
+    dialog?.(version, data);
   }
 
   function datesRow(dates) {
@@ -387,13 +394,14 @@ export function createConsole(root, { server, data }) {
       for (const path of section.paths) write(data.settings, path, structuredClone(draft[path]));
       return bar.show('saved');
     }
-    place(h('div', { class: 'console is-section' }, createSide(id),
+    if (data.version) version.drawBand();
+    place(withBand(h('div', { class: 'console is-section' }, createSide(id),
       h('header', { class: 'c-head only-phone' }, h('div', null, h('a', { href: '#overview', onclick: follow('overview') }, arrowIcon.left(), 'Overview'), h('span', null, `Debrief is ${data.on ? 'on' : 'off'}`)), heading('h1', section.title)),
       h('main', { class: 'c-main' }, h('div', { class: 'only-wide' }, sessionLine()),
         h('div', { class: 'c-title' }, heading('h1', section.title, { class: 'only-wide' }), section.intro && h('p', { class: 'section-text' }, section.intro)),
         preview && preview.button,
         h('div', { class: 'c-columns' }, h('div', { class: 'c-form' }, wholeInFile ? fileBox() : section.lock && data.on ? box('locked', WHILE_ON) : null, built.element), preview && preview.element),
-        bar.element)), options.focus !== false);
+        bar.element))), options.focus !== false);
     preview?.show(options.slide ?? section.preview, options.open && id === 'titles' ? { rule: draft.titles.find(({ rule }) => rule === options.open) } : {});
     if (options.preview) preview.open();
     if (options.bar) bar.show(options.bar);
@@ -461,6 +469,6 @@ export function createConsole(root, { server, data }) {
   return {
     showOverview, showSection, showLogin, showRecover,
     checkSecurity: () => runCheck(),
-    stop() { stopped.abort(); clearInterval(sessionTimer); document.documentElement.classList.remove('has-save-bar'); },
+    stop() { stopped.abort(); version.stop(); clearInterval(sessionTimer); document.documentElement.classList.remove('has-save-bar'); },
   };
 }

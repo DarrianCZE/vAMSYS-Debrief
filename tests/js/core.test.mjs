@@ -4,6 +4,7 @@ import test from 'node:test';
 import { contrast, palette, parseColour } from '../../public/assets/js/palette.js';
 import { createTexts } from '../../public/assets/js/texts.js';
 import { chooseTones } from '../../public/assets/js/story.js';
+import { readNotes } from '../../public/assets/js/version.js';
 
 // Always the same "random" colours, so a failure can be repeated.
 let seed = 42;
@@ -82,4 +83,12 @@ test('no script or style loads anything from another site', () => {
       assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\beval\(|localStorage|indexedDB|document\.cookie/.test(text), file);
     }
   }
+});
+
+test('release notes: only headings and lists are recognised', () => {
+  assert.deepEqual(readNotes('## New ##\r\n\r\n- One\n  goes on\n* Two\n\nA text\nin two lines\n\n- Three'), [
+    { type: 'heading', text: 'New' }, { type: 'list', items: ['One goes on', 'Two'] }, { type: 'text', text: 'A text in two lines' }, { type: 'list', items: ['Three'] },
+  ]);
+  assert.deepEqual(readNotes('#hash\n\n-5 degrees\n\n**bold** <b>x</b>').map(({ type, text }) => [type, text]), [['text', '#hash'], ['text', '-5 degrees'], ['text', '**bold** <b>x</b>']]);
+  for (const empty of ['', '\n \n', null, undefined]) assert.deepEqual(readNotes(empty), []);
 });

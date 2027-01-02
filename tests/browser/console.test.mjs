@@ -345,5 +345,5 @@ describe('login', () => {
 });
 
 describe('every state', () => {
-  for (const size of SIZES) test(`fits ${size[0]} pixels, also with texts that are 30% longer`, () => checkEveryState('staff/', 55, size));
+  for (const size of SIZES) test(`fits ${size[0]} pixels, also with texts that are 30% longer`, () => checkEveryState('staff/', 80, size));
 });
