@@ -161,7 +161,7 @@ The first three use cursor pagination. There is no list of all aircraft at once,
 
 - **Units differ between the APIs.** Flight time is in minutes here, but in seconds on Operations API PIREPs. Fuel is in kg on PIREPs, but in lbs in `/statistics`.
 - **Transferred hours are PIREPs too.** When staff approve an external transfer, vAMSYS creates a manual PIREP with all claimed hours. It must not count as a flight; the rule is in DESIGN.md, section 6.
-- **A diversion can't be seen.** The PIREP of a flight that landed somewhere else can keep the planned arrival airport, without any mark (seen in a live test on 2 January 2027). Only the pilot's comment tells. So the airport of the smoothest landing can be wrong, and a planned airport can count as visited.
+- **A diversion can't be seen.** The PIREP of a flight that landed somewhere else can keep the planned arrival airport, without any mark (seen in a live test on 2 January 2027). Only the pilot's comment tells. So the airport of the smoothest landing can be wrong, and a planned airport can count as visited. It stays like that (owner's decision): diversions are rare.
 - The same field has different names: `distance` and `flight_time` here, `flight_distance` and `flight_length` in the Operations API. Don't copy code between them.
 
 ## Unverified
