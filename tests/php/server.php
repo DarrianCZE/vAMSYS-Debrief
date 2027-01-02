@@ -367,6 +367,43 @@ test('what a visitor finds out about private files never counts for the security
     $checks->browserSaw('x', '', 1001, true);
     same([true, true], [$checks->privateFilesFine(1002, false), $checks->privateFilesFine(1002)], 'an answer that nobody asked for changes nothing');
 });
+test('a stranger who keeps asking can\'t take the test file of an owner without a login away', function () use ($lastFolder): void {
+    $store = temporaryStore();
+    $folder = $lastFolder();
+    $blocked = new Checks($store, static fn (): ?array => null);
+    $files = static fn (): int => count(glob("$folder/probe-*") ?: []);
+    $owner = $blocked->privateFiles(1000, false);
+    for ($i = 0; $i < 200; $i++) {
+        $blocked->browserSaw($blocked->privateFiles(1000 + $i, false)['id'], '', 1000 + $i, false);
+    }
+    same(['fine', true, 1], [$blocked->browserSaw($owner['id'], '', 1200, false), $blocked->privateFilesFine(1200, false), $files()]);
+    // Everybody has at least five minutes to answer, and old files don't stay.
+    $late = $blocked->privateFiles(1299, false);
+    same($owner['id'], $late['id']);
+    $next = $blocked->privateFiles(1300, false);
+    yes($next['id'] !== $late['id'], 'a new one in time');
+    same(['fine', 2], [$blocked->browserSaw($late['id'], '', 1598, false), $files()]);
+    $blocked->privateFiles(1601, false);
+    same('open', $blocked->browserSaw($late['id'], '', 1601, false), 'this one is gone');
+    yes($files() <= 2, 'nobody can fill the disk');
+    // If one was really open, the next look has another name, so that nothing between can answer from its memory.
+    $open = $blocked->privateFiles(1602, false);
+    same('open', $blocked->browserSaw($open['id'], (string) file_get_contents("$folder/probe-visitor-$open[id].txt"), 1602, false));
+    yes($blocked->privateFiles(1603, false)['id'] !== $open['id'], 'the same name again');
+    // While our server looks itself, others don't take its file away either.
+    $busy = new Checks($store, static function (string $origin, string $path) use ($blocked, $folder): array {
+        for ($i = 0; $i < 60; $i++) {
+            $blocked->privateFiles(1604, false);
+        }
+        $file = "$folder/" . basename($path);
+        return str_ends_with($path, 'icon.svg') ? [200, '', '<svg></svg>'] : (is_file($file) ? [200, '', (string) file_get_contents($file)] : [404, '', '']);
+    });
+    same('open', $busy->privateFiles(1604, false)['result']);
+    // A damaged file is never used.
+    array_map('unlink', glob("$folder/probe-*") ?: []);
+    file_put_contents("$folder/probe-visitor-" . str_repeat('a', 16) . '.txt', 'Debrief test file');
+    yes($blocked->privateFiles(time(), false)['id'] !== str_repeat('a', 16), 'without its text, an open file would look closed');
+});
 test('our server calls the address in the settings, and before there is one, only a plain one', function (): void {
     $before = $_SERVER;
     $asked = [];

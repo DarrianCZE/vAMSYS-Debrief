@@ -91,8 +91,8 @@ $has = static function (string $text, string ...$parts): void {
 test('the check of the Operations API: a text report without a value, a secret or a name', function () use ($operations, $checkOperations, $has): void {
     $answer = $checkOperations($http = $operations());
     same('fine', $answer['state']);
-    $has($answer['report'], 'Debrief ' . DEBRIEF_VERSION, '2027-01-05', 'GET /airports', 'Everything Debrief needs is there.', 'registration: text 1', 'Event: 2', 'Tour: 1', 'without a picture: 1', 'in 2026: 3', 'cdn.example.com', 'criteria[].departure_airport_id', 'legs[].departure_airport_id', 'Values of filters[].type: networks, ranks', 'First check');
-    yes(!preg_match('/SECRET|OPS-TOKEN|XAAA|B738|7654|187|4321/', $answer['report']), $answer['report']);
+    $has($answer['report'], 'Debrief ' . DEBRIEF_VERSION, '2027-01-05', 'GET /airports', 'Everything Debrief needs is there.', 'registration: text 1', 'Event: 2', 'Tour: 1', 'without a picture: 1', 'in 2026: 3', 'Pictures come from: 1 other server', 'criteria[].departure_airport_id', 'legs[].departure_airport_id', 'Values of filters[].type: networks, ranks', 'First check');
+    yes(!preg_match('/SECRET|OPS-TOKEN|XAAA|B738|7654|187|4321|example\.com/', $answer['report']), $answer['report']);
     yes(count($http->asked) <= 20, count($http->asked) . ' requests');
     same([], array_filter($http->asked, static fn ($r): bool => str_contains($r->path, 'registrations') || str_contains($r->path, 'logbooks') || str_contains($r->path, 'pilots')));
 });
@@ -103,6 +103,23 @@ test('the general list, which has the personal rosters of other pilots, is never
     yes(!str_contains($report, 'PersonalRoster'), $report);
     yes(!Debrief\Vamsys\Address::isAllowed('/api/v3/operations/activities'), 'nothing in Debrief may ask for it');
     same([101 => 'Event', 102 => 'Tour', 104 => 'CommunityGoal'], $store->read('api-shape')['activities']);
+});
+test('pictures: only servers that every airline uses are named, because another one could say which airline this is', function () use ($operations, $checkOperations, $activity, $has): void {
+    $pictures = static fn (?string ...$all): string => $checkOperations($operations(['/activities/events' => ['data' => array_map(static fn (?string $picture, int $i): array => $activity($i, 'Event', ['image' => $picture]), $all, array_keys($all)), 'meta' => []], '/activities/tours' => ['data' => []], '/activities/community-goals' => ['data' => []]]))['report'];
+    $has($pictures('https://cdn.vamsys.xyz/a.jpg', 'https://PLACEHOLD.co/600x400', 'https://our-airline.example/a.jpg', 'https://our-airline.example/b.jpg', 'https://jane.example/c.jpg'), "Pictures come from: cdn.vamsys.xyz, placehold.co, 2 other servers\n");
+    $has($pictures('https://cdn.vamsys.xyz/a.jpg'), "Pictures come from: cdn.vamsys.xyz\n");
+    $has($pictures(null, 'x'), "Pictures come from: nowhere\n");
+    yes(!preg_match('/our-airline|jane/', $pictures('https://our-airline.example/a.jpg', 'https://jane.example/c.jpg')), 'the name of a server');
+});
+test('names that an older version saved don\'t stay, also of lists that are no longer checked', function () use ($operations, $checkOperations): void {
+    $store = temporaryStore();
+    $old = ['id' => ['int' => 1], 'John_Smith' => ['int' => 1]];
+    $store->write('api-shape', ['checked' => ['operations' => '2026-12-01', 'pilot' => '2026-12-02'], 'operations' => ['/activities' => $old, '/airports' => $old, '/fleet' => 'damaged'], 'pilot' => ['/badges' => $old, '/activities/{id}/progress' => $old]]);
+    same('2026-12-01', $checkOperations($operations(['/airports' => new Response(500)]), $store)['since']);
+    $saved = $store->read('api-shape');
+    yes(!str_contains(json_encode($saved), 'John'), json_encode($saved));
+    $clean = ['id' => ['int' => 1], '(unknown name)' => ['int' => 1]];
+    same([false, $clean, $clean, $clean, '2026-12-02'], [isset($saved['operations']['/activities']), $saved['operations']['/airports'], $saved['pilot']['/badges'], $saved['pilot']['/activities/{id}/progress'], $saved['checked']['pilot']]);
 });
 test('the check notices what changed, and says it first', function () use ($operations, $checkOperations, $has): void {
     $store = temporaryStore();

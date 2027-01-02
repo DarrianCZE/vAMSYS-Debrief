@@ -69,7 +69,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 
 **Check of the vAMSYS API**
 - A missing field, another type, a new field and a new word are found, and reported once; a small or empty sample is no change
-- The report and the saved shape never contain a value, a name, an ID, the secret, a token or the text of an error. That includes names and IDs in the place of a field name
+- The report and the saved shape never contain a value, a name, an ID, the secret, a token or the text of an error. That includes names and IDs in the place of a field name, names of servers that could say which airline it is, and names that an older version saved
 - Calls that fail are in the report, and the others go on
 - The fields Debrief needs are compared with the files in `docs/vendor/`. Without these files, the test is listed as skipped
 - Registrations and logbooks, which name pilots, can't be asked for
@@ -209,7 +209,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - No code is created, and no input accepted, over plain HTTP or while private files can be opened from the web
 - After the setup, every setup address refuses, also with damaged, missing and emptied settings
 - A made-up address in the request never makes the server call another site, also when an IP address is written as a number or shortened, and after the setup only the address in the settings is asked
-- A stranger can check private files only for the setup code: the result never counts in the console or the setup, made-up answers change nothing, and many checks don't block staff
+- A stranger can check private files only for the setup code: the result never counts in the console or the setup, made-up answers change nothing, and many checks block neither staff nor an owner without a login
 - A wrong or expired code never writes a new one by itself. The page checks the private files first
 - Progress is kept after leaving and coming back
 - The client ID, redirect URI, privacy policy link, staff list, consent texts and updater switch refuse to change with a staff login alone; the code alone opens only the staff list

@@ -15,8 +15,8 @@ final readonly class Checks
     /** Until when each PHP version gets security fixes. */
     private const PHP_UNTIL = ['8.3' => '2027-12-31', '8.4' => '2028-12-31', '8.5' => '2029-12-31'];
     private const FRESH = 600;
-    /** So many test files of visitors may wait for an answer. */
-    private const WAITING = 50;
+    /** So many seconds, all visitors get the same test file. Then there are at least as many left to answer. */
+    private const SHARED = 300;
     private const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
 
     /** @param \Closure(string, string): ?array $get asks our own server for a page, see OwnSite */
@@ -47,19 +47,18 @@ final readonly class Checks
                 @unlink($old);
             }
         }
-        if (!$known) {
-            // Nobody can fill the disk, or keep others from checking: the oldest ones of visitors go first.
-            $waiting = glob($this->store->folder . '/probe-visitor-*.txt') ?: [];
-            usort($waiting, static fn (string $a, string $b): int => (int) @filemtime($a) <=> (int) @filemtime($b));
-            array_map(static fn (string $old): bool => @unlink($old), array_slice($waiting, 0, max(0, count($waiting) - self::WAITING + 1)));
-        }
-        $secret = bin2hex(random_bytes(16));
-        // Several people may check at the same time, so each check has its own file.
-        $id = substr(hash('sha256', $secret), 0, 16);
+        // Each check of staff has its own file, because several may check at the same time. Visitors share one: so
+        // nobody can fill the disk, and a stranger who keeps asking takes nothing away from the owner.
+        $shared = $known ? null : $this->shared($now);
+        $secret = $shared ?? bin2hex(random_bytes(16));
+        $id = self::id($secret);
         $name = self::probe($id, $known);
         $file = $this->store->folder . "/$name";
-        if (@file_put_contents($file, "Debrief test file $secret") === false) {
-            return ['result' => 'open'];
+        if ($shared === null) {
+            if (@file_put_contents($file, "Debrief test file $secret") === false) {
+                return ['result' => 'open'];
+            }
+            @touch($file, $now); // its age is compared with our clock, and the disk can have another one
         }
         $paths = [Address::folder() . "../var/$name", Address::folder() . "var/$name"];
         // A firewall of the host may turn our own request away. "Not found" would then mean nothing,
@@ -78,9 +77,27 @@ final readonly class Checks
                 return ['result' => 'open'];
             }
         }
-        @unlink($file);
+        $known && @unlink($file);
         $this->note($now, true, $known);
         return ['result' => 'fine'];
+    }
+
+    /** What is in the test file that visitors share at the moment, or null if it is time for a new one. */
+    private function shared(int $now): ?string
+    {
+        foreach (glob($this->store->folder . '/probe-visitor-*.txt') ?: [] as $file) {
+            $fresh = $now - (int) @filemtime($file) < self::SHARED;
+            // One that is being written at this moment doesn't have its text yet.
+            if ($fresh && preg_match('/^Debrief test file ([0-9a-f]{32})$/D', (string) @file_get_contents($file), $m) === 1 && basename($file) === self::probe(self::id($m[1]), false)) {
+                return $m[1];
+            }
+        }
+        return null;
+    }
+
+    private static function id(string $secret): string
+    {
+        return substr(hash('sha256', $secret), 0, 16);
     }
 
     /**
@@ -111,8 +128,9 @@ final readonly class Checks
         if (preg_match('/^[0-9a-f]{16}$/D', $id) !== 1 || !is_file($file)) {
             return 'open';
         }
-        @unlink($file);
-        $open = preg_match('/Debrief test file ([0-9a-f]{32})/', $text, $m) === 1 && str_starts_with(hash('sha256', $m[1]), $id);
+        $open = preg_match('/Debrief test file ([0-9a-f]{32})/', $text, $m) === 1 && self::id($m[1]) === $id;
+        // Others may still have to answer for a shared one. But once it was open, the next look needs a new name.
+        ($known || $open) && @unlink($file);
         $this->note($now, !$open, $known);
         return $open ? 'open' : 'fine';
     }

@@ -18,6 +18,8 @@ final class ApiCheck
     private const FILE = 'api-shape';
     /** So many activities are tried to see whether their progress is still there. */
     private const SAMPLE = 12;
+    /** Servers of pictures that have nothing to do with one airline: the one of vAMSYS, and the one of its placeholders. */
+    private const PICTURES = [Address::PICTURES, 'https://placehold.co/'];
 
     /** @var list<array{string, string}> the call, and what is wrong */
     private array $problems = [];
@@ -149,11 +151,11 @@ final class ApiCheck
         if ($entries === null) {
             $why = $answer->status === 0 ? 'no answer' : ($answer->status !== 200 ? "HTTP $answer->status" : 'no JSON, or without "data"');
             $this->problems[] = [$call, $why];
-            $this->shapes[$call] ??= Shape::clean($this->store->read(self::FILE)[$api][$call] ?? []);
+            $this->shapes[$call] ??= $this->saved()[$api][$call] ?? [];
             return;
         }
         $shape = Shape::of($entries);
-        $old = Shape::clean($this->store->read(self::FILE)[$api][$call] ?? []);
+        $old = $this->saved()[$api][$call] ?? [];
         $name = static fn (string $line): array => [$call, $line];
         $this->problems = [...$this->problems, ...array_map($name, Shape::problems($shape, Expected::NEEDS[$api][$call] ?? []))];
         $this->changes = [...$this->changes, ...array_map($name, Shape::changes($old, $shape))];
@@ -210,12 +212,16 @@ final class ApiCheck
         foreach ($activities as $activity) {
             foreach (['image', 'image_dark'] as $field) {
                 $host = parse_url((string) self::text($activity, $field), PHP_URL_HOST);
-                if (is_string($host) && preg_match('/^[a-z0-9.\-]{1,80}$/Di', $host) === 1) {
+                if (is_string($host)) {
                     $hosts[strtolower($host)] = true;
                 }
             }
         }
-        return [...$lines, '   Pictures come from: ' . (implode(', ', array_slice(array_keys($hosts), 0, 5)) ?: 'nowhere')];
+        // The name of any other server could say which airline this is, or even belong to a person.
+        $known = array_intersect(array_map(static fn (string $address): string => (string) parse_url($address, PHP_URL_HOST), self::PICTURES), array_map(strval(...), array_keys($hosts)));
+        $others = count($hosts) - count($known);
+        $names = [...$known, ...($others === 0 ? [] : [$others === 1 ? '1 other server' : "$others other servers"])];
+        return [...$lines, '   Pictures come from: ' . (implode(', ', $names) ?: 'nowhere')];
     }
 
     private static function text(array $entry, string $field): ?string
@@ -237,7 +243,7 @@ final class ApiCheck
      */
     private function finish(string $api, array $facts, array $keep = []): array
     {
-        $saved = $this->store->read(self::FILE) ?? [];
+        $saved = $this->saved();
         $last = is_string($saved['checked'][$api] ?? null) ? $saved['checked'][$api] : null;
         $list = static fn (array $lines): array => array_map(static fn (array $line): string => "- GET $line[0]: $line[1]", $lines);
         $report = [
@@ -247,12 +253,29 @@ final class ApiCheck
             'FACTS', ...$facts, '',
             'FIELDS: how many entries have which type', ...array_slice($this->calls, 1), '',
         ];
-        unset($saved['format']);
         $this->store->write(self::FILE, $keep + ['checked' => [$api => $this->today] + ($saved['checked'] ?? []), $api => $this->shapes + ($saved[$api] ?? [])] + $saved);
         return [
             'state' => $this->problems !== [] ? 'problem' : ($this->changes !== [] ? 'changed' : 'fine'), 'report' => implode("\n", $report),
             'problems' => $this->problems, 'changes' => $this->changes, 'lists' => count($this->shapes), 'since' => $last,
         ];
+    }
+
+    /**
+     * What earlier checks have saved. Versions before 0.13.2 also saved names that we don't know, and
+     * a list that is no longer checked. Neither is used or saved again.
+     *
+     * @return array<string, mixed>
+     */
+    private function saved(): array
+    {
+        $saved = $this->store->read(self::FILE) ?? [];
+        unset($saved['format']);
+        foreach (Expected::NEEDS as $api => $calls) {
+            if (isset($saved[$api])) {
+                $saved[$api] = array_map(Shape::clean(...), array_filter(array_intersect_key((array) $saved[$api], $calls), 'is_array'));
+            }
+        }
+        return $saved;
     }
 
     /** The day of the last check, or null */
