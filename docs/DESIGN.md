@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built and waits for the owner's live test: consent, queue, login, live data, the real console and setup, and the airline data download. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built, and the owner is testing it live: consent, queue, login, live data, the real console and setup, and the airline data download. The "Version" row has an approved design and isn't built yet. Updates aren't built yet.
 
 | Review step | Status |
 |---|---|
@@ -745,7 +745,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    2. Saving and sharing (section 9). *Built.*
    3. The map of the year, from its approved design (section 9). *Built and approved.*
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
-3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built.* **Stop for the owner's live test.**
+3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built. The owner's live test is under way: the setup and a complete visit work.* **Stop until the owner is happy with it.**
 4. **Updates and hardening.**
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. **Stop: the owner compares them with the design.**
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.

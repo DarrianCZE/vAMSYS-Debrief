@@ -214,7 +214,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot whose hours were transferred from another VA
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
-- [ ] Set up a new installation from an empty folder, only in the browser
+- [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn the globe on an old phone: it stays smooth, and taps and swipes still change the slide
 - [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
