@@ -108,7 +108,7 @@ describe('the pilot and the airline', () => {
     assert.deepEqual([both.spoken, landings.spoken, share.spoken], [`You and the airline. ${soft} ${one}`, `You and the airline. ${soft}`, `You and the airline. ${one}`]);
     assert.deepEqual([landings.words, share.words], [['You and the airline', soft], ['You and the airline', one]]);
     Object.values(LINES).forEach(([sentence], i) => { assert.equal(lines[i].line, sentence); assert.ok(lines[i].spoken.includes(sentence), lines[i].spoken); });
-    assert.equal(lines[0].spoken, `148 flights, Alex. 312 hours in the air. ${LINES.flights[0]} That is 13 days without touching the ground.`);
+    assert.equal(lines[0].spoken, `148 flights, Alex. 312 flight hours. ${LINES.flights[0]} That is 13 full days in the cockpit.`);
   });
   test('without a comparison, nothing of it is there', async () => {
     const page = await consent({ width: 390, height: 844 });

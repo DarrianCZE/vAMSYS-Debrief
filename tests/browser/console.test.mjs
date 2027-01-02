@@ -497,7 +497,7 @@ describe('sections', () => {
   });
   test('texts: own versions, plurals, and the way back to the standard text', async () => {
     const page = await show('texts');
-    await page.run(fill('Search', 'hour in the air'));
+    await page.run(fill('Search', 'flight hour'));
     assert.equal(await page.run(text('.text-count')), '1 text found');
     await page.run(press('Edit flights.hours'));
     await page.run(fill('One', 'hour aloft'));

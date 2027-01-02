@@ -503,7 +503,7 @@ Everything except the layout, the animations and how statistics are calculated c
 - **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
 - **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
 - **A VA's own list of titles is never changed by the app.** When a version brings new rules, staff find them under "Add a rule". Only installations without a list of their own get the new standard list (owner's decision; it is an exception from the rule that an update keeps everything as it was).
-- **Single texts with a plural** ("hour in the air" and "hours in the air") can be replaced, too. Both forms are then needed. The thank-you message can have up to 400 characters.
+- **Single texts with a plural** ("flight hour" and "flight hours") can be replaced, too. Both forms are then needed. The thank-you message can have up to 400 characters.
 
 ### Setup page
 

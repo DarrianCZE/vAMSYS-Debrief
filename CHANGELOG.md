@@ -9,6 +9,7 @@ What changed in each version, in plain language for the staff of virtual airline
 - The heading "Your favourite tails" is now "Your favourite aircraft". If you have your own version of this text, it stays as it is.
 - On a white background, all cabin windows of "Passengers" can be seen now, and on a dark primary colour the aircraft of "Longest flight".
 - The hours on "Flights and hours" and "Summary" are now the ones vAMSYS credits. Before, they were only the time from takeoff to landing, so they were lower than in vAMSYS in airlines that also credit taxiing.
+- So the slide "Flights and hours" now says "flight hours" and "That is 13 full days in the cockpit." instead of "hours in the air" and "without touching the ground". If you have your own version of these texts, it stays as it is.
 - New slide "You and the airline": it tells pilots how much softer their landings were than the airline's average, and how many of the airline's flights were theirs. It is off until you switch it on under "Slides".
 - While "You and the airline" is on, five other slides can get one more line: "Flights and hours", "Distance", "Passengers", "Cargo" and "Longest flight". For example, "Your flights were 20% longer than the average at Example Virtual."
 - Only good news is shown. Nothing is compared in airlines with fewer than 20 pilots or 500 accepted PIREPs in the year, or for a pilot who flew more than 20% of them.

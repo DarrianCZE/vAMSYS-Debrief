@@ -100,8 +100,8 @@ return [
     'welcome.text.no_name' => 'A flying year at {va_name}.',
     'flights.flights' => ['one' => 'flight, {first_name}.', 'other' => 'flights, {first_name}.'],
     'flights.flights.no_name' => ['one' => 'flight', 'other' => 'flights'],
-    'flights.hours' => ['one' => 'hour in the air', 'other' => 'hours in the air'],
-    'flights.days' => 'That is {number} days without touching the ground.',
+    'flights.hours' => ['one' => 'flight hour', 'other' => 'flight hours'],
+    'flights.days' => 'That is {number} full days in the cockpit.',
     // The ".compare" texts: with the airline's average or total only. Never write that somebody is better than other pilots.
     'flights.compare' => 'Your flights were {percent} longer than the average at {va_name}.',
     'distance.heading' => 'You covered',
