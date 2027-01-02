@@ -12,5 +12,7 @@ final class Keys
 {
     /** @var list<string> */
     public const PUBLIC = [
+        'LmGKeSLGuINceQVFpAZt6ZKJq2Zf62SHw/Z1vUgLLpI=',
+        'eOa4MsoLOZRTCFCZpbiYSonQf+AwzOWYl7RYhBJNrVM=',
     ];
 }
