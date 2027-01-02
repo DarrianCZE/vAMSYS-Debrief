@@ -300,7 +300,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Log in and check that the consent page shows the right scopes and privacy policy
 - [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`. Until 0.11.0, the hours were too low in airlines that credit taxiing
 - [ ] Check the top airports, smoothest landing and longest flight by hand
-- [ ] Check aircraft types, registrations and activities against the logbook
+- [ ] Check aircraft types and registrations against the logbook (the activities are right, 2 January 2027)
 - [ ] Reload: the app asks for a new login
 - [ ] Refuse consent: a friendly message appears
 - [ ] Revoke access in vAMSYS, then try again
@@ -312,7 +312,9 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Run the check under "Debug tools" in the live version, with both parts, and use the report to answer question 17 in VAMSYS-API.md
 - [ ] Post a link to Debrief in Discord and another app. Do the picture and the text appear? A firewall of the host could block these apps
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
-- [ ] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS. Do the banners appear, and how long does the download take?
+- [x] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS (2 January 2027: they are right, and the banner appears)
+- [x] Look at the own slides in 0.12.2: a completed tour with a registration says "Completed", and the bars have the colours of the airline (2 January 2027)
+- [ ] Note how long the download of the airline data takes with the banners
 - [ ] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the five lines. Is the longer flight time believable?
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
