@@ -159,11 +159,41 @@ test('comparisons with the airline are only in the demo until they are switched 
     same([Need::FirstName, Need::Pireps, Need::AirportNames], $registry->needs(['flights', 'distance', 'longest']), 'so the consent text stays as it is');
     // The demo has all of them.
     $demo = Registry::standard(demo: true);
-    same([true, true], [in_array('airline', $demo->ids(), true), Comparisons::areIn($demo->needs(['flights']))]);
+    same([true, true], [in_array('airline', $demo->ids(), true), Comparisons::areIn($demo->needs(['flights', 'airline']))]);
     $page = ConsolePage::settings(Config::fromArray(['app' => ['demo' => true]])->values, [], 2026, demo: true);
     same(['flights', 'distance', 'passengers', 'cargo', 'longest', 'airline'], array_column(array_intersect_key($page['story']['slides'], $compared($page['story']['slides'])), 'id'));
     yes(isset($page['texts']['airline.heading'], $page['texts']['flights.compare'], $page['texts']['consent.compare']), 'the texts are there, too');
     yes(isset($page['texts']['landing.heading'], $page['texts']['slide.landing'], $page['texts']['consent.load']), 'all other texts are there');
+});
+test('other slides compare the pilot with the airline only while the slide "You and the airline" is on', function () use ($demo): void {
+    $registry = Registry::standard(demo: true);
+    $lines = ['flights' => 'longer', 'distance' => 'one_in', 'passengers' => 'more', 'cargo' => 'more', 'longest' => 'times'];
+    $facts = static function (array $slides) use ($demo, $registry, $lines): array {
+        $data = array_column(DemoStory::build('alex', 2026, ['slides' => $slides] + $demo, $registry)['slides'], 'data', 'id');
+        return array_map(static fn (string $id, string $fact): bool => $data[$id][$fact] !== null, array_keys($lines), $lines);
+    };
+    $slides = array_keys($lines);
+    same(array_fill(0, 5, false), $facts($slides));
+    same(array_fill(0, 5, true), $facts([...$slides, 'airline']));
+    same(array_fill(0, 5, true), $facts(['airline', ...$slides]), 'wherever it stands');
+    same(false, Comparisons::areIn($registry->needs($slides)), 'so the consent text doesn\'t name a comparison');
+    same([Need::AirlineTime, Need::AirlineDistance, Need::AirlinePassengers, Need::AirlineCargo, Need::AirlineTotals], array_values(array_filter($registry->needs([...$slides, 'airline']), static fn (Need $need): bool => Comparisons::areIn([$need]))));
+});
+test('a slide gets the airline\'s totals only if the consent text says so', function () use ($demo): void {
+    $folder = sys_get_temp_dir() . '/debrief-slides-' . bin2hex(random_bytes(6));
+    $make = static function (string $id, string $needs) use ($folder): void {
+        mkdir("$folder/$id", recursive: true);
+        file_put_contents("$folder/$id/Slide.php", "<?php use Debrief\\Slides\\{Need, Slide, SlideContext}; use Debrief\\Stats\\YearStats; return new class implements Slide { public function needs(): array { return [$needs]; } public function data(YearStats \$stats, SlideContext \$context): ?array { return ['knows' => \$context->airline !== null]; } };");
+    };
+    $make('honest', 'Need::Pireps, Need::AirlineTotals');
+    $make('silent', 'Need::Pireps');
+    try {
+        $slides = DemoStory::build('alex', 2026, ['slides' => ['honest', 'silent']] + $demo, new Registry([$folder], compares: true))['slides'];
+        same(['honest' => ['knows' => true], 'silent' => ['knows' => false]], array_column($slides, 'data', 'id'));
+    } finally {
+        array_map(unlink(...), glob("$folder/*/Slide.php"));
+        array_map(rmdir(...), [...glob("$folder/*"), $folder]);
+    }
 });
 test('the consent text mentions the comparison only while its slide is on', function (): void {
     $sentence = 'It also compares your flights and average landing rate with the totals of the whole airline.';

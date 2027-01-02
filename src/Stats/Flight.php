@@ -22,6 +22,8 @@ final readonly class Flight
         public int $to,
         public DateTimeImmutable $departure,
         public int $minutes,
+        /** The time the airline gives for it, with or without taxiing. Only for comparing it with the airline's total, which is the sum of these. */
+        public int $credited,
         public int $distance,
         public ?int $landingRate,
         public ?string $network,
@@ -54,6 +56,7 @@ final readonly class Flight
             return null;
         }
         $network = $pirep['network'] ?? null;
+        $credited = self::int($pirep['credits'] ?? null);
         return new self(
             $id,
             self::int($pirep['booking_id'] ?? null),
@@ -62,6 +65,8 @@ final readonly class Flight
             $to,
             $departure,
             $minutes,
+            // Without a believable one, 0: that makes the pilot's average lower, and never flatters.
+            $credited !== null && $credited > 0 && $credited <= self::MAX_MINUTES ? $credited : 0,
             max(0, self::int($pirep['distance'] ?? null) ?? 0),
             self::int($pirep['landing_rate'] ?? null),
             is_string($network) && $network !== '' ? $network : null,

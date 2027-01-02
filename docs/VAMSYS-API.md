@@ -86,7 +86,7 @@ Parameters: pagination, `filter[status]`, and `sort` with `id`, `created_at` or 
 | `departure_time`, `arrival_time` | ISO 8601, null | Actual takeoff and landing |
 | `flight_time` | int, null | **Minutes**, takeoff to landing |
 | `block_time` | int, null | **Minutes** |
-| `credits` | int, null | Credited time in minutes |
+| `credits` | int, null | Credited time in **minutes**. With or without taxiing, depending on a setting of the airline, and 0 for types of flights that earn no hours. Not seen in detail in a live test yet |
 | `distance` | int, null | Nautical miles |
 | `fuel_used` | int, null | Kilograms |
 | `landing_rate` | int, null | Feet per minute, normally negative |
@@ -184,9 +184,11 @@ Confirm these in a live test. Until then, the app must handle either answer.
     - ~~in which form `period` comes back, and whether both days are included~~ As plain dates, and both are included: two halves of a year add up to the whole (live test on 2 January 2027)
     - whether the days are in UTC. In the same test, times in `from` and `to` made no difference, so vAMSYS seems to read only the date. This matters only for flights around New Year
     - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count. On a day with accepted PIREPs only, it was the same as in Orwell's statistics, but cut to a whole number (live test on 2 January 2027). That makes the airline's average softer by less than 1 foot per minute, so it never flatters a pilot too much
-    - **whether `flightTime.seconds` is the block time.** In the same test, it was clearly higher than "Time Flown" in Orwell's statistics for the same PIREPs, by about as much as taxiing takes. The Pilot API's `flight_time` is only from takeoff to landing, and `block_time` has the taxiing. If this is confirmed, the comparison must use `block_time` of the pilot's flights, or the flights of every pilot look shorter than they are
+    - ~~what `flightTime.seconds` is~~ The credited time. The times of all PIREPs of one day in Orwell's list (column "Time") add up to it, apart from the seconds that the list cuts off (live test on 2 January 2027). So it is compared with `credits` of the pilot's flights
+    - whether `credits` in the Pilot API is the time in that column. Until this is seen, a missing or strange value counts as 0, which never flatters a pilot
     - whether `transport.distanceFlown` is the sum of what the Pilot API calls `distance`. It was the same as "Distance Flown" in Orwell's statistics
     - whether these totals, passengers and cargo cover only accepted PIREPs. The test day had no others. If rejected ones are in them, the airline's averages are a little too high, which never flatters a pilot
+    - whether passengers and cargo are the ones of the PIREPs. Orwell's "Fleet Logbook" shows them with the unit of the cargo, but only for at least two days. So run the tool for both days, and add up the results
     - whether `transport.cargo` is in kg or in lbs. The documentation says "kg or lbs based on airline settings", but bookings are in kg. In lbs, the comparison would be wrong
     - whether `accepted` also includes PIREPs with the status `complete`. On the day the owner compared, every flight was `accepted`, so this is still open. It matters little if vAMSYS no longer uses `complete`
 

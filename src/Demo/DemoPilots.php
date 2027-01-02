@@ -302,6 +302,7 @@ final class DemoPilots
             'type' => 'scheduled',
             'status' => 'accepted',
             'created_at' => $values['departure_time'],
+            'credits' => $values['flight_time'], // as in an airline that gives no time for taxiing
             'deleted_at' => null,
         ];
     }

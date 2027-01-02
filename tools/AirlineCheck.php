@@ -80,9 +80,9 @@ final class AirlineCheck
             "5. Compare $day with the list of PIREPs in Orwell",
             ...self::totals($answers['day']),
             '   - Count the PIREPs of this day with the status "accepted" and those with "complete". Which of them make up the accepted ones above?',
-            '   - Add up the flight time of the accepted PIREPs. Is it the one above? If not, does it fit with the rejected, invalidated or manual ones?',
+            '   - Add up the column "Time" of the accepted PIREPs, which is the credited time. Is it the one above? The list has no seconds, so up to a minute for each flight is missing.',
             '   - Do the same with the distance. vAMSYS has a planned and a flown one, so note which of them fits.',
-            '   - Do the same with passengers and cargo, which are in the details of each PIREP. Is the cargo in kg or in lbs?',
+            '   - Do the same with passengers and cargo. The "Fleet Logbook" in the statistics shows them with the unit of the cargo, but only for at least two days, such as this one and the next. So run this for both days and add up the results.',
             '   - Work out the average landing rate from the list: with and without rates of 0, positive or missing ones, and with and without rejected PIREPs. Which one is the average above?',
         ];
     }

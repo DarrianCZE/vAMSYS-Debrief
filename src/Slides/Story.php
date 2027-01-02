@@ -26,7 +26,9 @@ final class Story
             if ($stats->flights() < 3 && !in_array($id, self::SHORT, true)) {
                 continue;
             }
-            $data = $registry->get($id)?->data($stats, $context);
+            // The consent text names what is compared from the same needs, so a slide can't compare more than it says.
+            $compares = Comparisons::areIn($registry->needsOf($id, $ids));
+            $data = $registry->get($id)?->data($stats, $compares ? $context : $context->withoutAirline());
             if ($data !== null) {
                 $slides[] = ['id' => $id, 'data' => $data];
             }

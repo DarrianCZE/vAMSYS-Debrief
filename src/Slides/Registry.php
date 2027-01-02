@@ -78,12 +78,24 @@ final class Registry
     {
         $needs = [];
         foreach ($ids as $id) {
-            foreach ($this->get($id)?->needs() ?? [] as $need) {
-                if ($this->compares || !in_array($need, Comparisons::LINES, true)) {
-                    $needs[$need->name] = $need;
-                }
+            foreach ($this->needsOf($id, $ids) as $need) {
+                $needs[$need->name] = $need;
             }
         }
         return array_values($needs);
+    }
+
+    /**
+     * What one slide needs. Its line with a comparison depends on the others: the slide "You and the
+     * airline" switches all lines on and off, so that no VA compares its pilots without choosing to.
+     *
+     * @param list<string> $ids all slides in use
+     * @return list<Need>
+     */
+    public function needsOf(string $id, array $ids): array
+    {
+        $needs = $this->get($id)?->needs() ?? [];
+        $lines = $this->compares && in_array(Comparisons::SLIDE, $ids, true);
+        return $lines ? $needs : array_values(array_filter($needs, static fn (Need $need): bool => !in_array($need, Comparisons::LINES, true)));
     }
 }

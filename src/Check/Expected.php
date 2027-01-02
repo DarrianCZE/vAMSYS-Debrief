@@ -20,7 +20,7 @@ final class Expected
             '/user' => ['first_name' => 'text'],
             '/profile' => ['id' => 'int', 'banned' => 'bool'],
             '/pireps' => [
-                'id' => 'int', 'booking_id' => 'int null', 'aircraft_id' => 'int null', 'departure_id' => 'int null', 'arrival_id' => 'int null', 'departure_time' => 'time null', 'flight_time' => 'int null',
+                'id' => 'int', 'booking_id' => 'int null', 'aircraft_id' => 'int null', 'departure_id' => 'int null', 'arrival_id' => 'int null', 'departure_time' => 'time null', 'flight_time' => 'int null', 'credits' => 'int null',
                 'distance' => 'int null', 'landing_rate' => 'int null', 'network' => 'text null', 'type' => 'text', 'status' => 'text', 'created_at' => 'time null', 'deleted_at' => 'time null',
             ],
             '/bookings' => ['id' => 'int', 'passengers' => 'int null', 'cargo' => 'int null'],

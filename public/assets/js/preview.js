@@ -12,6 +12,8 @@ export const SLIDE_NAMES = {
   aircraft: 'Aircraft', activities: 'Activities', month: 'Busiest month', records: 'Records', longest: 'Longest flight', landing: 'Smoothest landing', airline: 'You and the airline', title: 'Pilot title',
   networks: 'Online networks', badges: 'Badges', thanks: 'Thank you', summary: 'Summary',
 };
+/** Slide => the value with its comparison, which pilots only see while the slide "You and the airline" is on. */
+const LINES = { flights: 'longer', distance: 'one_in', passengers: 'more', cargo: 'more', longest: 'times' };
 export const slideName = (id) => SLIDE_NAMES[id] ?? id;
 
 /**
@@ -31,6 +33,7 @@ export function createPreview({ story, settings, look, texts, start }) {
     const values = settings();
     const data = structuredClone(all.get(id).data);
     const own = (title) => title && { ...title, name: values.titles.find((entry) => entry.rule === title.rule)?.name || null };
+    if (id in LINES && !values.slides.includes('airline')) data[LINES[id]] = null;
     if (id === 'flights') Object.assign(data, { flights: 148, minutes: 312 * 60 });
     if (id === 'title') Object.assign(data, own(rule ? exampleTitle(rule, all.get('month').data.month) : data));
     if (id === 'thanks') Object.assign(data, values.thanks);

@@ -315,7 +315,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 14 | Thank you | Short message from the VA's staff | Works |
 | 15 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
 
-**Only in the demo for now:** "You and the airline" (ID `airline`), right after the smoothest landing and off by default, and the line with a comparison on five slides. See "You and the airline" below.
+**Only in the demo for now:** "You and the airline" (ID `airline`), right after the smoothest landing and off by default, and the line with a comparison on five slides, which comes with it. See "You and the airline" below.
 
 **Off by default:** passengers carried and cargo (both need the bookings; passengers belongs after distance), online networks, badges earned this year, and custom static slides.
 
@@ -406,16 +406,17 @@ Compares the pilot with the airline's totals for the year, on a slide of its own
 | Landings | The pilot's average landing rate against the airline's. At least 10 landings, the coverage limit in section 6, and at least 5% softer. −164 against −200 is 18% softer | "Your landings were 18% softer than the average at Example Virtual." |
 | Share of flights | Accepted PIREPs of the airline divided by the pilot's flights, rounded to a whole number. Shown from 1 in 2 to 1 in 200 | "1 in every 84 flights at Example Virtual was yours." |
 
-**The line** stands on the slide it belongs to. Without a flattering comparison, that slide is exactly as it was.
+**The line** stands on the slide it belongs to, and only while the slide "You and the airline" is on (owner's decision). So no VA compares its pilots without choosing to, and there is no extra setting. It doesn't matter whether that slide itself has something to show for this pilot. Without a flattering comparison, the other slides are exactly as they were. A slide gets the airline's totals only if the consent text names what it compares; both come from the same list of needs.
 
 | Slide | Rule | Text |
 |---|---|---|
-| Flights and hours | Average flight time, at least 5% longer | "Your flights were 20% longer than the average at Example Virtual." |
+| Flights and hours | Average credited time, at least 5% longer | "Your flights were 20% longer than the average at Example Virtual." |
 | Distance | The airline's distance divided by the pilot's, from 1 in 2 to 1 in 200 | "1 in every 70 nautical miles flown at Example Virtual was yours." |
 | Passengers | Average for each flight, at least 5% more. Of the pilot, only flights whose booking is known | "You carried 12% more passengers per flight than the average at Example Virtual." |
 | Cargo | The same | "You carried 12% more cargo per flight than the average at Example Virtual." |
-| Longest flight | The pilot's longest flight divided by the airline's average flight, rounded down, from 2 | "That is 3 times as long as the average flight at Example Virtual." |
+| Longest flight | The credited time of the pilot's longest flight divided by the airline's average, rounded down, from 2 | "That is 3 times as long as the average flight at Example Virtual." |
 
+- **Flight time is compared as credited time** (`credits`), because vAMSYS adds that up for the airline. It includes taxiing or not, depending on a setting of the airline, so neither `flight_time` nor `block_time` fits everywhere. The slides still show `flight_time`. Without a credited time, a flight counts as 0 minutes, which never flatters a pilot.
 - **Percentages are rounded down.** The limits are checked before rounding.
 - **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
 - **Small airlines:** an average of few people can reveal what one of them did. Nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share of flights that can appear is 1 in 5.
@@ -426,13 +427,13 @@ Compares the pilot with the airline's totals for the year, on a slide of its own
 **Before pilots see it**
 
 1. **The consent text.** Approved by the owner on 2 January 2027. It names only what the slides in use compare, for example: "It also compares your flights, flight time, distance and average landing rate with the totals of the whole airline." Passengers and cargo are added with their slides.
-2. **The privacy documents.** The owner hasn't approved these changes yet:
+2. **The privacy documents.** The owner approved these changes on 2 January 2027. They go into the documents together with point 3, because VAs copy from them:
    - `GDPR.md`, "The totals": "**The totals** are the number of accepted PIREPs in the year, the average landing rate, the flight time, the distance, the passengers and the cargo, for the comparisons with the airline. vAMSYS calculates them; Debrief never receives the flights or pilots behind them."
    - `GDPR.md`, last paragraph about the comparison: "The comparisons load no new data about the pilot, but they are a new use of their flights, flight time, distance and landing rates, and with their slides also of passengers and cargo. So the consent text names exactly what is compared, and the VA's privacy policy must, too."
    - `GDPR.md`, "Consent": "With a comparison, one more sentence names what of the pilot is compared with the airline's totals."
    - `PRIVACY-POLICY.md`, the row "You and the airline": "**Comparison:** We compare your number of flights, flight time, distance and average landing rate with the totals of our whole airline. We don't use or show the data of any other single pilot." With Passengers or Cargo, the VA adds "passengers" or "cargo" to this list.
-3. **The live test** of how vAMSYS counts these totals, see question 16 in `VAMSYS-API.md`. Started on 2 January 2027: landing rate and distance fit. Open are the unit of the cargo, and the flight time. vAMSYS probably counts block time there. Then "Flights and hours" and "Longest flight" have to compare the pilot's `block_time`, which is in the same answer, so it needs no new request.
-4. **Open question to the owner: who switches the lines on?** They are on slides that are on by default. Without a switch, an update would compare the pilots of every VA, although its privacy policy doesn't say so yet. Recommended: the lines appear only while the slide "You and the airline" is on. That needs no new setting and no new design, and everything stays off until a VA wants it.
+3. **The live test** of how vAMSYS counts these totals, see question 16 in `VAMSYS-API.md`. Started on 2 January 2027: landing rate, distance and flight time are clear. Still open: whether passengers and cargo fit, and the unit of the cargo.
+4. **Who switches the lines on.** Decided by the owner on 2 January 2027: the slide "You and the airline" does, see "The line" above.
 
 Then set the constant to true, update the documents above and section 4 and 5, and say it under "Privacy changes" in the changelog.
 

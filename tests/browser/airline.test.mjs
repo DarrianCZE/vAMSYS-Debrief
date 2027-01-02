@@ -139,19 +139,38 @@ describe('the pilot and the airline', () => {
       assert.doesNotMatch(saved.html, /opacity/);
     }
   });
-  test('in the demo: the lines are on the normal slides, and the slide is among those that are off', async () => {
-    const page = await open('demo', '#screen=story&optional=1&still=1', { width: 390, height: 844 });
-    await page.until(`${slideId} === 'welcome'`);
-    const seen = [];
-    for (let i = 0; i < 20; i++) {
-      const id = await page.run(slideId);
-      if (await page.run(`document.querySelector('.slide :is(.comparison, .airline-page)') !== null`)) seen.push(id);
-      await page.key('ArrowRight');
+  test('in the demo: the slide is among those that are off, and the lines come and go with it', async () => {
+    for (const [hash, expected] of [['&optional=1', ['flights', 'distance', 'passengers', 'cargo', 'longest', 'airline']], ['', []]]) {
+      const page = await open('demo', `#screen=story${hash}&still=1`, { width: 390, height: 844 });
+      await page.until(`${slideId} === 'welcome'`);
+      const seen = [];
+      for (let i = 0; i < 20; i++) {
+        const id = await page.run(slideId);
+        if (await page.run(`document.querySelector('.slide :is(.comparison, .airline-page)') !== null`)) seen.push(id);
+        await page.key('ArrowRight');
+      }
+      assert.deepEqual(seen, expected, hash);
+      clean(page);
     }
-    assert.deepEqual(seen, ['flights', 'distance', 'passengers', 'cargo', 'longest', 'airline']);
-    await page.goto((await page.run('location.href')).replace(/#.*/, '#screen=consent'));
-    await page.until(`document.querySelector('[data-screen=consent]') !== null`);
-    assert.match(await page.run(`document.querySelector('main, #app').textContent`), /It also compares your flight time and distance with the totals of the whole airline\./);
+    const page = await consent({ width: 390, height: 844 });
+    assert.doesNotMatch(await page.run(`document.querySelector('main, #app').textContent`), /compares/, 'the standard slides compare nothing');
+  });
+  test('the live preview of the console shows the lines only while the slide is on', async () => {
+    const page = await open('demo', '', { width: 1280, height: 800 });
+    const seen = await page.run(`(async () => {
+      const at = (file) => import(new URL('assets/js/' + file + '.js', location.href));
+      const [{ createPreview }, { loadModules }, { pageData }] = await Promise.all(['preview', 'slides', 'dom'].map(at));
+      const story = await (await fetch('api/demo.php?demo&pilot=alex&all')).json();
+      story.slides = await loadModules(story.slides);
+      const page = pageData(), all = story.slides.map(({ id }) => id), out = [];
+      let slides = all;
+      const preview = createPreview({ story, texts: page.texts, look: () => page.va, start: 'flights', settings: () => ({ slides, slide_order: all, titles: [], thanks: {}, button: {}, activities: [], texts: {}, app: { language: 'en', distance: 'nm', weight: 'kg' } }) });
+      document.getElementById('app').replaceChildren(preview.element);
+      for (slides of [all, all.filter((id) => id !== 'airline'), all]) {
+        out.push(['flights', 'distance', 'passengers', 'cargo', 'longest'].filter((id) => { preview.show(id); return preview.element.querySelector('.comparison') !== null; }).length);
+      }
+      return out; })()`);
+    assert.deepEqual(seen, [5, 0, 5]);
     clean(page);
   });
 });

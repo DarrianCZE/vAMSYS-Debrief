@@ -276,10 +276,10 @@ final class YearStats
         return $facts === ['softer' => null, 'one_in' => null] ? null : $facts;
     }
 
-    /** How much longer the pilot's average flight was than the airline's, in percent. */
+    /** How much longer the pilot's average flight was than the airline's, in percent. Both in credited time, because vAMSYS has no other total. */
     public function longerThanAverage(?AirlineYear $airline): ?int
     {
-        return $this->isComparable($airline) ? self::more($this->minutes() * 60, $this->flights(), $airline->seconds, $airline->accepted) : null;
+        return $this->isComparable($airline) ? self::more(array_sum(array_map(static fn (Flight $f): int => $f->credited, $this->flights)) * 60, $this->flights(), $airline->seconds, $airline->accepted) : null;
     }
 
     /** One of so many nautical miles of the airline was the pilot's. */
@@ -307,7 +307,7 @@ final class YearStats
         if ($longest === null || !$this->isComparable($airline) || !$airline->seconds) {
             return null;
         }
-        $times = intdiv($longest->minutes * 60 * $airline->accepted, $airline->seconds);
+        $times = intdiv($longest->credited * 60 * $airline->accepted, $airline->seconds);
         return $times >= 2 ? $times : null;
     }
 

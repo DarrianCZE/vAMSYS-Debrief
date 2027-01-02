@@ -116,7 +116,7 @@ test('calls that fail are in the report, and the others go on', function () use 
 });
 test('the check of the Pilot API says nothing about the person', function () use ($activity, $has): void {
     $list = static fn (array ...$entries): array => ['data' => $entries, 'meta' => ['next_cursor' => null]];
-    $pirep = static fn (?int $rate): array => ['id' => 900001, 'booking_id' => 1, 'aircraft_id' => 2, 'departure_id' => 3, 'arrival_id' => 4, 'departure_time' => '2026-07-14T08:12:00+00:00', 'flight_time' => 139, 'distance' => 912, 'landing_rate' => $rate, 'network' => 'VATSIM', 'type' => 'scheduled', 'status' => 'accepted', 'created_at' => '2026-07-14T10:45:00+00:00', 'deleted_at' => null, 'callsign' => 'SECRET1'];
+    $pirep = static fn (?int $rate): array => ['id' => 900001, 'booking_id' => 1, 'aircraft_id' => 2, 'departure_id' => 3, 'arrival_id' => 4, 'departure_time' => '2026-07-14T08:12:00+00:00', 'flight_time' => 139, 'credits' => 158, 'distance' => 912, 'landing_rate' => $rate, 'network' => 'VATSIM', 'type' => 'scheduled', 'status' => 'accepted', 'created_at' => '2026-07-14T10:45:00+00:00', 'deleted_at' => null, 'callsign' => 'SECRET1'];
     $http = new FakeHttp([
         '/oauth/token' => ['access_token' => 'PILOT-TOKEN'], '/user' => ['data' => ['id' => 5, 'first_name' => 'SECRETNAME', 'last_name' => 'SECRETSURNAME', 'email' => 'SECRET@example.com', 'pilot' => ['id' => 77123]]],
         '/profile' => ['data' => ['id' => 77123, 'banned' => false, 'username' => 'SECRET9']], '/pireps' => $list($pirep(-142), $pirep(-90), $pirep(0), $pirep(null)),

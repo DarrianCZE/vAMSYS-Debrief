@@ -27,6 +27,12 @@ final readonly class SlideContext
     ) {
     }
 
+    /** For slides that don't compare anything. */
+    public function withoutAirline(): self
+    {
+        return new self($this->firstName, $this->year, $this->settings, $this->names, $this->shuffle, null, $this->participation);
+    }
+
     /** @return array{code: string, name: string}|null */
     public function airport(int $id): ?array
     {

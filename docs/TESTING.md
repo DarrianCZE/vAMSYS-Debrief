@@ -48,6 +48,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Until comparisons are switched on for everybody, neither a pilot's story nor the console of a real VA shows them or their texts, the consent text stays as it is, and the new totals aren't saved
 - Flight time, distance, passengers, cargo and the longest flight: exactly at each limit and just below it, missing totals, and bookings that are only partly known
 - The consent text names exactly what the slides in use compare
+- The lines are there only while the slide "You and the airline" is on: in the story, the consent text and the live preview of the console. A slide that doesn't say that it compares never gets the airline's totals
+- Flight time is compared as credited time; a missing or strange one counts as 0
 - The field has exactly as many aircraft as the sentence says, from 2 to 200, and none covers another or the text
 - The line covers nothing and is never cut off, with very long names and texts, in every size, and in saved pictures. Without it, the slide is as before
 - First the digits, then the aircraft; nothing moves with reduced motion
@@ -294,7 +296,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
-- [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, also flight time, distance, passengers and cargo, and answer question 16 in VAMSYS-API.md
+- [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, and answer question 16 in VAMSYS-API.md (2 January 2027: landing rate, distance and flight time are clear; passengers and cargo are still open)
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)

@@ -18,7 +18,7 @@ function pirep(array $values = []): array
     static $id = 1000;
     $id++;
     return $values + ['id' => $id, 'booking_id' => $id + 5000, 'aircraft_id' => 100, 'departure_id' => 1, 'arrival_id' => 2,
-        'departure_time' => '2026-06-10T12:00:00+00:00', 'flight_time' => 100, 'distance' => 500, 'landing_rate' => -200,
+        'departure_time' => '2026-06-10T12:00:00+00:00', 'flight_time' => 100, 'credits' => 110, 'distance' => 500, 'landing_rate' => -200,
         'network' => 'VATSIM', 'type' => 'scheduled', 'status' => 'accepted', 'deleted_at' => null];
 }
 $stats = static function (array $pireps, string $zone = 'UTC', array $options = [], mixed ...$more) use ($names): YearStats {
@@ -547,9 +547,9 @@ test('the comparison is skipped without figures of this year, or if nothing fits
     same(['softer' => null, 'one_in' => 100], $compare($landed(array_fill(0, 10, -300))), 'only what is flattering');
     same(['softer' => 50, 'one_in' => null], $compare($landed(array_fill(0, 10, -100)), accepted: 9000));
 });
-/** Comparisons on other slides: flights of 120 minutes and 600 NM, and an airline with 1,000 of them. */
+/** Comparisons on other slides: flights of 100 minutes, 120 credited ones and 600 NM, and an airline with 1,000 of them. */
 $line = static function (string $of, array $airline, int $flights = 10, array $pirep = [], array $more = []) use ($stats): ?int {
-    $flown = array_map(static fn (int $i): array => pirep($pirep + ['booking_id' => $i, 'flight_time' => 120, 'distance' => 600]), range(1, $flights));
+    $flown = array_map(static fn (int $i): array => pirep($pirep + ['booking_id' => $i, 'flight_time' => 100, 'credits' => 120, 'distance' => 600]), range(1, $flights));
     return $stats($flown, ...$more)->$of(new AirlineYear(...$airline + ['year' => YEAR, 'accepted' => 1000, 'landingRate' => null, 'enoughPilots' => true]));
 };
 test('the average flight is compared with the airline\'s, from 5% on and rounded down', function () use ($line): void {
@@ -558,6 +558,20 @@ test('the average flight is compared with the airline\'s, from 5% on and rounded
     same([9, null, null, null], [$longer(110), $longer(115), $longer(120), $longer(150)], 'only from 5%, and only longer');
     same([5, null], [$line('longerThanAverage', ['seconds' => intdiv(120 * 60 * 1000 * 100, 105)]), $line('longerThanAverage', ['seconds' => intdiv(120 * 60 * 1000 * 100, 105) + 10])], 'exactly 5%');
     same([null, null], [$longer(null), $longer(0)], 'vAMSYS has no flight time');
+});
+test('the airline\'s total is credited time, so the credited time of the pilot is compared with it', function () use ($line, $stats): void {
+    $hour = ['seconds' => 60 * 60 * 1000];
+    $both = static fn (array $pirep): array => [$line('longerThanAverage', $hour, pirep: $pirep), $line('longestInAverages', $hour, pirep: $pirep)];
+    same([100, 2], $both([]));
+    same([50, null], $both(['credits' => 90]), 'not the flight time of 100 minutes');
+    // Without a credited time, a flight counts as 0. That makes the pilot's average lower, so it never flatters anybody.
+    foreach ([null, 'x', -120, 24 * 60 + 1, 0] as $credits) {
+        same([null, null], $both(['credits' => $credits]), json_encode($credits));
+    }
+    $airline = new AirlineYear(YEAR, 1000, null, true, seconds: 60 * 60 * 1000);
+    $mixed = $stats([pirep(['flight_time' => 200, 'credits' => 180]), pirep(['credits' => null])]);
+    same([50, 3], [$mixed->longerThanAverage($airline), $mixed->longestInAverages($airline)], '180 credited minutes on two flights');
+    same(300, $mixed->minutes(), 'the slides still show the time in the air');
 });
 test('the share of the distance, and the longest flight', function () use ($line): void {
     $share = static fn (?int $distance): ?int => $line('shareOfDistance', ['distance' => $distance]);
