@@ -2,6 +2,14 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.13.1
+
+- vAMSYS marks a finished activity as "Complete" with a capital letter, and Debrief only knew small letters. So some completed activities still said "Taken part" where Debrief has to ask vAMSYS, for example if an activity needs a certain rank. Now they say "Completed".
+- "Debug tools" no longer reports this spelling as something new.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.13.0
 
 - New section "Debug tools" in the console. It checks whether vAMSYS still sends everything that Debrief needs, and ends with one clear answer. If something is missing, copy the report and open an issue on GitHub. The report has no names, IDs, flights or secrets.

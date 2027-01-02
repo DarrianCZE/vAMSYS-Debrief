@@ -15,7 +15,6 @@ final readonly class Participation
 {
     /** So many activities can be asked about in one visit. Each one is a request. */
     public const QUESTIONS = 10;
-    private const DONE = ['completed', 'complete'];
 
     /** @param list<Flight> $flights those that count */
     public function __construct(private array $flights, private Names $names, private int $year)
@@ -58,7 +57,7 @@ final readonly class Participation
                 if (!array_key_exists($id, $answers)) {
                     $more[$activity['kind']] = true;
                 } elseif ($answers[$id] !== null && ($this->inYear($answers[$id]['created_at'] ?? null) || $this->inYear($answers[$id]['updated_at'] ?? null))) {
-                    $order = [(int) in_array($answers[$id]['status'] ?? null, self::DONE, true)] + $maybe;
+                    $order = [(int) self::isDone($answers[$id]['status'] ?? null)] + $maybe;
                 }
             }
             if ($order !== null) {
@@ -106,6 +105,12 @@ final readonly class Participation
             }
         }
         return $best;
+    }
+
+    /** vAMSYS sends "Complete", but its documentation has "completed" and "complete". */
+    public static function isDone(mixed $status): bool
+    {
+        return is_string($status) && in_array(strtolower($status), ['complete', 'completed'], true);
     }
 
     private function inYear(mixed $time): bool

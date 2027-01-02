@@ -20,7 +20,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Day, night and weekend rules in several time zones, including a clock change; unknown time zone names
 - Guess slide with 1, 2 and 3 types. A wrong answer is red, but not with similar VA colours, and its text stays readable
 - Featured activities: answered by the flights, asked only where they can't be, and left out if an answer is missing
-- Activity progress: 404, in progress, completed, unknown status, dated in another year, and a deleted activity
+- Activity progress: 404, in progress, completed in every spelling, unknown status, dated in another year, and a deleted activity
 - No flights, 1 flight, 2 flights, 1,500 flights
 - Bookings or names missing for some flights, just above and just below the coverage limit
 
@@ -309,7 +309,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot whose hours were transferred from another VA
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
-- [ ] Run the check under "Debug tools" in the live version, with both parts, and use the report to answer question 17 in VAMSYS-API.md
+- [x] Run the check under "Debug tools" in the live version, with both parts (2 January 2027: both logins work, nothing is missing, and it showed how vAMSYS spells "Complete")
+- [ ] Answer the rest of question 17 in VAMSYS-API.md. Progress of activities that have ended needs a pilot who took part in some
 - [ ] Post a link to Debrief in Discord and another app. Do the picture and the text appear? A firewall of the host could block these apps
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
 - [x] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS (2 January 2027: they are right, and the banner appears)

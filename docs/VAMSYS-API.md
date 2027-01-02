@@ -110,7 +110,7 @@ All badges earned, newest first: `id`, `name`, `description`, `image_url`, `earn
 
 ### `GET /activities/{id}/progress`
 
-The pilot's **most recent** logbook entry for one activity: `activity_id`, `status` (can be null; for example `in_progress`), `leg_status` (a list with a `status` for each leg), `created_at`, `updated_at`. A 404 means no progress, which is normal. There is no activity name.
+The pilot's **most recent** logbook entry for one activity: `activity_id`, `status` (can be null; `Complete` with a capital letter when it is completed, for example `in_progress` otherwise), `leg_status`, `created_at`, `updated_at`. For each leg, vAMSYS really sends `pirep_id`, `completed` (true or false) and `timestamp`, while its documentation has only a `status` (both confirmed in a live test on 2 January 2027). A 404 means no progress, which is normal. There is no activity name.
 
 ### `GET /activities/registrations` and `GET /rosters/personal`
 
@@ -172,12 +172,12 @@ Confirm these in a live test. Until then, the app must handle either answer.
 3. Whether `page[size]` allows more than 100. We don't need it.
 4. Whether `created_at` can be empty, or much earlier than the flight. It was set on all 100 PIREPs of a live test.
 5. Whether the PIREP list includes deleted flights.
-6. Whether completed bookings stay available for a whole year, and whether `booking_id` and `aircraft_id` are filled in for every flight. Both were set on all 100 PIREPs of a live test.
+6. Whether completed bookings stay available for a whole year, and whether `booking_id` and `aircraft_id` are filled in for every flight. Both were set on all 100 PIREPs of two live tests. In 9 of 100 bookings, `passengers` and `cargo` were null; such a flight counts as one without a known booking.
 7. All `network` values. Seen in a live test: `VATSIM`, `Offline`, `SayIntentions`. Bookings also list IVAO, POSCON, APOC, PilotEdge, FSCloud and Other.
-8. Whether `landing_rate` can be 0, positive or empty. In two live tests it was always set and negative.
+8. Whether `landing_rate` can be 0, positive or empty. In three live tests it was always set and negative.
 9. Whether token requests count towards the rate limit. Probably: 98 requests were left after one token request and one call, but another tool of the VA could have used one. Count them until this is certain.
 10. The exact `scope` value for a read-only Operations API token. The documentation lists the scope `ops:read`, but the OpenAPI file says to send `*`. Send `ops:read`, and stop with an error if it is refused. Never fall back to `*`.
-11. The `status` values of activity progress, and which one means completed. The Operations API file uses `completed` as its example. After the last leg of a tour it isn't always `completed` or `complete`: in a live test on 2 January 2027, a finished tour was shown as only taken part. Which value vAMSYS sent wasn't seen. So the flights decide as well, where they can. With that, the same tour is shown as completed (0.12.2, live test on 2 January 2027).
+11. ~~Which `status` of activity progress means completed~~ `Complete`, with a capital letter (live test on 2 January 2027). The documentation has `completed` and `complete`, so Debrief accepts all of them and ignores capital letters. Still open: the values before that, apart from the documented `in_progress`.
 12. How the rate limit resets: at a fixed minute or gradually. Both headers do appear on Pilot API responses.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.

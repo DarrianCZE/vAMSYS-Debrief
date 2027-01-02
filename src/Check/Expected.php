@@ -52,7 +52,7 @@ final class Expected
     /** Fields with a fixed set of words. Only these are ever shown, and another one is news. */
     public const WORDS = [
         '/pireps' => ['status' => ['accepted', 'complete', 'rejected', 'invalidated', 'failed'], 'type' => ['scheduled', 'regular', 'claim', 'transfer', 'invite'], 'network' => ['VATSIM', 'IVAO', 'POSCON', 'APOC', 'PilotEdge', 'FSCloud', 'SayIntentions', 'Offline', 'Other']],
-        '/activities/{id}/progress' => ['status' => ['completed', 'complete', 'in_progress', 'pending'], 'leg_status[].status' => ['completed', 'complete', 'in_progress', 'pending']],
+        '/activities/{id}/progress' => ['status' => ['Complete', 'completed', 'complete', 'in_progress', 'pending']],
         '/activities/community-goals' => ['count_type' => ['passengers', 'freight', 'flights', 'distance', 'flight_time'], 'filters[].type' => self::FILTERS],
         '/activities' => ['type' => ['Event', 'FocusAirport', 'Tour', 'Roster', 'CuratedRoster', 'CommunityGoal', 'CommunityChallenge', 'SlottedEvent', 'PersonalRoster'], 'subtype' => ['airports', 'routes']],
     ];

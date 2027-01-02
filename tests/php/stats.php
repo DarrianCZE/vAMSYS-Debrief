@@ -368,7 +368,13 @@ test('activities need progress dated in the year', function () use ($stats): voi
     $flown = static fn (?array $entry): array => $stats([pirep()], 'UTC', ['activities' => [['id' => 5, 'name' => 'Tour']]], progress: $entry === null ? [] : [5 => $entry])->activities();
     $in = ['created_at' => '2026-03-01T10:00:00+00:00', 'updated_at' => '2026-03-02T10:00:00+00:00'];
     same([], $flown(null), 'a 404 means no progress');
-    same([['name' => 'Tour', 'completed' => true]], $flown($in + ['status' => 'completed']));
+    // vAMSYS really sends "Complete". Its documentation has other spellings.
+    foreach (['Complete', 'completed', 'complete', 'COMPLETED'] as $status) {
+        same([['name' => 'Tour', 'completed' => true]], $flown($in + ['status' => $status]), $status);
+    }
+    foreach (['incomplete', 'Not completed', '', ['Complete'], 1] as $status) {
+        same(false, $flown($in + ['status' => $status])[0]['completed'], json_encode($status));
+    }
     same(false, $flown($in + ['status' => 'in_progress'])[0]['completed']);
     same(false, $flown($in + ['status' => null])[0]['completed']);
     same([], $flown(['status' => 'completed', 'created_at' => '2025-03-01T10:00:00+00:00', 'updated_at' => '2025-04-01T10:00:00+00:00']));
@@ -462,6 +468,7 @@ test('vAMSYS is asked only where a flight can\'t give the answer', function () u
     same(['kind' => 'event', 'count' => 2, 'more' => true], $events([2 => $entry]), 'one could not be asked, so there may be more');
     same(null, $s->participation([2 => $rank()], [], [], []), 'not asked, and nothing else: nothing to show');
     same(false, $s->participation([2 => $rank()], [], [], [2 => ['status' => 'in_progress'] + $entry])['top']['completed']);
+    same(true, $s->participation([2 => $rank()], [], [], [2 => ['status' => 'Complete'] + $entry])['top']['completed'], 'as vAMSYS spells it');
     $many = array_fill(1, 40, $rank());
     same(10, count($s->activityQuestions($many, [])), 'never more than 10 requests');
     // With two teams, one that a flight can answer is enough.

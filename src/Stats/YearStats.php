@@ -13,7 +13,6 @@ use DateTimeZone;
 final class YearStats
 {
     public const EARTH_NM = 21639;
-    private const DONE = ['completed', 'complete'];
 
     /** @var list<Flight> */
     private array $flights = [];
@@ -428,8 +427,8 @@ final class YearStats
             }
             $entry = $this->progress[$activity['id']] ?? null;
             if ($entry !== null && ($this->inYear($entry['created_at'] ?? null) || $this->inYear($entry['updated_at'] ?? null))) {
-                // The status isn't always "completed" after the last leg, so the flights count as well, as on the slide with all activities.
-                $flown[] = ['name' => $activity['name'], 'completed' => $completed === true || in_array($entry['status'] ?? null, self::DONE, true)];
+                // The flights count as well, as on the slide with all activities: vAMSYS sends only the latest entry, which can be a new start.
+                $flown[] = ['name' => $activity['name'], 'completed' => $completed === true || Participation::isDone($entry['status'] ?? null)];
             }
         }
         return $flown;

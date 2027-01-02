@@ -147,7 +147,7 @@ test('the check of the Pilot API says nothing about the person', function () use
         '/profile' => ['data' => ['id' => 77123, 'banned' => false, 'username' => 'SECRET9']], '/pireps' => $list($pirep(-142), $pirep(-90), $pirep(0), $pirep(null)),
         '/bookings' => $list(['id' => 1, 'passengers' => 180, 'cargo' => 5000]), '/badges' => $list(['id' => 1, 'name' => 'SECRET', 'earned_at' => '2026-01-01T00:00:00+00:00']),
         '/activities/registrations' => $list(['id' => 1, 'activity_id' => 101, 'created_at' => '2026-02-01T00:00:00+00:00']), '/rosters/personal' => $list(['id' => 1, 'name' => 'SECRET ROUTE', 'details' => [['departure' => ['airport_id' => 1, 'route_id' => null], 'arrival' => ['airport_id' => 2]]], 'created_at' => '2026-02-01T00:00:00+00:00', 'updated_at' => '2026-02-01T00:00:00+00:00']),
-        '/activities/101/progress' => ['data' => ['id' => 1, 'activity_id' => 101, 'status' => 'completed', 'leg_status' => [['status' => 'complete']], 'contribution_data' => null, 'created_at' => '2026-03-02T00:00:00+00:00', 'updated_at' => '2026-03-03T00:00:00+00:00']],
+        '/activities/101/progress' => ['data' => ['id' => 1, 'activity_id' => 101, 'status' => 'Complete', 'leg_status' => [['pirep_id' => 900001, 'completed' => true, 'timestamp' => '2026-03-02T00:00:00+00:00']], 'contribution_data' => null, 'created_at' => '2026-03-02T00:00:00+00:00', 'updated_at' => '2026-03-03T00:00:00+00:00']],
     ]);
     $store = temporaryStore();
     $store->write('api-shape', ['activities' => [101 => 'Event', 102 => 'Tour']]);
@@ -156,7 +156,8 @@ test('the check of the Pilot API says nothing about the person', function () use
     $api->signIn(42, 'https://debrief.example.com/', 'CODE', 'VERIFIER');
     $answer = (new ApiCheck($store, '2027-01-05', 2026))->pilot($client, $api, [77123]);
     same('fine', $answer['state'], $answer['report']);
-    $has($answer['report'], 'GET /pireps', 'landing_rate: 2 negative, 1 zero, 0 positive, 1 empty', 'status: accepted', 'network: VATSIM', 'type: scheduled', 'Event: 1 with progress', 'Tour: 1 without', 'details[].departure.airport_id', 'status: completed');
+    $has($answer['report'], 'GET /pireps', 'landing_rate: 2 negative, 1 zero, 0 positive, 1 empty', 'status: accepted', 'network: VATSIM', 'type: scheduled', 'Event: 1 with progress', 'Tour: 1 without', 'details[].departure.airport_id', 'status: Complete', 'leg_status[].completed: bool 1');
+    same([], $answer['changes'], 'the real spelling is no news');
     yes(!preg_match('/SECRET|TOKEN|77123|900001|139|912|142|2026-07|180|5000/', $answer['report']), $answer['report']);
     yes(!preg_match('/SECRET|TOKEN|77123/', json_encode($store->read('api-shape'))), 'something personal was saved');
     yes(count($http->asked) <= 20, count($http->asked) . ' requests');
