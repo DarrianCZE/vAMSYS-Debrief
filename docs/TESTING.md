@@ -134,6 +134,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Two visitors at exactly the same time never get the same place or exceed the limit
 - Order is kept when people in the middle leave
 - Waiting tickets expire after 2 minutes, admitted ones after 3, loading ones after 2; one check a minute keeps a place
+- A turn that no page picks up expires after 75 seconds; a page that picks it up late still has 3 minutes
+- A closed page gives up its place within seconds, while it waits and during its turn; a reload keeps it, and so does leaving for the login
 - The time until the next check is 5, 15 or 30 seconds, depending on the place
 - A used, expired, invented or still waiting ticket is refused before vAMSYS is called
 - The place is freed after success, an error, a timeout and a refused login
@@ -305,7 +307,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Reload: the app asks for a new login (2 January 2027)
 - [x] Refuse consent: a friendly message appears (2 January 2027)
 - [x] Revoke access in vAMSYS, then try again (2 January 2027: pilots can do it, and vAMSYS asks for permission again)
-- [ ] Test with a pilot who has many flights; note the time and number of requests
+- [x] Test with a pilot who has many flights (2 January 2027: no problems, on a phone)
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)

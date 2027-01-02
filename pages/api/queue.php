@@ -44,6 +44,10 @@ if ($action === 'leave') {
     $app->queue()->leave($ticket, $app->now);
     Api::answer([]);
 }
+if ($action === 'away') {
+    $app->queue()->away($ticket, $app->now);
+    Api::answer([]);
+}
 if ($action === 'check') {
     if ($app->phase() !== 'open' && !$app->queue()->isTest($ticket)) {
         Api::answer(['status' => 'closed', 'phase' => $app->phase()]);

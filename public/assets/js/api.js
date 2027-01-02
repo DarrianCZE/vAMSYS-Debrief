@@ -22,6 +22,11 @@ export async function ask(address, body) {
   return answer;
 }
 
+/** Says something while the page is being closed. Nobody is there for the answer. */
+export const tell = (address, body) => {
+  fetch(address, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store', redirect: 'error', keepalive: true }).catch(() => {});
+};
+
 /** Reads an answer line by line, while it arrives. It also works if everything comes at once. */
 export async function askLines(address, body, onLine) {
   let response;

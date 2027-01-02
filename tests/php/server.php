@@ -97,6 +97,44 @@ test('tickets expire: waiting after 2 minutes, admitted after 3, loading after 2
     $q->begin($waiting, 1182);
     same([1, 0], [$q->busy(1301), $q->busy(1302)]);
 });
+test('a turn that nobody picks up goes on after 75 seconds, and the next pilot still gets the full time', function () use ($queue): void {
+    $q = $queue(temporaryStore(), cost: 80);
+    $first = $q->join(1000)['ticket'];
+    $closed = $q->join(1000)['ticket'];
+    $next = $q->join(1001)['ticket'];
+    $q->check($closed, 1095); // its page is closed after this
+    $q->leave($first, 1100);
+    same('waiting', $q->check($next, 1101)['status'], 'the closed one is in front');
+    same('waiting', $q->check($next, 1175)['status']);
+    same(['admitted', 180], array_values(array_intersect_key($q->check($next, 1177), ['status' => 1, 'seconds' => 1])));
+    same('gone', $q->check($closed, 1178)['status']);
+    // A page in the background asks once a minute. It picks its turn up late, and has the full time from then on.
+    $slow = $q->join(1180)['ticket'];
+    $q->check($slow, 1240);
+    $q->leave($next, 1245);
+    $q->busy(1245);
+    $q->check($q->join(1246)['ticket'], 1246);
+    same(180, $q->check($slow, 1300)['seconds']);
+    same(120, $q->check($slow, 1360)['seconds'], 'asking again adds no time');
+});
+test('a closed page gives up its place within seconds, and a reload keeps it', function () use ($queue): void {
+    $q = $queue(temporaryStore(), cost: 80);
+    $first = $q->join(1000)['ticket'];
+    [$closed, $reloaded, $last] = array_map(static fn (): string => $q->join(1000)['ticket'], range(1, 3));
+    $q->away($closed, 1010);
+    $q->away($reloaded, 1010);
+    same(1, $q->check($reloaded, 1013)['ahead'], 'back after a reload, still behind the other one');
+    same(2, $q->check($last, 1029)['ahead']);
+    same([0, 1], [$q->check($reloaded, 1031)['ahead'], $q->check($last, 1031)['ahead']]);
+    // The same goes for somebody whose turn it is, but not for a visit that is loading.
+    $q->away($first, 1040);
+    same('admitted', $q->check($reloaded, 1061)['status']);
+    $q->begin($reloaded, 1062);
+    $q->away($reloaded, 1063);
+    same('waiting', $q->check($last, 1090)['status']);
+    $q->away(str_repeat('a', 40), 1090);
+    same(2, $q->busy(1090), 'an unknown ticket changes nothing');
+});
 test('the queue follows what vAMSYS says about the limit', function () use ($queue): void {
     $q = $queue(temporaryStore());
     $q->report(25, 1000);

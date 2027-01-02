@@ -1,6 +1,6 @@
 // What pilots see: closed, consent, queue, login, loading and the slides. Nothing is asked of any
 // server before the pilot agrees, and the slides exist only in this page's memory.
-import { ask, askLines } from './api.js';
+import { ask, askLines, tell } from './api.js';
 import { matchBrowser } from './browser-bar.js';
 import { createContext } from './context.js';
 import { pageData } from './dom.js';
@@ -19,8 +19,11 @@ let current = null;
 let timer = 0;
 let access = data; // consent text, login and button. A staff test gets its own
 let test = null; // the ticket of a staff test
+let held = null; // the place in the queue, while this page waits for it
 
-function show(view) {
+/** @param ticket if this page holds a place in the queue */
+function show(view, ticket = null) {
+  held = ticket;
   clearTimeout(timer);
   current?.destroy?.();
   current = view;
@@ -44,6 +47,9 @@ function start() {
 }
 
 // --- Queue ----------------------------------------------------------------------------------------
+
+// Otherwise a closed page would keep its place, or even a turn, while others wait. After a reload, the page asks again at once.
+addEventListener('pagehide', () => { if (held) tell('api/queue.php', { action: 'away', ticket: held }); });
 
 async function join() {
   const buttons = app.querySelectorAll('button');
@@ -71,10 +77,14 @@ function wait(kept, first) {
     forget();
     start();
   };
-  const view = show(waitingScreen(ctx, { onLeave: leave }));
+  const view = show(waitingScreen(ctx, { onLeave: leave }), kept.ticket);
+  const login = () => {
+    held = null; // the place has to last until the pilot is back
+    return goToLogin(access.login, kept);
+  };
   const draw = (place) => {
     if (place.status === 'admitted') {
-      return show(turnScreen(ctx, { seconds: place.seconds, onLogin: () => goToLogin(access.login, kept), onExpired: () => message('expired') }));
+      return show(turnScreen(ctx, { seconds: place.seconds, onLogin: login, onExpired: () => message('expired') }), kept.ticket);
     }
     if (place.status === 'closed') return closed(place.phase);
     if (place.status !== 'waiting') return message('expired');

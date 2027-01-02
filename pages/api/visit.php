@@ -32,7 +32,8 @@ try {
 } catch (RuntimeException) {
     $kind = 'pilot'; // no queue, see queue.php
 }
-$kind !== null || Api::answer(['error' => 'expired']);
+// Turning Debrief off empties the queue, so the place is gone, too. Then there is nothing to come back to.
+$kind !== null || Api::answer(['error' => $app->phase() === 'open' ? 'expired' : 'stopped']);
 $test = $kind === 'test';
 if (!$test && ($app->phase() !== 'open' || !hash_equals($app->consent()->version, $version))) {
     $queue->leave($ticket, $app->now);

@@ -16,6 +16,10 @@ final readonly class Queue
     private const WAITING = 120;
     private const ADMITTED = 180;
     private const LOADING = 120;
+    /** So long a turn waits for its page to ask. Pages in the background ask about once a minute. */
+    private const PICK_UP = 75;
+    /** So long a closed page keeps its place. It could only be a reload. */
+    private const AWAY = 20;
 
     public function __construct(
         private Store $store,
@@ -39,6 +43,7 @@ final readonly class Queue
             $q['last'] = ($q['last'] ?? 0) + 1;
             $q['tickets'][$ticket] = ['order' => $q['last'], 'first' => $test, 'seen' => $now, 'status' => 'waiting'];
             $this->admit($q, $now);
+            self::pickUp($q, $ticket, $now);
             return ['ticket' => $ticket] + $this->place($q, $ticket, $now);
         });
     }
@@ -47,10 +52,12 @@ final readonly class Queue
     public function check(string $ticket, int $now): array
     {
         return $this->change($now, function (array &$q) use ($ticket, $now): array {
+            unset($q['tickets'][$ticket]['away']);
             if (($q['tickets'][$ticket]['status'] ?? null) === 'waiting') {
                 $q['tickets'][$ticket]['seen'] = $now;
             }
             $this->admit($q, $now);
+            self::pickUp($q, $ticket, $now);
             return $this->place($q, $ticket, $now);
         });
     }
@@ -78,6 +85,17 @@ final readonly class Queue
     {
         $this->change($now, static function (array &$q) use ($ticket): bool {
             unset($q['tickets'][$ticket]);
+            return true;
+        });
+    }
+
+    /** The page was closed or is loaded again. Only a page that asks again soon keeps its place. */
+    public function away(string $ticket, int $now): void
+    {
+        $this->change($now, static function (array &$q) use ($ticket, $now): bool {
+            if (in_array($q['tickets'][$ticket]['status'] ?? null, ['waiting', 'admitted'], true)) {
+                $q['tickets'][$ticket]['away'] = $now;
+            }
             return true;
         });
     }
@@ -137,9 +155,18 @@ final readonly class Queue
             if ($room < $this->cost && !($inside === 0 && self::left($q, $now) === self::LIMIT)) {
                 break;
             }
-            $q['tickets'][$ticket] = ['seen' => $now, 'status' => 'admitted'] + $q['tickets'][$ticket];
+            $q['tickets'][$ticket] = ['seen' => $now, 'status' => 'admitted', 'called' => true] + $q['tickets'][$ticket];
             $room -= $this->cost;
             $inside++;
+        }
+    }
+
+    /** The time to log in starts when the page learns that it is its turn. @param array<string, mixed> $q */
+    private static function pickUp(array &$q, string $ticket, int $now): void
+    {
+        if (!empty($q['tickets'][$ticket]['called'])) {
+            unset($q['tickets'][$ticket]['called']);
+            $q['tickets'][$ticket]['seen'] = $now;
         }
     }
 
@@ -176,7 +203,8 @@ final readonly class Queue
             $q = is_array($q['tickets'] ?? null) ? $q : ['tickets' => []];
             $lives = ['waiting' => self::WAITING, 'admitted' => self::ADMITTED, 'loading' => self::LOADING];
             $q['tickets'] = array_filter($q['tickets'], static fn (mixed $t): bool => is_array($t) && is_int($t['seen'] ?? null) && is_int($t['order'] ?? null)
-                && isset($lives[$t['status'] ?? '']) && $now - $t['seen'] < $lives[$t['status']]);
+                && isset($lives[$t['status'] ?? '']) && $now - $t['seen'] < (empty($t['called']) ? $lives[$t['status']] : self::PICK_UP)
+                && !(is_int($t['away'] ?? null) && $now - $t['away'] >= self::AWAY));
             $result = $change($q);
             return [$q, $result];
         });

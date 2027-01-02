@@ -153,6 +153,18 @@ describe('a visit', () => {
     assert.deepEqual(servers.live.asked(), [], 'vAMSYS wasn’t asked');
   });
 
+  test('a pilot who comes back from the login after Debrief was turned off is told that it has closed', async () => {
+    const page = await open('live', '');
+    await logIn(page);
+    // The switch in the console also empties the queue.
+    servers.live.store('status', { ...ON, on: false });
+    servers.live.forget('queue');
+    servers.live.asked();
+    await page.run(`document.querySelector('#yes').click()`);
+    await page.until(`${screen} === 'message-stopped'`);
+    assert.deepEqual(servers.live.asked().filter(({ path }) => path.startsWith('/api/') || path === '/oauth/token'), [], 'nothing was loaded');
+  });
+
   test('turning Debrief off stops a visit that is still loading', async () => {
     servers.live.plan({ slow: { '/api/v3/pilot/user': 1.2 } });
     const page = await open('live', '');
@@ -193,6 +205,24 @@ describe('the queue', () => {
     await at(page, '#yes');
     await page.run(`document.querySelector('#yes').click()`);
     await page.until(`${slideId} === 'welcome'`);
+
+    // Closing the page while it waits, or during the turn, tells the server. Leaving for the login doesn't.
+    for (const inside of [12, 0]) {
+      s.store('queue', { last: 50, tickets: others(12) });
+      const closing = await open('live2', '');
+      await closing.until(`${screen} === 'consent'`);
+      await closing.run(press('Agree and continue'));
+      await closing.until(`${screen} === 'waiting'`);
+      const held = () => Object.values(s.stored('queue').tickets).find(({ order }) => order > 50);
+      if (!inside) {
+        s.store('queue', { last: 51, tickets: Object.fromEntries(Object.entries(s.stored('queue').tickets).filter(([, { order }]) => order > 50)) });
+        await closing.until(`${screen} === 'turn'`, 12000);
+      }
+      assert.equal(held().away, undefined);
+      await closing.cdp('Page.navigate', { url: 'about:blank' });
+      for (let i = 0; i < 40 && !held()?.away; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.ok(held().away >= now() - 5, `${inside}`);
+    }
 
     s.store('queue', { last: 50, tickets: others(12) });
     const second = await open('live2', '');

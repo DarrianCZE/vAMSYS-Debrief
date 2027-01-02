@@ -6,6 +6,8 @@ What changed in each version, in plain language for the staff of virtual airline
 
 - vAMSYS marks a finished activity as "Complete" with a capital letter, and Debrief only knew small letters. So some completed activities still said "Taken part" where Debrief has to ask vAMSYS, for example if an activity needs a certain rank. Now they say "Completed".
 - "Debug tools" no longer reports this spelling as something new.
+- A pilot who closes the page in the queue gives up their place within seconds. Before, the turn could go to a closed page, and the next pilot had to wait for 3 more minutes. Reloading the page still keeps the place.
+- If you turn Debrief off while a pilot is logging in, they now read that Debrief has just closed. Before, it said that their slot had passed and that they could join the queue again.
 - **Security fixes:** None.
 - **Privacy changes:** None.
 - **Manual steps:** None.
