@@ -7,7 +7,7 @@ namespace Debrief\Demo;
 use DateTimeImmutable;
 use DateTimeZone;
 use Debrief\Config\Defaults;
-use Debrief\Stats\Names;
+use Debrief\Stats\{AirlineYear, Names};
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
@@ -120,6 +120,12 @@ final class DemoPilots
             ],
             'names' => $id === 'jo' ? new Names() : self::names($id === 'max', $id === 'max' || $title === 'long_haul', $title !== null),
         ];
+    }
+
+    /** What the whole made-up airline did in the year. Without downloaded airline data, there are no totals either. */
+    public static function airline(string $id, int $year): ?AirlineYear
+    {
+        return $id === 'jo' ? null : new AirlineYear($year, 12432, -254.0, true, seconds: 89_200_000, distance: 8_701_000, passengers: 1_225_000, cargo: 24_000_000);
     }
 
     /** Settings a demo VA would have. @return array<string, mixed> */

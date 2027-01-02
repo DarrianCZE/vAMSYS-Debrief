@@ -64,6 +64,9 @@ export function palette(primary, secondary) {
   const accentOn = (area, other) => (contrast(area, other) >= 1.3 ? other : textOn(area));
   const onPrimary = accentOn(primary, secondary);
   const onSecondary = accentOn(secondary, primary);
+  // "You and the airline": the aircraft of the others, and the pilot's own one in the VA's other colour where it can be seen.
+  const field = (area) => mix(area, textOn(area), 0.35);
+  const own = (area, other) => (contrast(other, area) >= 3 ? other : textOn(area));
 
   return {
     primary,
@@ -88,6 +91,12 @@ export function palette(primary, secondary) {
     'on-accent-primary': textOn(onPrimary),
     'accent-secondary': onSecondary,
     'on-accent-secondary': textOn(onSecondary),
+    'field-white': field(button),
+    'field-primary': field(onPrimary),
+    'field-secondary': field(onSecondary),
+    'own-white': own(button, secondary),
+    'own-primary': own(onPrimary, primary),
+    'own-secondary': own(onSecondary, secondary),
   };
 }
 

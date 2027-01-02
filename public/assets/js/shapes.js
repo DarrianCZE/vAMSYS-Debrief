@@ -93,10 +93,13 @@ export const fitWords = (text, max, space = 342) => Math.min(max, ...text.split(
 
 export const sized = (tag, className, size, ...children) => h(tag, { class: `sized ${className}`, vars: { size: size.toFixed(1) } }, ...children);
 
-/** A big number. The digits flip into place once, like on an old departure board. */
-export function bigNumber(text, max = 168, space = 342) {
+/** A big number that fits into the space. */
+export const bigNumber = (text, max = 168, space = 342) => flippingNumber('div', fitLine(text, max, space * 1.14), text);
+
+/** A number whose digits flip into place once, like on an old departure board. */
+export function flippingNumber(tag, size, text) {
   const cells = [...text].map((c) => h('span', { class: /\d/.test(c) ? 'digit' : 'mark' }, c));
-  const element = sized('div', 'number', fitLine(text, max, space * 1.14), ...cells);
+  const element = sized(tag, 'number', size, ...cells);
   element.flip = () => {
     if (reducedMotion()) return;
     cells.filter((c) => c.className === 'digit').forEach((cell, i, all) => {

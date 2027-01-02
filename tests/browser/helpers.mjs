@@ -28,7 +28,7 @@ export const LIVE = (url) => `<?php return ['va' => ['privacy_url' => '${url}pri
   'thanks' => ['message' => 'Thanks from the team!', 'signed' => 'Example Virtual'], 'button' => ['label' => 'Our forum', 'url' => 'https://example.com/forum']];`;
 
 const ALL = 'custom/slides/participation';
-/** Stands in for the slides "You and the airline" and "All activities" until they are built. Then, this server needs no files. */
+/** Stands in for the slides "You and the airline", which is only in the demo, and "All activities". Once both are there for everybody, this server needs no files. */
 const STAND_IN = {
   [`${ALL}/Slide.php`]: `<?php
 use Debrief\\Slides\\{Need, Slide, SlideContext};
@@ -47,7 +47,7 @@ return new class implements Slide {
     public function needs(): array { return [Need::Pireps, Need::AirlineTotals]; }
     public function data(YearStats $stats, SlideContext $context): ?array { return $stats->comparison($context->airline); }
 };`,
-  'custom/slides/airline/slide.js': `const say = (d, { t, percent }) => [d.softer && t('airline.landings', { percent: percent(d.softer) }), d.one_in && t('airline.share', { count: d.one_in })].filter(Boolean).join(' ');
+  'custom/slides/airline/slide.js': `const say = (d, { t, percent }) => [d.softer && t('airline.landings', { percent: percent(d.softer), va_name: 'us' }), d.one_in && t('airline.share', { count: d.one_in, va_name: 'us' })].filter(Boolean).join(' ');
 export default { tones: ['white', 'primary', 'secondary'], seconds: 6, render(root, d, ctx) { const p = document.createElement('p'); p.className = 'compared'; p.textContent = say(d, ctx); root.append(p); }, describe: say };`,
 };
 

@@ -9,14 +9,19 @@ export function createTexts(texts, language, withName = true) {
   // A count decides about the plural and is written like every other number. A year isn't one, so it stays as it is.
   const shown = (name, value) => (name === 'count' && typeof value === 'number' ? number(value) : value);
   const replace = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => shown(name, values[name]) ?? all);
-  const t = (key, values = {}) => {
+  const choose = (key, values) => {
     const text = (withName ? null : texts[`${key}.no_name`]) ?? texts[key] ?? key;
-    if (!withName) values = { ...values, first_name: '' };
-    if (typeof text === 'string') return replace(text, values);
-    return replace(text[plural.select(values.count ?? 0)] ?? text.other ?? '', values);
+    return typeof text === 'string' ? text : text[plural.select(values.count ?? 0)] ?? text.other ?? '';
   };
+  const filled = (text, values) => replace(text, withName ? values : { ...values, first_name: '' });
+  const t = (key, values = {}) => filled(choose(key, values), values);
   return {
     t,
+    /** The two parts of a text before and after one of its values, for a value that is drawn in its own way. */
+    around(key, name, values) {
+      const [before, after = ''] = choose(key, values).split(`{${name}}`);
+      return [filled(before, values), filled(after, values)];
+    },
     number,
     percent: (value) => number(value / 100, { style: 'percent', maximumFractionDigits: 0 }),
     month: (month) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2024, month - 1, 1)),

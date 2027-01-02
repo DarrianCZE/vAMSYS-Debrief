@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Debrief\Check;
 
+use Debrief\Slides\Comparisons;
+
 /**
  * What Debrief needs from vAMSYS. Change it together with the code that reads a field. Everything
  * else an answer contains is only compared with the last check, and isn't listed here.
@@ -31,7 +33,8 @@ final class Expected
             '/airports' => ['id' => 'int', 'icao' => 'text null', 'iata' => 'text null', 'name' => 'text', 'latitude' => 'num null', 'longitude' => 'num null'],
             '/fleet' => ['id' => 'int', 'name' => 'text', 'code' => 'text'],
             '/fleet/{fleet_id}/aircraft' => ['id' => 'int', 'registration' => 'text'],
-            '/statistics/airline' => ['period.from' => 'text time', 'period.to' => 'text time', 'pireps.accepted' => 'int', 'pireps.averageLandingRate' => 'num'],
+            '/statistics/airline' => ['period.from' => 'text time', 'period.to' => 'text time', 'pireps.accepted' => 'int', 'pireps.averageLandingRate' => 'num']
+                + (Comparisons::LIVE ? ['flightTime.seconds' => 'int', 'transport.distanceFlown' => 'int', 'transport.passengers' => 'int', 'transport.cargo' => 'int'] : []),
             '/statistics/general' => ['pilots.current' => 'int'],
             '/activities' => self::ACTIVITY,
             '/activities/events' => self::ACTIVITY,

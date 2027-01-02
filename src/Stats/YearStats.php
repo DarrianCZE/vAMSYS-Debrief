@@ -269,13 +269,77 @@ final class YearStats
      */
     public function comparison(?AirlineYear $airline): ?array
     {
-        $flights = $this->flights();
-        if ($airline === null || $airline->year !== $this->year || $flights === 0 || !$airline->isSafeFor($flights)) {
+        if (!$this->isComparable($airline)) {
             return null;
         }
-        $oneIn = intdiv(2 * $airline->accepted + $flights, 2 * $flights); // rounded to a whole number
-        $facts = ['softer' => $this->softerThan($airline->landingRate), 'one_in' => $oneIn >= 2 && $oneIn <= 200 ? $oneIn : null];
+        $facts = ['softer' => $this->softerThan($airline->landingRate), 'one_in' => self::oneIn($airline->accepted, $this->flights())];
         return $facts === ['softer' => null, 'one_in' => null] ? null : $facts;
+    }
+
+    /** How much longer the pilot's average flight was than the airline's, in percent. */
+    public function longerThanAverage(?AirlineYear $airline): ?int
+    {
+        return $this->isComparable($airline) ? self::more($this->minutes() * 60, $this->flights(), $airline->seconds, $airline->accepted) : null;
+    }
+
+    /** One of so many nautical miles of the airline was the pilot's. */
+    public function shareOfDistance(?AirlineYear $airline): ?int
+    {
+        return $this->isComparable($airline) ? self::oneIn($airline->distance, $this->distance()) : null;
+    }
+
+    /** How many more passengers the pilot carried on an average flight, in percent. */
+    public function morePassengersThanAverage(?AirlineYear $airline): ?int
+    {
+        return $this->isComparable($airline) ? $this->moreBooked('passengers', $airline->passengers, $airline->accepted) : null;
+    }
+
+    /** The same for cargo. */
+    public function moreCargoThanAverage(?AirlineYear $airline): ?int
+    {
+        return $this->isComparable($airline) ? $this->moreBooked('cargo', $airline->cargo, $airline->accepted) : null;
+    }
+
+    /** The pilot's longest flight was so many times as long as the airline's average one. */
+    public function longestInAverages(?AirlineYear $airline): ?int
+    {
+        $longest = $this->longestFlight();
+        if ($longest === null || !$this->isComparable($airline) || !$airline->seconds) {
+            return null;
+        }
+        $times = intdiv($longest->minutes * 60 * $airline->accepted, $airline->seconds);
+        return $times >= 2 ? $times : null;
+    }
+
+    /** @phpstan-assert-if-true !null $airline */
+    private function isComparable(?AirlineYear $airline): bool
+    {
+        return $airline !== null && $airline->year === $this->year && $this->flights() > 0 && $airline->isSafeFor($this->flights());
+    }
+
+    /** Rounded to a whole number. Only from 1 in 2 to 1 in 200. */
+    private static function oneIn(?int $all, int $own): ?int
+    {
+        $oneIn = $all === null || $own <= 0 ? 0 : intdiv(2 * $all + $own, 2 * $own);
+        return $oneIn >= 2 && $oneIn <= 200 ? $oneIn : null;
+    }
+
+    /** How much higher the pilot's average is, in percent and rounded down. Only from 5% on. Without fractions, so that nothing is rounded before. */
+    private static function more(int $sum, int $flights, ?int $airlineSum, int $airlineFlights): ?int
+    {
+        if (!$airlineSum || $airlineSum < 0 || $flights === 0 || $airlineFlights === 0) {
+            return null;
+        }
+        $average = $airlineSum * $flights;
+        $more = $sum * $airlineFlights - $average;
+        return $more * 100 >= 5 * $average ? intdiv($more * 100, $average) : null;
+    }
+
+    private function moreBooked(string $field, ?int $airlineSum, int $airlineFlights): ?int
+    {
+        $booked = $this->booked($field);
+        // The average covers only the flights whose booking is known.
+        return $booked === null ? null : self::more(array_sum($booked), count($booked), $airlineSum, $airlineFlights);
     }
 
     /**
@@ -473,6 +537,13 @@ final class YearStats
 
     private function bookedSum(string $field): ?int
     {
+        $booked = $this->booked($field);
+        return $booked === null ? null : array_sum($booked);
+    }
+
+    /** @return list<int>|null one value for each flight with a known booking, or null if too many are missing */
+    private function booked(string $field): ?array
+    {
         $byId = [];
         foreach ($this->bookings as $booking) {
             if (is_int($booking['id'] ?? null) && is_int($booking[$field] ?? null)) {
@@ -483,7 +554,7 @@ final class YearStats
         if (!$this->enough(count($matched))) {
             return null;
         }
-        return array_sum(array_map(static fn (Flight $f): int => $byId[$f->bookingId], $matched));
+        return array_values(array_map(static fn (Flight $f): int => $byId[$f->bookingId], $matched));
     }
 
     private function inYear(mixed $time): bool

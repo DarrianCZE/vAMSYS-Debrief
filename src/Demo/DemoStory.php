@@ -35,7 +35,7 @@ final class DemoStory
         );
         // Always the same order, so the demo looks the same every time.
         $shuffle = static fn (array $items): array => (new Randomizer(new Mt19937(7)))->shuffleArray($items);
-        $context = new SlideContext($data['first_name'], $year, $settings, $data['names'], $shuffle);
+        $context = new SlideContext($data['first_name'], $year, $settings, $data['names'], $shuffle, $registry->compares ? DemoPilots::airline($pilot, $year) : null);
         return [
             'first_name' => $data['first_name'],
             'year' => $year,

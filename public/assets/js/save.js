@@ -18,17 +18,21 @@ export function stillPage({ data, module }, tone, ctx, still = true) {
     h('div', { class: `chrome tone-${chromeTone}` }, h('div', { class: 'bars' }), h('div', { class: 'header' }, brand(ctx.va, ctx.isDark(chromeTone)), h('span', null, String(ctx.year))))));
 }
 
-/** Puts the slides where the browser lays them out, but nobody sees them. */
+/** Puts the slides where the browser lays them out, but nobody sees them. @param className press, or print-pages for the PDF */
 async function layOut(className, slides, ctx, withName) {
   document.querySelector(`.${className}`)?.remove();
   const pageCtx = withName ? ctx : ctx.withoutName();
   const stages = slides.map(({ slide, tone }) => stillPage(slide, tone, pageCtx));
-  const host = h('div', { class: className, 'aria-hidden': 'true', inert: true }, stages.map((stage) => h('div', { class: 'print-page' }, stage)));
+  // Pages for printing are hidden on the screen, and then nothing can be measured. So they get that name only at the end.
+  const host = h('div', { class: 'press', 'aria-hidden': 'true', inert: true }, stages.map((stage) => h('div', { class: 'print-page' }, stage)));
   document.body.append(host);
-  host.querySelectorAll('.slide').forEach((slide) => slide.layOut?.());
+  const arrange = () => host.querySelectorAll('.slide').forEach((slide) => slide.layOut?.());
+  arrange();
   await Promise.all([document.fonts.ready, ...[...host.querySelectorAll('img')].map((image) => image.decode())]);
   await document.fonts.load('800 16px Archivo'); // for the codes on the globe
   await document.fonts.ready; // fonts for other alphabets are requested only once their letters are laid out
+  arrange();
+  host.className = className;
   return { host, stages };
 }
 

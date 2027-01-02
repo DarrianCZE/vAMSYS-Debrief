@@ -35,12 +35,21 @@ final readonly class ConsentText
         if ($staff) {
             $data[] = $texts->get('consent.data.staff');
         }
-        $last = array_pop($data);
-        $list = $texts->get('list.and', ['first' => implode(', ', $data), 'last' => $last]);
+        $join = static function (array $words) use ($texts): string {
+            $last = array_pop($words);
+            return $words === [] ? $last : $texts->get('list.and', ['first' => implode(', ', $words), 'last' => $last]);
+        };
+        $list = $join($data);
+        // What of the pilot is compared with the totals of the airline.
+        $compared = array_filter([
+            'flights' => $has(Need::AirlineTotals), 'time' => $has(Need::AirlineTime), 'distance' => $has(Need::AirlineDistance),
+            'passengers' => $has(Need::AirlinePassengers), 'cargo' => $has(Need::AirlineCargo), 'landings' => $has(Need::AirlineTotals),
+        ]);
+        $comparison = $compared === [] ? '' : ' ' . $texts->get('consent.compare', ['data' => $join(array_map(static fn (string $key): string => $texts->get("consent.compare.$key"), array_keys($compared)))]);
 
         $heading = $texts->get('consent.heading', ['year' => $year]);
         $paragraphs = [
-            $texts->get('consent.load', ['va_name' => $vaName, 'data' => $list]) . (in_array(Need::AirlineTotals, $needs, true) ? ' ' . $texts->get('consent.compare') : ''),
+            $texts->get('consent.load', ['va_name' => $vaName, 'data' => $list]) . $comparison,
             $texts->get('consent.discard'),
             $texts->get('consent.use'),
             $texts->get('consent.withdraw'),

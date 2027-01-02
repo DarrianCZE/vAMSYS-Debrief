@@ -10,7 +10,7 @@ defined('DEBRIEF_ROOT') || exit;
 return new class implements Slide {
     public function needs(): array
     {
-        return [Need::FirstName, Need::Pireps];
+        return [Need::FirstName, Need::Pireps, Need::AirlineTime];
     }
 
     public function data(YearStats $stats, SlideContext $context): ?array
@@ -19,6 +19,7 @@ return new class implements Slide {
             'name' => $context->firstName,
             'flights' => $stats->flights(),
             'minutes' => $stats->minutes(),
+            'longer' => $stats->longerThanAverage($context->airline),
         ];
     }
 };

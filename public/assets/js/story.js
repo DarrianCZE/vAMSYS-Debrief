@@ -110,6 +110,7 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
     }
     if (!reducedMotion()) {
       slide.querySelectorAll('.number').forEach((number) => number.flip?.());
+      slide.play?.();
       if (!first) slide.animate([{ transform: `translateX(${forward ? 12 : -12}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
     }
     updatePlayback();

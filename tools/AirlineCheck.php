@@ -80,6 +80,9 @@ final class AirlineCheck
             "5. Compare $day with the list of PIREPs in Orwell",
             ...self::totals($answers['day']),
             '   - Count the PIREPs of this day with the status "accepted" and those with "complete". Which of them make up the accepted ones above?',
+            '   - Add up the flight time of the accepted PIREPs. Is it the one above? If not, does it fit with the rejected, invalidated or manual ones?',
+            '   - Do the same with the distance. vAMSYS has a planned and a flown one, so note which of them fits.',
+            '   - Do the same with passengers and cargo, which are in the details of each PIREP. Is the cargo in kg or in lbs?',
             '   - Work out the average landing rate from the list: with and without rates of 0, positive or missing ones, and with and without rejected PIREPs. Which one is the average above?',
         ];
     }
@@ -91,6 +94,8 @@ final class AirlineCheck
         return [
             '   Accepted: ' . $of('accepted') . ', rejected: ' . $of('rejected') . ', invalidated: ' . $of('invalidated') . ', manual: ' . $of('manual') . ', total: ' . $of('total'),
             '   Average landing rate: ' . $of('averageLandingRate') . ' feet per minute',
+            '   Flight time: ' . self::hours(self::number($answer, 'flightTime', 'seconds')) . ', distance: ' . self::show(self::number($answer, 'transport', 'distanceFlown')) . ' NM',
+            '   Passengers: ' . self::show(self::number($answer, 'transport', 'passengers')) . ', cargo: ' . self::show(self::number($answer, 'transport', 'cargo')) . ' (kg or lbs, depending on the airline)',
         ];
     }
 
@@ -98,6 +103,11 @@ final class AirlineCheck
     {
         $value = $answer->status === 200 ? ($answer->json()['data'][$group][$key] ?? null) : null;
         return is_int($value) || is_float($value) ? $value : null;
+    }
+
+    private static function hours(int|float|null $seconds): string
+    {
+        return $seconds === null ? 'no number' : sprintf('%d h %02d min', intdiv((int) $seconds, 3600), intdiv((int) $seconds % 3600, 60));
     }
 
     private static function show(int|float|null $value): string

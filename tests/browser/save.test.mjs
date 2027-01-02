@@ -153,11 +153,11 @@ describe('files', () => {
     await page.until('window.printed');
     const pdf = async (options) => Buffer.from((await page.cdp('Page.printToPDF', { printBackground: true, ...options })).data, 'base64').toString('latin1');
     const own = await pdf({ preferCSSPageSize: true });
-    assert.equal(own.match(/\/Type\s*\/Page\b/g).length, 19);
+    assert.equal(own.match(/\/Type\s*\/Page\b/g).length, 20);
     const [, width, height] = own.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/).map(Number);
     // The slide is 292.5 x 633 points. A larger page would leave a white line.
     assert.ok(Math.abs(width - 291) < 0.5 && Math.abs(height - 630) < 0.5, `${width} x ${height}`);
-    assert.equal((await pdf({ paperWidth: 8.27, paperHeight: 11.69 })).match(/\/Type\s*\/Page\b/g).length, 19);
+    assert.equal((await pdf({ paperWidth: 8.27, paperHeight: 11.69 })).match(/\/Type\s*\/Page\b/g).length, 20);
     await page.cdp('Emulation.setEmulatedMedia', { media: 'print' });
     await page.resize(794, 1123);
     assert.deepEqual(await page.run(`[...document.querySelectorAll('.print-page')].map((p) => { const a = p.getBoundingClientRect(), b = p.firstChild.getBoundingClientRect(); return [b.width, b.height, Math.round(b.left - a.left), b.top >= a.top, b.bottom <= a.bottom].join(); }).filter((v, i, all) => all.indexOf(v) === i)`), ['390,844,202,true,true']);

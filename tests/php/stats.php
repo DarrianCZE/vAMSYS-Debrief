@@ -547,3 +547,41 @@ test('the comparison is skipped without figures of this year, or if nothing fits
     same(['softer' => null, 'one_in' => 100], $compare($landed(array_fill(0, 10, -300))), 'only what is flattering');
     same(['softer' => 50, 'one_in' => null], $compare($landed(array_fill(0, 10, -100)), accepted: 9000));
 });
+/** Comparisons on other slides: flights of 120 minutes and 600 NM, and an airline with 1,000 of them. */
+$line = static function (string $of, array $airline, int $flights = 10, array $pirep = [], array $more = []) use ($stats): ?int {
+    $flown = array_map(static fn (int $i): array => pirep($pirep + ['booking_id' => $i, 'flight_time' => 120, 'distance' => 600]), range(1, $flights));
+    return $stats($flown, ...$more)->$of(new AirlineYear(...$airline + ['year' => YEAR, 'accepted' => 1000, 'landingRate' => null, 'enoughPilots' => true]));
+};
+test('the average flight is compared with the airline\'s, from 5% on and rounded down', function () use ($line): void {
+    $longer = static fn (?int $minutes, array $airline = [], int $flights = 10): ?int => $line('longerThanAverage', ['seconds' => $minutes === null ? null : $minutes * 60 * 1000] + $airline, $flights);
+    same([20, 100], [$longer(100), $longer(60)]);
+    same([9, null, null, null], [$longer(110), $longer(115), $longer(120), $longer(150)], 'only from 5%, and only longer');
+    same([5, null], [$line('longerThanAverage', ['seconds' => intdiv(120 * 60 * 1000 * 100, 105)]), $line('longerThanAverage', ['seconds' => intdiv(120 * 60 * 1000 * 100, 105) + 10])], 'exactly 5%');
+    same([null, null], [$longer(null), $longer(0)], 'vAMSYS has no flight time');
+});
+test('the share of the distance, and the longest flight', function () use ($line): void {
+    $share = static fn (?int $distance): ?int => $line('shareOfDistance', ['distance' => $distance]);
+    same([70, 2, 200, null, null], [$share(6000 * 70), $share(6000 * 2), $share(6000 * 200), $share(6000 * 201), $share(6000)]);
+    same([null, null], [$share(null), $share(0)]);
+    same(null, $line('shareOfDistance', ['distance' => 1000], pirep: ['distance' => null]), 'the pilot has none');
+    $times = static fn (?int $minutes): ?int => $line('longestInAverages', ['seconds' => $minutes === null ? null : $minutes * 60 * 1000]);
+    same([3, 2, 2, null, null, null], [$times(40), $times(41), $times(60), $times(61), $times(0), $times(null)], 'rounded down, from 2');
+});
+test('passengers and cargo of an average flight need the bookings', function () use ($line): void {
+    $bookings = static fn (int $known): array => array_map(static fn (int $i): array => ['id' => $i, 'passengers' => 112, 'cargo' => 2240], range(1, $known));
+    $more = static fn (string $of, array $airline, int $known = 10): ?int => $line($of, $airline, more: ['bookings' => $bookings($known)]);
+    same([12, 12], [$more('morePassengersThanAverage', ['passengers' => 100_000]), $more('moreCargoThanAverage', ['cargo' => 2_000_000])]);
+    same(12, $more('morePassengersThanAverage', ['passengers' => 100_000], 9), 'only flights with a known booking are in the average');
+    same([null, null, null], [$more('morePassengersThanAverage', ['passengers' => 100_000], 8), $more('morePassengersThanAverage', ['passengers' => 110_000]), $more('moreCargoThanAverage', [])]);
+});
+test('no line in a small airline, or with figures of another year', function () use ($line, $stats): void {
+    $good = ['seconds' => 3_600_000, 'distance' => 420_000];
+    foreach (['longerThanAverage', 'shareOfDistance', 'longestInAverages'] as $of) {
+        yes($line($of, $good) !== null, $of);
+        foreach ([['enoughPilots' => false], ['accepted' => 499], ['year' => YEAR - 1]] as $wrong) {
+            same(null, $line($of, $wrong + $good), $of . json_encode($wrong));
+        }
+        same(null, $line($of, ['accepted' => 1000, 'seconds' => 3_600_000, 'distance' => 9_000_000], 201), "$of: more than 20% of all flights");
+        same([null, null], [$stats([pirep()])->$of(null), $stats([])->$of(new AirlineYear(YEAR, 1000, null, true, 1, 1, 1, 1))], $of);
+    }
+});

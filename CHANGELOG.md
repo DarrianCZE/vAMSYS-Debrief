@@ -7,6 +7,8 @@ What changed in each version, in plain language for the staff of virtual airline
 - The slides "Welcome", "Aircraft" and "Pilot title" have new drawings: a runway, parked aircraft and a rosette. Debrief shows no tail fins any more.
 - The slide "Aircraft" shows the type of each of the pilot's favourite aircraft, such as A20N, below its registration.
 - The heading "Your favourite tails" is now "Your favourite aircraft". If you have your own version of this text, it stays as it is.
+- On a white background, all cabin windows of "Passengers" can be seen now, and on a dark primary colour the aircraft of "Longest flight".
+- Only in the demo: the new slide "You and the airline", and a line on five slides that compares the pilot with the airline's average or total. Your pilots don't see them yet.
 - **Security fixes:** None.
 - **Privacy changes:** None.
 - **Manual steps:** None.

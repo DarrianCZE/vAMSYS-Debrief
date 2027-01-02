@@ -40,7 +40,7 @@ final class NamesFile
                 $store->exists('names-download') => 'stopped',
                 $downloaded === null => null,
                 !self::read($store)->hasPositions() => 'positions',
-                $figuresOf !== null && FiguresFile::read($store, $figuresOf) === null => 'figures',
+                $figuresOf !== null && FiguresFile::isMissing($store, $figuresOf) => 'figures',
                 default => null,
             },
         ];

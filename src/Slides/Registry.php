@@ -10,14 +10,18 @@ final class Registry
     /** @var array<string, Slide> */
     private array $loaded = [];
 
-    /** @param list<string> $folders */
-    public function __construct(private readonly array $folders)
+    /**
+     * @param list<string> $folders
+     * @param bool $compares whether pilots are compared with the airline, see Comparisons
+     */
+    public function __construct(private readonly array $folders, public readonly bool $compares = Comparisons::LIVE)
     {
     }
 
-    public static function standard(): self
+    /** @param bool $demo only made-up pilots and figures */
+    public static function standard(bool $demo = false): self
     {
-        return new self([DEBRIEF_APP . '/slides', DEBRIEF_ROOT . '/custom/slides']);
+        return new self([DEBRIEF_APP . '/slides', DEBRIEF_ROOT . '/custom/slides'], $demo || Comparisons::LIVE);
     }
 
     /** @return list<string> */
@@ -26,16 +30,25 @@ final class Registry
         $ids = [];
         foreach ($this->folders as $folder) {
             foreach (glob($folder . '/*/Slide.php') ?: [] as $file) {
-                $ids[] = basename(dirname($file));
+                $id = basename(dirname($file));
+                if (!$this->isHidden($folder, $id)) {
+                    $ids[] = $id;
+                }
             }
         }
         return array_values(array_unique($ids));
     }
 
+    private function isHidden(string $folder, string $id): bool
+    {
+        return !$this->compares && $id === Comparisons::SLIDE && $folder === DEBRIEF_APP . '/slides';
+    }
+
     /** A slide of the VA's own, in custom/slides. */
     public function isOwn(string $id): bool
     {
-        return preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id) === 1 && !is_file(DEBRIEF_APP . "/slides/$id/Slide.php") && is_file(DEBRIEF_ROOT . "/custom/slides/$id/Slide.php");
+        $ours = DEBRIEF_APP . '/slides';
+        return preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id) === 1 && (!is_file("$ours/$id/Slide.php") || $this->isHidden($ours, $id)) && is_file(DEBRIEF_ROOT . "/custom/slides/$id/Slide.php");
     }
 
     public function get(string $id): ?Slide
@@ -49,7 +62,7 @@ final class Registry
         }
         foreach ($this->folders as $folder) {
             $file = "$folder/$id/Slide.php";
-            if (is_file($file)) {
+            if (is_file($file) && !$this->isHidden($folder, $id)) {
                 $slide = (static fn (): mixed => require $file)();
                 return $slide instanceof Slide ? $this->loaded[$id] = $slide : null;
             }
@@ -66,7 +79,9 @@ final class Registry
         $needs = [];
         foreach ($ids as $id) {
             foreach ($this->get($id)?->needs() ?? [] as $need) {
-                $needs[$need->name] = $need;
+                if ($this->compares || !in_array($need, Comparisons::LINES, true)) {
+                    $needs[$need->name] = $need;
+                }
             }
         }
         return array_values($needs);

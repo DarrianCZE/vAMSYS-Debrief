@@ -130,7 +130,7 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 | `GET /fleet` | `id`, `name`, `code` (ICAO type code) |
 | `GET /fleet/{fleet_id}/aircraft` | `id`, `fleet_id`, `registration` |
 
-| `GET /statistics/airline` | `period`, `pireps.accepted`, `pireps.averageLandingRate` |
+| `GET /statistics/airline` | `period`, `pireps.accepted`, `pireps.averageLandingRate`. Later also `flightTime.seconds`, `transport.distanceFlown`, `transport.passengers` and `transport.cargo` (DESIGN.md, "You and the airline") |
 | `GET /statistics/general` | `pilots.current`, only to check whether there are enough pilots |
 
 The three lists use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
@@ -184,6 +184,8 @@ Confirm these in a live test. Until then, the app must handle either answer.
     - ~~in which form `period` comes back, and whether both days are included~~ As plain dates, and both are included: two halves of a year add up to the whole (live test on 2 January 2027)
     - whether the days are in UTC. In the same test, times in `from` and `to` made no difference, so vAMSYS seems to read only the date. This matters only for flights around New Year
     - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count
+    - whether `flightTime.seconds`, `transport.distanceFlown`, `transport.passengers` and `transport.cargo` cover exactly the accepted PIREPs, and whether the distance is the one the Pilot API calls `distance`. The comparisons on five slides need this
+    - whether `transport.cargo` is in kg or in lbs. The documentation says "kg or lbs based on airline settings", but bookings are in kg. In lbs, the comparison would be wrong
     - whether `accepted` also includes PIREPs with the status `complete`. On the day the owner compared, every flight was `accepted`, so this is still open. It matters little if vAMSYS no longer uses `complete`
 
 17. For the slide with all activities. The check with a staff login, or a comparison with the logbook, answers these:

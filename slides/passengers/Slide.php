@@ -10,12 +10,12 @@ defined('DEBRIEF_ROOT') || exit;
 return new class implements Slide {
     public function needs(): array
     {
-        return [Need::Pireps, Need::Bookings];
+        return [Need::Pireps, Need::Bookings, Need::AirlinePassengers];
     }
 
     public function data(YearStats $stats, SlideContext $context): ?array
     {
         $passengers = $stats->passengers();
-        return $passengers ? ['passengers' => $passengers] : null;
+        return $passengers ? ['passengers' => $passengers, 'more' => $stats->morePassengersThanAverage($context->airline)] : null;
     }
 };

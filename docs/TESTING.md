@@ -45,7 +45,12 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The download makes exactly 2 more requests, and a visit none
 - Only the listed fields are saved, and never the number of pilots
 - No other path of the Operations API can be asked, also not by mistake
-- Until the slide is built, neither the story nor the console shows it or its texts
+- Until comparisons are switched on for everybody, neither a pilot's story nor the console of a real VA shows them or their texts, the consent text stays as it is, and the new totals aren't saved
+- Flight time, distance, passengers, cargo and the longest flight: exactly at each limit and just below it, missing totals, and bookings that are only partly known
+- The consent text names exactly what the slides in use compare
+- The field has exactly as many aircraft as the sentence says, from 2 to 200, and none covers another or the text
+- The line covers nothing and is never cut off, with very long names and texts, in every size, and in saved pictures. Without it, the slide is as before
+- First the digits, then the aircraft; nothing moves with reduced motion
 - The owner's check shows only the airline's figures, and never the secret or token
 
 **All activities**
@@ -289,13 +294,13 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
-- [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, and answer question 16 in VAMSYS-API.md
+- [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, also flight time, distance, passengers and cargo, and answer question 16 in VAMSYS-API.md
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn and zoom the globe on an old phone: it stays smooth, and taps and swipes still change the slide
-- [ ] Zoom the map with two fingers on a real iPhone in Safari, and on Android in Chrome and Firefox: the page itself never zooms, one finger may be beside the globe, and lifting one goes on turning
+- [x] Zoom the map with two fingers on a real phone (2 January 2027, in the live version)
 - [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
 - [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
 - [ ] On the real hosting: go back after a release was withdrawn, and repair an interrupted update by hand

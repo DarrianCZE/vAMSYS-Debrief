@@ -34,7 +34,7 @@ export default {
     const text = lines(data, ctx);
     const base = data.airports[0].code;
     const canvas = h('canvas', { class: 'globe-canvas', tabindex: still ? null : '0', role: still ? 'img' : 'application', 'aria-label': t('map.globe', { base }) });
-    const ruler = h('span', { class: 'globe-ruler', 'aria-hidden': 'true' });
+    const ruler = h('span', { class: 'ruler', 'aria-hidden': 'true' });
     const hint = h('p', { class: 'map-hint' });
     const pointer = still ? null : hand();
     const sign = h('div', { class: 'map-sign' }, pointer, hint);

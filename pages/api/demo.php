@@ -16,7 +16,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 $setup = Setup::read(demoRequested: true);
 $pilot = $_GET['pilot'] ?? '';
-$registry = Registry::standard();
+$registry = Registry::standard(demo: true);
 $settings = $setup->settings;
 if (isset($_GET['all'])) {
     $settings['slides'] = Order::complete($settings['slides'], $settings['slide_order'], $registry->ids());

@@ -51,9 +51,9 @@ final class ConsolePage
      * @param list<string> $inFile
      * @return array<string, mixed>
      */
-    public static function settings(array $settings, array $inFile, int $year): array
+    public static function settings(array $settings, array $inFile, int $year, bool $demo = false): array
     {
-        $registry = Registry::standard();
+        $registry = Registry::standard($demo);
         $order = Order::complete($settings['slides'], $settings['slide_order'], $registry->ids());
         $story = DemoStory::build('alex', $year, ['slides' => $order] + $settings + DemoPilots::settings(), $registry);
         $settings['slide_order'] = $order;
@@ -65,7 +65,7 @@ final class ConsolePage
         return [
             'settings' => $settings,
             'inFile' => $inFile,
-            'texts' => self::texts($settings['app']['language']),
+            'texts' => self::texts($settings['app']['language'], $demo),
             'standardTitles' => Defaults::all()['titles'],
             'languages' => array_values(array_unique($languages)),
             'timezones' => \DateTimeZone::listIdentifiers(),
@@ -75,10 +75,11 @@ final class ConsolePage
     }
 
     /** The standard texts, without those of slides that are planned but not built yet. @return array<string, mixed> */
-    public static function texts(string $language): array
+    public static function texts(string $language, bool $demo = false): array
     {
-        $planned = array_diff(Order::STANDARD, Registry::standard()->ids());
-        $isPlanned = static fn (string $key): bool => in_array(['consent.compare' => 'airline', 'consent.data.registrations' => 'participation', 'consent.data.rosters' => 'participation'][$key] ?? '', $planned, true) || in_array(explode('.', $key)[0], $planned, true) || in_array(substr($key, 6), $planned, true) && str_starts_with($key, 'slide.');
+        $registry = Registry::standard($demo);
+        $planned = array_diff(Order::STANDARD, $registry->ids());
+        $isPlanned = static fn (string $key): bool => !$registry->compares && preg_match('/\.compare(\.|$)/', $key) === 1 || in_array(['consent.data.registrations' => 'participation', 'consent.data.rosters' => 'participation'][$key] ?? '', $planned, true) || in_array(explode('.', $key)[0], $planned, true) || in_array(substr($key, 6), $planned, true) && str_starts_with($key, 'slide.');
         return array_filter(Texts::load($language)->all(), static fn (string $key): bool => !$isPlanned($key), ARRAY_FILTER_USE_KEY);
     }
 

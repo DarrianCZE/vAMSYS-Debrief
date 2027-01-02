@@ -315,7 +315,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 14 | Thank you | Short message from the VA's staff | Works |
 | 15 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
 
-**Planned, and not visible yet:** "You and the airline" (ID `airline`), right after the smoothest landing and off by default. The data, the calculation and the texts are built. The slide waits for its design, and staying off by default ends only after the owner has confirmed the figures in a live test. Until its folder exists, neither the story nor the console shows it, its texts or its warning.
+**Only in the demo for now:** "You and the airline" (ID `airline`), right after the smoothest landing and off by default, and the line with a comparison on five slides. See "You and the airline" below.
 
 **Off by default:** passengers carried and cargo (both need the bookings; passengers belongs after distance), online networks, badges earned this year, and custom static slides.
 
@@ -395,31 +395,46 @@ Requested by the owner: besides the featured activities, a slide with every kind
 
 ### You and the airline
 
-Compares the pilot with the airline's totals for the year. Only flattering facts: what doesn't fit is left out without a comment, and with neither, the slide is skipped. Never write "better than X% of pilots": an average doesn't say that, so the word "average" must stay.
+Compares the pilot with the airline's totals for the year, on a slide of its own and with one line on five other slides. Only flattering facts: what doesn't fit is left out without a comment. Never write "better than X% of pilots": an average doesn't say that, so the word "average" must stay.
+
+**Built, and only in the demo.** `Comparisons::LIVE` in `src/Slides/Comparisons.php` is false. So real pilots and staff see neither the slide nor the lines, nor their texts, the consent text stays as it is, and the download keeps none of the new totals. Setting it to true is the owner's decision, see "Before pilots see it" below.
+
+**The slide** (ID `airline`), right after the smoothest landing and off by default. With neither fact, it is skipped.
 
 | Comparison | Rule | Text |
 |---|---|---|
-| Landings | The pilot's average landing rate against the airline's. At least 10 landings, the coverage limit in section 6, and at least 5% softer. −164 against −200 is 18% softer | "Your landings were 18% softer than the airline's average." |
-| Share of flights | Accepted PIREPs of the airline divided by the pilot's flights, rounded to a whole number. Shown from 1 in 2 to 1 in 200 | "1 in every 84 flights was yours." |
+| Landings | The pilot's average landing rate against the airline's. At least 10 landings, the coverage limit in section 6, and at least 5% softer. −164 against −200 is 18% softer | "Your landings were 18% softer than the average at Example Virtual." |
+| Share of flights | Accepted PIREPs of the airline divided by the pilot's flights, rounded to a whole number. Shown from 1 in 2 to 1 in 200 | "1 in every 84 flights at Example Virtual was yours." |
 
-- **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
-- **Small airlines:** an average of few people can reveal what one of them did. Both comparisons are skipped with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share that can appear is 1 in 5, and the limit of 1 in 2 only matters if these limits ever change.
-
-**Comparisons on more slides (planned, owner's decision of 2 January 2027).** The comparison appears wherever vAMSYS has a total for the whole airline, as one short line on the slide it belongs to. The same answer of `GET /statistics/airline` has all of them, so it needs no more requests, but staff have to download the airline data once more.
+**The line** stands on the slide it belongs to. Without a flattering comparison, that slide is exactly as it was.
 
 | Slide | Rule | Text |
 |---|---|---|
 | Flights and hours | Average flight time, at least 5% longer | "Your flights were 20% longer than the average at Example Virtual." |
 | Distance | The airline's distance divided by the pilot's, from 1 in 2 to 1 in 200 | "1 in every 70 nautical miles flown at Example Virtual was yours." |
-| Passengers | Average for each flight, at least 5% more | "You carried 12% more passengers per flight than the average at Example Virtual." |
-| Cargo | Average for each flight, at least 5% more | "You carried 12% more cargo per flight than the average at Example Virtual." |
+| Passengers | Average for each flight, at least 5% more. Of the pilot, only flights whose booking is known | "You carried 12% more passengers per flight than the average at Example Virtual." |
+| Cargo | The same | "You carried 12% more cargo per flight than the average at Example Virtual." |
 | Longest flight | The pilot's longest flight divided by the airline's average flight, rounded down, from 2 | "That is 3 times as long as the average flight at Example Virtual." |
 
-- **Landings and the share of flights stay on "You and the airline",** so nothing is said twice, and "Smoothest landing" has no line.
-- **The VA's name** replaces "the airline" in all of these sentences, also in the two above (owner's decision). The heading stays "You and the airline".
-- The rules from above apply to every line: only flattering facts, always "average", and nothing for small airlines.
+- **Percentages are rounded down.** The limits are checked before rounding.
+- **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
+- **Small airlines:** an average of few people can reveal what one of them did. Nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share of flights that can appear is 1 in 5.
+- **The VA's name** is in every sentence (owner's decision). Landings and the share of flights stay on the slide, so nothing is said twice, and "Smoothest landing" has no line.
+- **All totals** come from the one answer of `GET /statistics/airline`, so the lines need no more requests. Staff have to download the airline data once more.
 - **Not possible:** airports, map, aircraft, busiest month, records, pilot title, activities, networks and badges. vAMSYS has no total for them, or they would need the data of other pilots.
-- **Before it is built:** the design, the owner's approval of the new consent text, which has to name flight time, distance, passengers and cargo, and a live test of whether vAMSYS counts them as we do.
+
+**Before pilots see it**
+
+1. **The consent text.** Approved by the owner on 2 January 2027. It names only what the slides in use compare, for example: "It also compares your flights, flight time, distance and average landing rate with the totals of the whole airline." Passengers and cargo are added with their slides.
+2. **The privacy documents.** The owner hasn't approved these changes yet:
+   - `GDPR.md`, "The totals": "**The totals** are the number of accepted PIREPs in the year, the average landing rate, the flight time, the distance, the passengers and the cargo, for the comparisons with the airline. vAMSYS calculates them; Debrief never receives the flights or pilots behind them."
+   - `GDPR.md`, last paragraph about the comparison: "The comparisons load no new data about the pilot, but they are a new use of their flights, flight time, distance and landing rates, and with their slides also of passengers and cargo. So the consent text names exactly what is compared, and the VA's privacy policy must, too."
+   - `GDPR.md`, "Consent": "With a comparison, one more sentence names what of the pilot is compared with the airline's totals."
+   - `PRIVACY-POLICY.md`, the row "You and the airline": "**Comparison:** We compare your number of flights, flight time, distance and average landing rate with the totals of our whole airline. We don't use or show the data of any other single pilot." With Passengers or Cargo, the VA adds "passengers" or "cargo" to this list.
+3. **The live test** of how vAMSYS counts these totals, see question 16 in `VAMSYS-API.md`.
+4. **Open question to the owner: who switches the lines on?** They are on slides that are on by default. Without a switch, an update would compare the pilots of every VA, although its privacy policy doesn't say so yet. Recommended: the lines appear only while the slide "You and the airline" is on. That needs no new setting and no new design, and everything stays off until a VA wants it.
+
+Then set the constant to true, update the documents above and section 4 and 5, and say it under "Privacy changes" in the changelog.
 
 ### Few or no flights
 
@@ -794,6 +809,15 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 
 Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
 
+### You and the airline, and the line with a comparison
+
+![The slide with both facts, one fact, long texts, other colours, and the line on five slides](design/airline.png)
+
+The README in [design/source/](design/source/README.md), "You and the airline, and the line with a comparison", is binding for every detail. In the app, `field.js` places the aircraft, and `layout.js` measures the texts and makes room.
+
+- **With the line, a slide starts as high as in its drawing. Without it, it stays as it was.** The drawings of Flights and hours, Distance and Longest flight start 24 to 36 pixels higher than the app, and the boxes of Cargo stand 12 pixels higher.
+- **Not drawn:** a phone on its side. There, the numbers stay large, and the slide scrolls.
+
 ### Approved as built
 
 These have no drawing in `docs/design/`. The demo shows what they look like, and the owner approved that. Don't change their look without a new design.
@@ -879,6 +903,8 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 | Tint | Calm boxes, locked fields and the chosen option | Ink mixed with 92% white |
 | Line on primary, and text on it | Lines, buttons and symbols on primary in the setup and the console | Secondary if its contrast with primary is at least 3:1, otherwise the text colour on primary |
 | Text on reversed areas | The current section, and the button in the band for a withdrawn version | Ink if the area is white, otherwise white |
+| Field | The aircraft of the others on "You and the airline" | The colour of the lower area mixed with 35% of its text colour |
+| Own | The pilot's own aircraft there | The VA's other colour if its contrast with the lower area is at least 3:1, otherwise the text colour |
 | Map: routes | Routes on the globe | Secondary if its contrast is at least 3:1 with the sea and 2.4:1 with the land, otherwise the text colour on primary |
 
 - Contrast is the WCAG 2 contrast ratio. Text must always reach 4.5:1. A prototype of these rules held that for 50,000 random colour pairs.

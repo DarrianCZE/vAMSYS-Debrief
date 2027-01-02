@@ -240,6 +240,27 @@ test('the totals of the airline come with the download: 2 more requests, and onl
     same(9 + 2 + 7, count($http->asked), 'and one page of each kind of activity');
     yes(!str_contains(json_encode($store->read('names')), '9120'), 'they have their own file');
 });
+test('the totals for the lines are kept only once they are switched on, and older files ask for a new download', function () use ($totals): void {
+    $json = static fn (array $body): Response => new Response(200, FakeHttp::json(), json_encode($body));
+    $answers = static function (array $more) use ($totals, $json): array {
+        [$airline, $general] = array_values($totals());
+        return ['airline' => $json(['data' => $more + $airline['data']]), 'general' => $json($general)];
+    };
+    $full = ['flightTime' => ['seconds' => 3600, 'formatted' => 'EXTRA'], 'transport' => ['distanceFlown' => 900, 'passengers' => 80, 'cargo' => 700, 'fuelUsed' => 5]];
+    $of = static fn (?AirlineYear $year): array => [$year->seconds, $year->distance, $year->passengers, $year->cargo];
+    same([null, null, null, null], $of(FiguresFile::fromAnswers(2026, $answers($full))));
+    same([3600, 900, 80, 700], $of($year = FiguresFile::fromAnswers(2026, $answers($full), lines: true)));
+    same([null, null, null, 700], $of(FiguresFile::fromAnswers(2026, $answers(['flightTime' => 'x', 'transport' => ['distanceFlown' => '900', 'passengers' => 0, 'cargo' => 700]]), lines: true)), 'strange and empty ones are left out');
+    $store = temporaryStore();
+    FiguresFile::write($store, $year, '2027-01-05T10:00:00Z');
+    same([false, true], [FiguresFile::isMissing($store, 2026), FiguresFile::isMissing($store, 2026, lines: true)], 'from before the lines');
+    same([null, null, null, null], $of(FiguresFile::read($store, 2026)));
+    FiguresFile::write($store, $year, '2027-01-05T10:00:00Z', lines: true);
+    same([false, [3600, 900, 80, 700]], [FiguresFile::isMissing($store, 2026, lines: true), $of(FiguresFile::read($store, 2026))]);
+    yes(!str_contains(json_encode($store->read('airline')), 'EXTRA'), 'something else was kept');
+    FiguresFile::write($store, FiguresFile::fromAnswers(2026, $answers([]), lines: true), '2027-01-05T10:00:00Z', lines: true);
+    same(false, FiguresFile::isMissing($store, 2026, lines: true), 'if vAMSYS has none, another download would change nothing');
+});
 test('20 pilots are enough, and the number itself is never saved', function () use ($figures, $totals): void {
     foreach ([[20, true], [19, false], [0, false]] as [$pilots, $enough]) {
         [, $year, $store] = $figures($totals(pilots: ['current' => $pilots]));
@@ -458,7 +479,7 @@ test('the owner\'s check answers the open questions with the airline\'s figures 
             $end = $times && strlen($to) > 10 ? strtotime($to) + 1 : $day($to) + ($last ? 86400 : 0);
             $flown = array_filter($flights, static fn (int $at): bool => $at >= $start && $at < $end);
             $count = count($flown);
-            return ['data' => ['period' => ['from' => $from, 'to' => $to], 'pireps' => ['accepted' => $count, 'rejected' => 4, 'invalidated' => 1, 'manual' => 2, 'total' => $count + 5, 'averageLandingRate' => -187.25], 'flightTime' => ['seconds' => array_sum(array_map(static fn (int $at): int => $at % 7919, $flown))], 'note' => 'SECRET-NOTE']];
+            return ['data' => ['period' => ['from' => $from, 'to' => $to], 'pireps' => ['accepted' => $count, 'rejected' => 4, 'invalidated' => 1, 'manual' => 2, 'total' => $count + 5, 'averageLandingRate' => -187.25], 'transport' => ['distanceFlown' => 5400, 'passengers' => 310, 'cargo' => 41000], 'flightTime' => ['seconds' => array_sum(array_map(static fn (int $at): int => $at % 7919, $flown))], 'note' => 'SECRET-NOTE']];
         };
         return new FakeHttp(['/oauth/token' => ['access_token' => 'OPS-TOKEN'], '/statistics/airline' => $statistics, '/statistics/general' => ['data' => ['pilots' => ['current' => 64, 'registrations' => 4321]]]]);
     };
@@ -469,7 +490,7 @@ test('the owner\'s check answers the open questions with the airline\'s figures 
         }
     };
     $fine = $run($http = $vamsys());
-    $has($fine, 'ops:read is enough for both calls', '"2026-01-01" to "2026-12-31"', 'Debrief accepts this period: yes', 'Accepted: 731', '-187.25', 'Current pilots: 64', 'Both days are included', 'The days are in UTC', 'Accepted: 3');
+    $has($fine, 'ops:read is enough for both calls', '"2026-01-01" to "2026-12-31"', 'Debrief accepts this period: yes', 'Accepted: 731', '-187.25', 'Flight time: ', 'distance: 5400 NM', 'Passengers: 310, cargo: 41000 (kg or lbs', 'Current pilots: 64', 'Both days are included', 'The days are in UTC', 'Accepted: 3');
     yes(!preg_match('/THE-SECRET|OPS-TOKEN|SECRET-NOTE|4321/', $fine), 'it shows something it must not');
     same(8, count($http->asked));
     same('ops:read', $http->asked[0]->form['scope']);

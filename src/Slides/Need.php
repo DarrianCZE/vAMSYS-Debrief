@@ -18,4 +18,9 @@ enum Need
     case AircraftNames;
     /** The airline's totals. They are loaded by staff and not during a visit, but the pilot is compared with them. */
     case AirlineTotals;
+    /** The same for the line with a comparison on other slides. Each says what of the pilot is compared. */
+    case AirlineTime;
+    case AirlineDistance;
+    case AirlinePassengers;
+    case AirlineCargo;
 }

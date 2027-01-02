@@ -97,9 +97,19 @@ test('the list of activities: latest first, and the ID where two would look the 
   assert.equal(readActivities(null, 'UTC'), null, 'no airline data');
   assert.deepEqual(readActivities([], 'UTC'), []);
 });
+test('the aircraft of "You and the airline" can be seen with any two colours', () => {
+  for (let i = 0; i < 3000; i++) {
+    const c = palette(colour(), colour());
+    for (const [tone, area] of [['white', 'button'], ['primary', 'accent-primary'], ['secondary', 'accent-secondary']]) {
+      assert.ok(contrast(c[`own-${tone}`], c[area]) >= 3, `own on ${tone}: ${JSON.stringify(c)}`);
+      assert.ok(contrast(c[`field-${tone}`], c[area]) > 1.3, `the others on ${tone}: ${JSON.stringify(c)}`);
+    }
+  }
+});
+
 test('every text with a number has a singular and a plural', () => {
   const lines = readFileSync(new URL('../../lang/en.php', import.meta.url), 'utf8').split('\n').filter((line) => line.includes('{count}') && line.includes('=>'));
-  assert.equal(lines.length, 8);
+  assert.equal(lines.length, 10);
   for (const line of lines) assert.match(line, /'one' => (['"]).+\1, 'other' => (['"]).+\2/);
 });
 
@@ -113,7 +123,7 @@ test('every text with the name has a version without it', () => {
 const slideFolder = new URL('../../public/assets/slides/', import.meta.url);
 const tones = Object.fromEntries(readdirSync(slideFolder).map((file) => [file.slice(0, -3), { tones: readFileSync(new URL(file, slideFolder), 'utf8').match(/tones: \[(.*?)\]/)[1].split(', ').map((tone) => tone.slice(1, -1)) }]));
 test('two neighbouring slides never have the same background, whichever are skipped', () => {
-  const order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'month', 'records', 'longest', 'landing', 'title', 'networks', 'badges', 'thanks', 'summary'];
+  const order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'month', 'records', 'longest', 'landing', 'airline', 'title', 'networks', 'badges', 'thanks', 'summary'];
   assert.equal(order.length, Object.keys(tones).length);
   for (let mask = 1; mask < 2 ** order.length; mask += 7) {
     const ids = order.filter((_, i) => mask & (1 << i));

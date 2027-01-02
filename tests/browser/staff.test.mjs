@@ -237,7 +237,7 @@ describe('inside', () => {
       s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` }); s.asked();
       const pilot = await open('compared', '');
       await pilot.until(`document.querySelector('[data-screen=consent]') !== null`);
-      assert.match(await pilot.run(text('main')), /It also compares your average landing rate and your number of flights with the totals of the whole airline\./);
+      assert.match(await pilot.run(text('main')), /It also compares your flights and average landing rate with the totals of the whole airline\./);
       await pilot.run(press('Agree and continue'));
       await pilot.until(`document.querySelector('#yes') !== null`);
       await pilot.run(`document.querySelector('#yes').click()`);
@@ -250,7 +250,7 @@ describe('inside', () => {
     };
     const [id, words] = await visit();
     assert.equal(id, 'airline');
-    assert.match(words, /^Your landings were \d+% softer than the airline’s average\. 1 in every 84 flights was yours\.$/);
+    assert.match(words, /^Your landings were \d+% softer than the average at us\. 1 in every 84 flights at us was yours\.$/);
     s.store('airline', { ...saved, downloaded, enough_pilots: false });
     assert.equal((await visit())[0], 'summary', 'in a small airline, the slide is skipped');
   });

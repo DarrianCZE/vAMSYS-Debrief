@@ -7,7 +7,7 @@ defined('DEBRIEF_ROOT') || exit;
 use Debrief\Config\{Config, Defaults, Editor};
 use Debrief\Consent\ConsentText;
 use Debrief\Demo\{DemoPilots, DemoStory};
-use Debrief\Slides\{Need, Order, Registry, SlideContext};
+use Debrief\Slides\{Comparisons, Need, Order, Registry, SlideContext};
 use Debrief\Stats\{Names, YearStats};
 use Debrief\Text\Texts;
 use Debrief\Web\{Calendar, ConsolePage, Page};
@@ -140,11 +140,12 @@ test('slides that are off keep their place', function () use ($registry): void {
     same(19, count($place([])));
     same(19, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
 });
-test('"You and the airline" has its place and texts, but nobody sees it before its slide is built', function () use ($registry, $story, $valid): void {
+test('comparisons with the airline are only in the demo until they are switched on for everybody', function () use ($registry, $story, $valid): void {
     same(['landing', 'airline', 'title'], array_slice(Order::complete([], [], [...$registry->ids(), 'airline']), 13, 3), 'right after the smoothest landing');
     same(['summary', 'landing', 'airline'], array_slice(Order::complete(['summary', 'landing'], ['summary', 'landing'], ['summary', 'landing', 'airline']), 0, 3), 'also in a list that staff have changed');
     same(false, in_array('airline', Defaults::all()['slides'], true), 'off by default');
-    // Until then, switching it on changes nothing: not the story, the console, the consent text or what is loaded.
+    same(false, Comparisons::LIVE, 'needs the owner\'s OK, see src/Slides/Comparisons.php');
+    // Until then, switching the slide on changes nothing: not the story, the console, the consent text or what is loaded.
     same(false, in_array('airline', $registry->ids(), true));
     same(array_keys($story('alex', ['slides' => ['welcome', 'landing', 'title']])), array_keys($story('alex', ['slides' => ['welcome', 'landing', 'airline', 'title']])));
     $config = Config::fromArray(['slides' => ['welcome', 'airline']] + $valid);
@@ -152,16 +153,30 @@ test('"You and the airline" has its place and texts, but nobody sees it before i
     same($registry->needs(['welcome']), $registry->needs(['welcome', 'airline']));
     $page = ConsolePage::settings($config->values, [], 2026);
     same(false, str_contains(json_encode([$page['settings'], array_keys($page['texts'])]), 'airline'));
+    same([], preg_grep('/compare/', array_keys($page['texts'])), 'no text that staff can\'t see anywhere');
+    $compared = static fn (array $slides): array => array_filter(array_map(static fn (array $slide): mixed => array_intersect_key($slide['data'], ['longer' => 1, 'one_in' => 1, 'more' => 1, 'times' => 1]), $slides), static fn (array $facts): bool => array_filter($facts) !== []);
+    same([], $compared($page['story']['slides']), 'not in the live preview of real staff either');
+    same([Need::FirstName, Need::Pireps, Need::AirportNames], $registry->needs(['flights', 'distance', 'longest']), 'so the consent text stays as it is');
+    // The demo has all of them.
+    $demo = Registry::standard(demo: true);
+    same([true, true], [in_array('airline', $demo->ids(), true), Comparisons::areIn($demo->needs(['flights']))]);
+    $page = ConsolePage::settings(Config::fromArray(['app' => ['demo' => true]])->values, [], 2026, demo: true);
+    same(['flights', 'distance', 'passengers', 'cargo', 'longest', 'airline'], array_column(array_intersect_key($page['story']['slides'], $compared($page['story']['slides'])), 'id'));
+    yes(isset($page['texts']['airline.heading'], $page['texts']['flights.compare'], $page['texts']['consent.compare']), 'the texts are there, too');
     yes(isset($page['texts']['landing.heading'], $page['texts']['slide.landing'], $page['texts']['consent.load']), 'all other texts are there');
 });
 test('the consent text mentions the comparison only while its slide is on', function (): void {
-    $sentence = 'It also compares your average landing rate and your number of flights with the totals of the whole airline.';
+    $sentence = 'It also compares your flights and average landing rate with the totals of the whole airline.';
     $build = static fn (array $needs, array $own = []): ConsentText => ConsentText::build(Texts::load('en', $own), $needs, 'Example Virtual', 2026, 'https://example.com/privacy');
     [$without, $with] = [$build([Need::Pireps]), $build([Need::Pireps, Need::AirlineTotals])];
     same("{$without->paragraphs[0]} $sentence", $with->paragraphs[0], 'right after the first sentence');
     same(array_slice($without->paragraphs, 1), array_slice($with->paragraphs, 1));
     yes($without->version !== $with->version, 'pilots must agree again');
     yes(!str_contains(implode(' ', $build([Need::Pireps, Need::Bookings, Need::Activities, Need::Badges])->paragraphs), 'compares'), 'not for other slides');
+    $compares = static fn (Need ...$needs): string => strstr($build([Need::Pireps, ...$needs])->paragraphs[0], 'It also compares') ?: '';
+    same('It also compares your flight time with the totals of the whole airline.', $compares(Need::AirlineTime));
+    same('It also compares your flights, flight time, distance and average landing rate with the totals of the whole airline.', $compares(Need::AirlineTotals, Need::AirlineDistance, Need::AirlineTime), 'as approved by the owner');
+    same('It also compares your flights, flight time, distance, passengers, cargo and average landing rate with the totals of the whole airline.', $compares(Need::AirlineCargo, Need::AirlinePassengers, Need::AirlineTotals, Need::AirlineDistance, Need::AirlineTime));
     // VAs who don't use the slide keep the version their pilots know.
     same($without->version, $build([Need::Pireps], ['consent.compare' => 'x'])->version);
 });
@@ -176,7 +191,12 @@ test('the consent text names everything the slide with all activities loads', fu
 });
 test('the comparison says "average" and never ranks anybody', function (): void {
     $texts = Texts::load('en')->all();
-    yes(str_contains($texts['airline.landings'], 'average'), $texts['airline.landings']);
+    foreach (['airline.landings', 'flights.compare', 'passengers.compare', 'cargo.compare'] as $key) {
+        yes(str_contains($texts[$key], 'average'), $texts[$key]);
+    }
+    foreach (preg_grep('/^airline\.(landings|share)$|^(?!consent).*\.compare$/', array_keys($texts)) as $key) {
+        yes(str_contains(implode(' ', (array) $texts[$key]), '{va_name}'), "$key names the VA");
+    }
     same(['one', 'other'], array_keys($texts['airline.share']));
     foreach ($texts as $key => $text) {
         yes(preg_match('/better than|top \d|\{percent\} of (all )?(the )?(other )?pilots|percentile|\brank/i', implode(' ', (array) $text)) === 0, $key);
@@ -280,7 +300,7 @@ test('the guess has the right answer, and no tie', function () use ($story): voi
 test('the privacy policy guide covers everything a slide can load', function () use ($registry): void {
     $guide = (string) file_get_contents(DEBRIEF_ROOT . '/docs/PRIVACY-POLICY.md');
     // Names come from the airline data and aren't about people.
-    $lines = ['FirstName' => 'first name', 'Pireps' => 'flights (PIREPs)', 'Bookings' => '**Bookings:**', 'Activities' => '**Activities:**', 'Badges' => '**Badges:**', 'AirlineTotals' => '**Comparison:**', 'Participation' => '**All activities:**', 'AirportNames' => '', 'AircraftNames' => ''];
+    $lines = ['FirstName' => 'first name', 'Pireps' => 'flights (PIREPs)', 'Bookings' => '**Bookings:**', 'Activities' => '**Activities:**', 'Badges' => '**Badges:**', 'AirlineTotals' => '**Comparison:**', 'AirlineTime' => '**Comparison:**', 'AirlineDistance' => '**Comparison:**', 'AirlinePassengers' => '**Comparison:**', 'AirlineCargo' => '**Comparison:**', 'Participation' => '**All activities:**', 'AirportNames' => '', 'AircraftNames' => ''];
     foreach (Need::cases() as $need) {
         yes(isset($lines[$need->name]) && ($lines[$need->name] === '' || str_contains($guide, $lines[$need->name])), "$need->name is missing in docs/PRIVACY-POLICY.md");
     }

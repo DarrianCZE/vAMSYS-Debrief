@@ -10,7 +10,7 @@ use Debrief\Consent\ConsentText;
 use Debrief\Look\Look;
 use Debrief\Names\{ActivitiesFile, NamesFile};
 use Debrief\Queue\Queue;
-use Debrief\Slides\{Need, Registry};
+use Debrief\Slides\{Comparisons, Need, Registry};
 use Debrief\Store\Store;
 use Debrief\Text\Texts;
 use Debrief\Update\{CurlFetch, Keys, Updater};
@@ -110,8 +110,7 @@ final readonly class App
     /** @return array<string, mixed> the airline data, for the console */
     public function airline(): array
     {
-        $compares = in_array('airline', $this->get('slides'), true) && Registry::standard()->get('airline') !== null;
-        return NamesFile::status($this->store, $compares ? $this->year() : null);
+        return NamesFile::status($this->store, Comparisons::areIn($this->needs()) ? $this->year() : null);
     }
 
     /** @return list<string> the permissions a pilot is asked for */

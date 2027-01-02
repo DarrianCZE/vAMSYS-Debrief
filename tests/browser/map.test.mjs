@@ -335,7 +335,7 @@ describe('zooming', () => {
 
 describe('every pilot on every screen', () => {
   const OVERLAPS = `(() => {
-    const stage = document.querySelector('.stage').getBoundingClientRect(); const unit = document.querySelector('.globe-ruler').getBoundingClientRect().width / 100; const out = [];
+    const stage = document.querySelector('.stage').getBoundingClientRect(); const unit = document.querySelector('.ruler').getBoundingClientRect().width / 100; const out = [];
     const box = (e) => { const r = e.getBoundingClientRect(); return { left: (r.left - stage.left) / unit, top: (r.top - stage.top) / unit, right: (r.right - stage.left) / unit, bottom: (r.bottom - stage.top) / unit }; };
     const [sign, zoom] = [box(document.querySelector('.map-sign')), box(document.querySelector('.map-zoom'))]; const wide = stage.width / unit;
     const inside = ([x, y], b, room) => x > b.left - room && x < b.right + room && y > b.top - room && y < b.bottom + room;
