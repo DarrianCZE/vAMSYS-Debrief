@@ -6,7 +6,7 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 Everything planned in `docs/DESIGN.md` is built, tested live and reviewed for security. Update this section as the work moves on.
 
-- **Published:** 1.0.0, on 2 January 2027, the first version for the pilots of all airlines. The owner updates a live copy in the console. **Ready for the owner to release:** 1.0.1, with fewer slides for pilots with very few flights.
+- **Published:** 1.0.0, on 2 January 2027, the first version for the pilots of all airlines. The owner updates a live copy in the console. **Collecting:** 1.0.1, with better slides for unusual pilots, such as those with very few flights.
 - **Push security fixes only right before a release:** the repository is public, and they show the holes.
 - **Open live tests:** the first list under "Live test checklist" in `docs/TESTING.md`.
 
