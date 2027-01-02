@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { clean, open, servers, slideId, start } from './helpers.mjs';
 
-start('demo', 'long', 'closed');
+start('demo', 'long', 'closed', 'everything');
 
 describe('layout', () => {
   // Text that leaves the screen on the left or right, or is cut off at the bottom without a way to scroll.
@@ -36,6 +36,32 @@ describe('layout', () => {
           await page.until(`document.querySelector('[data-screen]') !== null`);
           assert.deepEqual(await page.run(PROBLEMS), [], `${server} ${screen}`);
         }
+        clean(page);
+      }
+    });
+  }
+  // Nobody may have to find out by scrolling that they can say no.
+  for (const [width, height] of [[390, 844], [390, 660], [360, 640], [320, 568], [320, 460], [844, 390], [667, 331], [1280, 800], [1280, 600]]) {
+    test(`both answers to the consent are always seen, ${width} x ${height}`, async () => {
+      for (const server of ['demo', 'everything', 'long']) {
+        const page = await open(server, '#screen=consent', { width, height });
+        await page.until(`document.querySelector('[data-screen=consent] .button') !== null`);
+        await page.run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+        const seen = await page.run(`(() => {
+          const stage = document.querySelector('.stage').getBoundingClientRect(), text = document.querySelector('.consent'), area = text.getBoundingClientRect();
+          const buttons = [...document.querySelectorAll('.actions .button')].map((b) => b.getBoundingClientRect());
+          const scrolls = text.scrollHeight > text.clientHeight + 1;
+          text.scrollTop = 1e6;
+          const last = text.lastElementChild.getBoundingClientRect();
+          return { buttons: buttons.length, hidden: buttons.filter((r) => r.top < stage.top || r.bottom > stage.bottom - 4 || r.height < 47).length, room: area.height, covered: area.bottom > Math.min(...buttons.map((r) => r.top)) + 1,
+            end: last.bottom <= area.bottom + 1, scrolls, focusable: text.tabIndex === 0, name: text.getAttribute('aria-label') };
+        })()`);
+        assert.deepEqual([seen.buttons, seen.hidden, seen.covered, seen.end], [2, 0, false, true], `${server} ${JSON.stringify(seen)}`);
+        assert.ok(seen.room >= 90, `${server}: only ${seen.room} px for the text`);
+        // Who uses a keyboard can scroll the text, and hears what it is.
+        assert.equal(seen.focusable, seen.scrolls, server);
+        if (seen.scrolls) assert.ok(seen.name, server);
+        if (width === 390 && height === 844 && server !== 'long') assert.equal(seen.scrolls, false, `${server}: on a normal phone, the whole text is seen at once`);
         clean(page);
       }
     });

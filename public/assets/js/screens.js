@@ -1,5 +1,6 @@
 // The screens before and around the story. Each returns { element, destroy? }.
 import { h, s, reducedMotion } from './dom.js';
+import { layOutBy } from './layout.js';
 import { backdrop, bigNumber, brand, drawing, fitWords, path, plane, planeOnBand, sized } from './shapes.js';
 
 function screen(ctx, { tone, name, back, chromeTone = tone }, ...body) {
@@ -16,8 +17,23 @@ const button = (label, onclick, className = 'button') => h('button', { class: cl
 const link = (label, href, className = 'button') => h('a', { class: className, href, rel: 'noreferrer' }, label);
 const loginNote = (ctx) => h('p', { class: 'small' }, ctx.t('login.note'));
 
+/**
+ * Both answers are always seen, whatever the length of the text: it gets the room that they leave, and scrolls in it.
+ * First it is set a little tighter, so that scrolling stays the exception.
+ */
 export function consentScreen(ctx, consent, { onAgree, onDecline }) {
-  return {
+  const text = h('div', { class: 'consent' },
+    sized('h1', 'heading-sized', fitWords(consent.heading, 38), consent.heading),
+    consent.paragraphs.map((paragraph) => h('p', { class: 'text' }, paragraph)),
+    h('p', { class: 'text' }, h('a', { href: consent.privacyUrl, target: '_blank', rel: 'noopener noreferrer' }, ctx.t('consent.privacy'))),
+    loginNote(ctx));
+  const answers = h('div', { class: 'actions bottom' },
+    button(ctx.t('consent.agree'), onAgree),
+    button(ctx.t('consent.decline'), onDecline, 'button is-outline'));
+  const scrolls = () => text.scrollHeight > text.clientHeight + 1;
+  const showMore = () => answers.classList.toggle('has-more', text.scrollHeight - text.clientHeight - text.scrollTop > 1);
+  text.addEventListener('scroll', showMore, { passive: true });
+  const result = {
     element: screen(ctx, {
       tone: 'white',
       chromeTone: 'primary',
@@ -26,15 +42,19 @@ export function consentScreen(ctx, consent, { onAgree, onDecline }) {
         path('M0 0 L390 0 L390 66 C280 112 150 130 0 124 Z', 'fill-primary'),
         path('M0 124 C150 130 280 112 390 66 L390 82 C284 128 150 146 0 140 Z', 'fill-secondary')),
     },
-    h('div', { class: 'consent' },
-      sized('h1', 'heading-sized', fitWords(consent.heading, 38), consent.heading),
-      consent.paragraphs.map((text) => h('p', { class: 'text' }, text)),
-      h('p', { class: 'text' }, h('a', { href: consent.privacyUrl, target: '_blank', rel: 'noopener noreferrer' }, ctx.t('consent.privacy')))),
-    h('div', { class: 'actions bottom' },
-      loginNote(ctx),
-      button(ctx.t('consent.agree'), onAgree),
-      button(ctx.t('consent.decline'), onDecline, 'button is-outline'))),
+    text, answers),
   };
+  layOutBy(result.element.querySelector('.body'), () => {
+    text.classList.remove('is-tight');
+    text.classList.toggle('is-tight', scrolls());
+    // Not every browser lets the keyboard into a text that scrolls.
+    for (const [name, value] of Object.entries({ tabindex: '0', role: 'region', 'aria-label': consent.heading })) {
+      if (scrolls()) text.setAttribute(name, value);
+      else text.removeAttribute(name);
+    }
+    showMore();
+  });
+  return result;
 }
 
 const TRACK = 'M36 285 L36 135 A135 135 0 0 1 306 135 L306 285 A135 135 0 0 1 36 285 Z';

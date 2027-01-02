@@ -63,7 +63,7 @@ describe('files', () => {
     await page.run(click(ALL));
     assert.match(await page.run(status), /One moment|Slide \d+ of 15/, 'it says at once that it works');
     await page.until('saved.length === 2 && saved[1].name');
-    assert.deepEqual(await page.run('saved.map((f) => [f.name, f.blob.type])'), [['Example Virtual Debrief 2026.png', 'image/png'], ['Example Virtual Debrief 2026 - all slides.png', 'image/png']]);
+    assert.deepEqual(await page.run('saved.map((f) => [f.name, f.blob.type])'), [['Example Virtual Debrief 2026.png', 'image/png'], ['Example Virtual Debrief 2026 - All Slides.png', 'image/png']]);
     const size = async (i) => { const png = Buffer.from(await page.run(bytes(i)), 'base64'); return [png.readUInt32BE(16), png.readUInt32BE(20), png.length]; };
     assert.deepEqual((await size(0)).slice(0, 2), [1080, 2337]);
     const [width, height, length] = await size(1);

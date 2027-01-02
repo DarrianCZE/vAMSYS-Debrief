@@ -19,10 +19,10 @@ export const GD = [[], ['-d', 'extension=gd']].find((args) => {
   try { return execFileSync('php', [...args, '-r', 'echo function_exists("imagepng") ? "yes" : "no";'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString() === 'yes'; } catch { return false; }
 }) ?? null;
 /** Starts PHP's own web server and waits until it answers. */
-async function runPhp(args, env = {}, path = '') {
+async function runPhp(args, env = {}, path = '', log = null) {
   const port = await freePort();
   // Errors are switched on here, so a page that would reveal something is noticed.
-  const child = spawn('php', [...(GD ?? []), '-d', 'display_errors=1', '-d', 'html_errors=0', '-S', `127.0.0.1:${port}`, ...args], { stdio: 'ignore', env: { ...process.env, ...env } });
+  const child = spawn('php', [...(GD ?? []), '-d', 'display_errors=1', '-d', 'html_errors=0', ...(log ? ['-d', 'log_errors=1', '-d', `error_log=${log}`] : []), '-S', `127.0.0.1:${port}`, ...args], { stdio: 'ignore', env: { ...process.env, ...env } });
   const url = `http://127.0.0.1:${port}/`;
   for (let i = 0; i < 100; i++) {
     try { await fetch(url + path, { redirect: 'manual' }); break; } catch { await new Promise((resolve) => setTimeout(resolve, 50)); }
@@ -78,7 +78,8 @@ export async function serve({ config = null, webRoot = 'public', files = {}, fak
   }
   const configure = (text) => { mkdirSync(join(home, 'custom'), { recursive: true }); writeFileSync(join(home, 'custom/config.php'), text); };
   if (typeof config === 'string') configure(config);
-  const php = await runPhp(['-t', join(home, webRoot)], {}, webRoot === 'public' && !release ? 'assets/icon.svg' : '');
+  const errors = join(parent, 'php-errors.log');
+  const php = await runPhp(['-t', join(home, webRoot)], {}, webRoot === 'public' && !release ? 'assets/icon.svg' : '', errors);
   const { url } = php;
   if (typeof config === 'function') configure(config(url));
   const requests = join(notes, 'requests.txt');
@@ -89,6 +90,8 @@ export async function serve({ config = null, webRoot = 'public', files = {}, fak
     /** Which releases the made-up GitHub lists. */
     list,
     shop,
+    /** What PHP wrote to its error log, like the log of a host. */
+    log: () => (existsSync(errors) ? readFileSync(errors, 'utf8') : ''),
     plan: (values) => writeFileSync(join(notes, 'plan.json'), JSON.stringify(values)),
     /** What the made-up vAMSYS was asked since the last call. */
     asked() {

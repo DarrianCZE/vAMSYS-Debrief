@@ -104,7 +104,7 @@ The console runs these checks. Debrief can't be turned on while a critical one f
 
 | Check | Critical |
 |---|---|
-| Private files can't be opened from the web, tested with a real request for a harmless test file in `var/` and `custom/` | Yes |
+| Private files can't be opened from the web, tested with a real request for a harmless test file in `var/`. `custom/` is in the same place, so an address that doesn't reach one doesn't reach the other | Yes |
 | HTTPS works, and HTTP leads to it | Yes |
 | PHP version still gets security fixes | No, warning |
 | PHP doesn't show errors to visitors | Yes |

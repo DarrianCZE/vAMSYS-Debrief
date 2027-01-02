@@ -97,10 +97,10 @@ Consent is the legal basis (GDPR, Article 6(1)(a)). The consent screen must:
 - link to the VA's privacy policy
 - explain how to withdraw
 - need a clear action: a button, nothing ticked in advance
-- offer "No thanks" just as clearly, with no disadvantage
+- offer "No thanks" just as clearly, with no disadvantage. Both answers are always on the screen, also with a long text on a small phone
 - contain nothing unrelated, such as newsletters
 
-Default text:
+Default text, for a visit with the slide "Activities" and no others that need more:
 
 > **Your {year} Debrief**
 > To create it, {va_name} will load your first name, flights and activity progress from vAMSYS, and use your browser's time zone. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page ends our use of it. If you save or share your Debrief, that copy is yours and stays wherever you put it. You can also withdraw access in vAMSYS at any time.

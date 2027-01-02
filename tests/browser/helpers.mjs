@@ -27,10 +27,16 @@ export const LIVE = (url) => `<?php return ['va' => ['privacy_url' => '${url}pri
   'activities' => [['id' => 101, 'name' => 'Summer Island Tour'], ['id' => 102, 'name' => 'Northern Lights Challenge'], ['id' => 103, 'name' => 'Bush Trip']],
   'thanks' => ['message' => 'Thanks from the team!', 'signed' => 'Example Virtual'], 'button' => ['label' => 'Our forum', 'url' => 'https://example.com/forum']];`;
 
+/** Every slide is on, and the consent text is the one for a staff test: the longest one there is. */
+const EVERYTHING = `<?php return ['app' => ['demo' => true], 'slides' => ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'participation',
+  'month', 'records', 'longest', 'landing', 'airline', 'title', 'networks', 'badges', 'thanks', 'summary'], 'texts' => ['consent.data.badges' => 'pilot profile (to check that you are staff) and badges']];`;
+
 const SERVERS = {
+  everything: { config: EVERYTHING },
   compared: { fake: true, config: LIVE },
   live: { fake: true, config: LIVE },
   live2: { fake: true, config: LIVE },
+  trouble: { fake: true, config: (url) => LIVE(url).replace("return [", "return ['slides' => ['welcome', 'flights', 'passengers', 'activities', 'participation', 'badges', 'summary'], ") },
   update: { fake: true, config: LIVE, release: '0.9.0' },
   broken_update: { fake: true, config: LIVE, release: '0.9.0' },
   release: { config: DEMO, release: '0.9.0', webRoot: '' },

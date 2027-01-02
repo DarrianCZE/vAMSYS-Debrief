@@ -314,7 +314,21 @@
 .screen-body { padding-top: calc(var(--u) * 8); }
 .screen-body > .header { margin: 0 0 calc(var(--u) * 20); background: none; }
 .screen-body a:not(.button) { color: inherit; font-weight: 700; }
-.consent { display: flex; flex-direction: column; gap: calc(var(--u) * 12); padding-top: calc(var(--u) * 86); }
+/* The text scrolls and the answers stand still. It starts below the band, whose height follows the window. */
+[data-screen='consent'] .body { overflow: hidden; }
+.body > .consent { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: calc(var(--u) * 12); margin: max(0px, 17.3cqh - var(--u) * 16 - 44px) calc(var(--u) * -24) 0; padding: 0 calc(var(--u) * 24); }
+.consent > * { flex: none; }
+.consent > .small { margin-top: auto; }
+.consent.is-tight { gap: calc(var(--u) * 8); }
+.consent.is-tight .heading-sized { font-size: calc(min(var(--size), 32) * var(--u)); }
+.consent.is-tight :is(.text, .small) { font-size: max(14px, var(--u) * 15); line-height: 1.34; }
+[data-screen='consent'] .actions { margin-inline: calc(var(--u) * -24); padding-inline: calc(var(--u) * 24); border-top: 2px solid transparent; }
+[data-screen='consent'] .actions.has-more { border-color: var(--track); }
+@container (max-height: 540px) and (min-width: 480px) {
+  [data-screen='consent'] .body { padding-bottom: calc(var(--u) * 16); }
+  [data-screen='consent'] .actions { flex-direction: row; padding-top: calc(var(--u) * 12); }
+  [data-screen='consent'] .actions > * { flex: 1 1 0; }
+}
 .bottom > * + * { margin-top: calc(var(--u) * 12); }
 .bottom > .button, .bottom > .small + .button { margin-top: calc(var(--u) * 20); }
 .actions.bottom { padding-top: calc(var(--u) * 16); }

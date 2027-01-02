@@ -1,6 +1,6 @@
 # Testing
 
-Automated tests use mock responses only and never contact vAMSYS. They must run with one command, `php tests/run.php`, without extra services. For complete visits, `tests/fake-vamsys.php` plays vAMSYS on this computer. The real address is fixed in the code, so the tests change it in their own temporary copy of the app. `php tests/run.php php` runs only the quick PHP tests. Tests that can't run on a computer, for example without Node, a browser or PHP's `gd` extension, are listed as skipped, never as passed.
+Automated tests use mock responses only and never contact vAMSYS. They must run with one command, `php tests/run.php`, without extra services. For complete visits, `tests/fake-vamsys.php` plays vAMSYS on this computer. The real address is fixed in the code, so the tests change it in their own temporary copy of the app. `php tests/run.php php` runs only the quick PHP tests. What goes wrong on a server is in `tests/php/trouble.php` and `tests/browser/trouble.test.mjs`. Tests that can't run on a computer, for example without Node, a browser or PHP's `gd` extension, are listed as skipped, never as passed.
 
 ## Automated tests
 
@@ -139,12 +139,14 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The server refuses a missing, old or invented consent version before calling vAMSYS
 - "No thanks" loads nothing
 - The screen lists exactly the data that the active slides use
+- Both answers are always seen, with the shortest and the longest text, from 320 × 460 to a desktop. On a phone of 390 × 844, the whole text is seen without scrolling. Where it scrolls, its end can be reached, also with the keyboard
 
 **Privacy**
 - The response to the browser has no token, email, surname or raw flight list
 - For pilots, the queue file is the only file created or changed during a visit, apart from the archive of consent texts the first time a new text is shown. The secret's file isn't even opened
 - No cookies for pilots, no `localStorage` or IndexedDB; `sessionStorage` is empty after the callback
-- Errors and logs contain no code, token or pilot data
+- Errors and logs contain no code, token or pilot data, also if vAMSYS repeats them in an answer
+- A visit ends when the pilot closes the page
 
 **Security**
 - Wrong, missing or reused `state` is rejected

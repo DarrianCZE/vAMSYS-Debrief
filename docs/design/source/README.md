@@ -103,7 +103,7 @@ Approved by the owner on 2 January 2027 ([picture](../slides-without-fins.png)).
 - Colours: `accent-…` and `on-accent-…` of the background, as the app calculates them already. They and `track-white` are now in `palette.js` here, too. If the two colours of a VA are nearly the same, the accent is the text colour.
 - The lines between areas are white. Around the rosette, too.
 - The drawings are only `<path>`, `<rect>` and `<circle>`, some in a `<g>` with a `transform`. All were drawn from scratch.
-- Saved pictures and the PDF are the same, without the progress bar and the pause button.
+- Saved pictures are the same, without the progress bar and the pause button.
 
 **Welcome**
 
@@ -180,7 +180,7 @@ The lower area is the accent colour of the background. On white, it is the butto
 - The drawings are hidden. The order is that of the slide: heading, the landings, the share of flights.
 - The comparison is read right after the number and its label, and before any other note, as a normal sentence.
 
-**Saved pictures and the PDF** are the same, without the progress bar and the pause button.
+**Saved pictures** are the same, without the progress bar and the pause button.
 
 Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, in the live previews, with five colour pairs, a very long name and 50% longer texts.
 

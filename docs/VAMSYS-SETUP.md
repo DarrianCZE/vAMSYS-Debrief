@@ -1,6 +1,6 @@
 # vAMSYS setup and rules
 
-For VA owners installing the app, and for developers who need to know what vAMSYS requires. Checked on 1 January 2027. This is a practical summary, not legal advice; the linked vAMSYS pages apply.
+For VA owners installing the app, and for developers who need to know what vAMSYS requires. The [README](../README.md#installation) has the whole installation in order; this page has the details of the vAMSYS side. Checked on 2 January 2027. This is a practical summary, not legal advice; the linked vAMSYS pages apply.
 
 ## 1. Publish a privacy policy
 
@@ -39,9 +39,9 @@ vAMSYS requires the redirect URI and the privacy policy URL before it creates th
 | Scope | Tick? | Why |
 |---|---|---|
 | `identity:basic` | **Yes** | First name; vAMSYS always requires it |
-| `flights:read` | **Yes** | PIREPs, and the bookings if the passenger or cargo slide is on |
-| `activities:read` | **Yes** | Activities slide. Leave it out if that slide is off |
-| `pilot:read` | **Yes** | Staff login. Debrief asks pilots for it only if the badge slide is on |
+| `flights:read` | **Yes** | PIREPs, and the bookings if the Passengers or Cargo slide is on |
+| `activities:read` | **Yes** | The slides Activities and All activities. Debrief asks for it only while one of them is used, but tick it now: then you can switch them on later without changing the client |
+| `pilot:read` | **Yes** | Staff login. Debrief asks pilots for it only if the Badges slide is on |
 | `identity:networks`, `identity:discord`, `identity:social` | No | Not used |
 | `pilot:write`, `flights:write`, `activities:write` | **Never** | Debrief only reads |
 
@@ -51,14 +51,14 @@ Enter the client ID on the setup page. There is no secret. Once the client is ac
 
 ## 4. Create the Operations API client (optional)
 
-Needed only for downloading airport names and positions, aircraft types and registrations. Without them, slides such as the map of the year are left out.
+Needed only for the airline data: airport names and positions, aircraft types and registrations, the airline's activities with their banners, and a few totals of the airline. Without it, slides such as the map of the year are left out. [DESIGN.md, section 7](DESIGN.md#7-slides) shows what each slide needs.
 
 1. Create an **Operations API** client.
 2. Select **only `ops:read`**. If you select nothing, the client gets unrestricted access to your airline.
 3. Copy the ID and the secret straight away into the setup page, or later into the staff console. vAMSYS shows the secret only once, and Debrief never shows it again. "Test" tells you whether it works.
+4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret in the staff console, which offers it after the download. Its tokens stop working at once, and Debrief keeps working. Create a new client next year and enter its secret in the console.
 
 Even `ops:read` can read pilot data, so protect the secret. Use a separate client for this app, so you can revoke it without affecting other tools. If it leaks, use **Reset Secret** in Orwell.
-4. After downloading the airline data for the year, **revoke the client** in Orwell and remove the secret in the staff console, which offers it after the download. Its tokens stop working at once, and Debrief keeps working. Create a new client next year and enter its secret in the console.
 
 ## 5. Rules that affect the app
 
@@ -73,7 +73,7 @@ Even `ops:read` can read pilot data, so protect the secret. Use a separate clien
 
 [Owner Terms](https://vamsys.co.uk/legal/owner-terms) · [Terms of Service](https://vamsys.co.uk/legal/terms-of-service) · [Terms from 1 February 2027](https://vamsys.co.uk/legal/terms-of-service-2027) · [API documentation](https://vamsys.co.uk/docs/orwell/api)
 
-New Terms of Service apply from 1 February 2027. Check this page against them before releasing version 1.0.
+New Terms of Service apply from 1 February 2027. According to their own list of changes, they change only bans and how long vAMSYS keeps data about them (sections 3.4 and 8), so nothing on this page changes. Sections 2 and 5 are the same as before. Section 11 isn't on that list, but was compared only in summary (2 January 2027).
 
 ## 6. Name, logo and documents
 

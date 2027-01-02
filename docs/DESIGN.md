@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built, and the owner is testing it live: consent, queue, login, live data, the real console and setup, and the airline data download. Phase 4 is under way: the "Version" row, updates, going back and the release script are built, and tested with a made-up GitHub.
+Status: design approved by the owner on 1 January 2027, and extended since then. Phases 1 to 3 are built, and the owner is testing them live. Phase 4 is under way (section 11). Updates in the console work on a real host since version 0.9.1.
 
 | Review step | Status |
 |---|---|
@@ -54,7 +54,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 
 If Debrief is closed, visitors see only the closed screen. The server then refuses every step below, apart from staff testing with their own account. vAMSYS sends both logins, pilot and staff, back to the same registered address, so the start page must handle a returning staff login even while Debrief is closed.
 
-1. **Consent screen.** Says what is loaded, why, and that it isn't stored, with a link to the VA's privacy policy. Buttons: "Agree and continue" and "No thanks", equally easy to find. Before the pilot agrees, nothing is requested from vAMSYS.
+1. **Consent screen.** Says what is loaded, why, and that it isn't stored, with a link to the VA's privacy policy. Buttons: "Agree and continue" and "No thanks", equally easy to find and always on the screen, however long the text is (section 9). Before the pilot agrees, nothing is requested from vAMSYS.
 2. **Queue.** After agreement, the browser gets a place in the queue (section 5). If there is room, the pilot continues at once and never sees the waiting screen.
 3. **Login.** When it is their turn, the browser creates `state` and the PKCE verifier and redirects to vAMSYS, which shows its own permission screen.
 4. **Callback.** The browser checks `state`, which also says whether this is a pilot or a staff login, removes the code from the URL with `history.replaceState`, and deletes the temporary values.
@@ -500,7 +500,7 @@ Everything except the layout, the animations and how statistics are calculated c
 - **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell. Wherever a new secret is asked for, the help says: "Create a separate client in Orwell and select only ops:read. If you select nothing, the client gets full access. vAMSYS shows the secret only once."
 - **Activities** are chosen from a list: all activities of the year from the airline data, the latest first, with a search by name. Opening it asks vAMSYS nothing. The browser gets only ID, kind, name and dates of each. What is saved is the same as before: the ID and the name pilots see, which starts with the name from vAMSYS. The server checks both, and the limit of 10. The list only makes choosing easier: an ID that isn't in it is allowed.
 - **Dates in that list** use the VA's time zone (owner's decision), so an activity that ends at 00:00 UTC ends on that day in London in winter, and on the day before in New York.
-- **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
+- **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all slides and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
 - **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
 - **A VA's own list of titles is never changed by the app.** When a version brings new rules, staff find them under "Add a rule". Only installations without a list of their own get the new standard list (owner's decision; it is an exception from the rule that an update keeps everything as it was).
 - **Single texts with a plural** ("flight hour" and "flight hours") can be replaced, too. Both forms are then needed. The thank-you message can have up to 400 characters.
@@ -748,7 +748,7 @@ The look is approved. In `map.png`, the small text at the bottom left is the old
 
 ![The panel and the saved image](design/saving.png)
 
-The look of the panel and of the summary is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html` and `saved-image.html`. In `saving.png`, the PDF pages and the texts of the two buttons are out of date. The owner left the size and the layout of the picture with all slides to the agent on 2 January 2027, and hasn't looked at the result yet.
+The look of the panel and of the summary is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html` and `saved-image.html`. In `saving.png`, the PDF pages and the texts of the two buttons are out of date. The owner approved the picture with all slides on 2 January 2027, after seeing it with real flights. In `all-slides.png`, the texts below the flight hours are out of date: they say "flight hours" and "in the cockpit" now.
 
 - **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share the summary", the quieter "Share all slides as one picture", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there. The globe is already a canvas and is copied as it is.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
@@ -757,7 +757,7 @@ The look of the panel and of the summary is approved. Exact shapes are in [desig
 - **Its layout:** three rows that are always full. At the top left is a title in the primary colour, with the logo or name of the VA, the year, and "Alex's Debrief". The slides follow in their order, and the summary is at the bottom right, four times as large, so it can be read in a small preview, too. The title is 2 to 4 slides wide, just as needed to leave no gap for any number of slides. The ground is the pale tint of the darker colour, so that primary, secondary and white slides all stand out.
 - **Its size:** each slide is 390 × 844, with 24 between them, 48 around them and round corners, drawn at 1.25 times that size. 15 slides make 3713 × 3345 pixels and about 1.5 MB. It never has more than 15 million pixels, because some phones refuse more than 16.7 million. It is the same on every screen.
 - **Without the name:** with "Show my name" off, the name is nowhere in the picture or its file name. Every text with a name has a version without it (`.no_name` in the language file). A translation that lacks one falls back to the English version, never to the one with the name.
-- File names contain the VA and the year, such as "Example Virtual Debrief 2026" and "Example Virtual Debrief 2026 - all slides", but never the pilot's name.
+- File names contain the VA and the year, such as "Example Virtual Debrief 2026" and "Example Virtual Debrief 2026 - All Slides", but never the pilot's name.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
 ### Setup page, console settings and "Version" row
@@ -882,6 +882,7 @@ Also approved as built:
 ### Behaviour
 
 - Mobile first. On desktop, a centred portrait card.
+- **Consent screen:** both answers always stay on the screen, at the bottom, and only the text above them scrolls. The text grows with the slides in use, so this must hold for the longest one and the smallest window. If the text doesn't fit, it is first set a little tighter: at most 15 instead of 16 design pixels, never below 14 real ones. Only if that isn't enough, it scrolls. Then a line above the buttons shows that there is more, and the keyboard can reach the text. On a phone on its side, the two buttons stand side by side.
 - **Aircraft on lines and bands** are placed by calculation, from the curve they follow (`planeOnLine` and `planeOnBand` in `shapes.js`). Never place one by eye: the backdrop stretches with the screen, so it would fit only one phone. A thin line has a gap for the aircraft.
 - **The title of the tab** is the page title from the settings and the VA's name, such as "Your 2026 Debrief – Example Virtual". If the page title has the name already, or `{va_name}`, it isn't added again.
 - **Focus frame:** everything that can be used has one. Headings that get the focus only for screen readers have none.
@@ -928,7 +929,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 - Only one airline data download can run at a time.
 - Verify TLS certificates and don't follow redirects on API calls. Downloads of releases may follow redirects, but only to a fixed list of GitHub hosts.
 - Use the Operations API secret only for the airline data download, its test, and the owner's check in `tools/`. Treat it as sensitive: even a read-only client can read pilot data.
-- **Staff session:** new session ID after login; cookie with `Secure`, `HttpOnly`, `SameSite=Strict`, the `__Secure-` prefix and a path limited to the console; a token against forged requests on every action; no caching.
+- **Staff session:** new session ID after login; cookie with `Secure`, `HttpOnly`, `SameSite=Strict` and a path limited to Debrief's own folder; a token against forged requests on every action; no caching.
 - Every staff action is checked on the server, not only hidden in the page. Limit repeated login attempts through the request reserve.
 - The console and the setup page never show the Operations API secret.
 - Nothing can be set up without the setup code, and nothing installed without a valid signature. There is no way to skip either.
@@ -943,12 +944,14 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    2. Saving and sharing (section 9). *Built.*
    3. The map of the year, from its approved design (section 9). *Built and approved.*
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
-3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built. The owner's live test is under way: the setup and a complete visit work.* **Stop until the owner is happy with it.**
+3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built. The owner's live test is under way: the setup, complete visits, the airline data and updates work.* **Stop until the owner is happy with it.**
 4. **Updates and hardening.**
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. *Built, and seen by the owner.*
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys. *Built.* The first release is 0.9.0, for the owner's live test.
-   3. Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
-5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
+   3. Fix what the live test shows, and complete the tests in TESTING.md. *The tests were compared with TESTING.md on 2 January 2027, and the missing ones were added.*
+   4. Two things that still wait for a design: the console page "Debug tools" for the check of the vAMSYS API, and the picture and text that other apps show for a link to Debrief.
+   5. Then have the finished code reviewed separately, as described in SECURITY.md.
+5. **Release.** Installation guide for VA owners (*written, in the [README](../README.md#installation)*), final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
 
 ## 12. Structure and tests
 

@@ -59,6 +59,13 @@ test('transferred hours are no flight, but unknown types are', function () use (
     same(0, $counts(['departure_id' => null]));
     same(0, $counts(['arrival_id' => null]));
 });
+test('1,500 flights are counted like a few, and quickly', function () use ($stats): void {
+    $start = microtime(true);
+    $s = $stats(array_map(static fn (int $i): array => pirep(['departure_time' => gmdate('Y-m-d\TH:i:s\Z', gmmktime(0, 30, 0, 1, 1, 2026) + $i * 21000), 'landing_rate' => -100 - $i % 400]), range(0, 1499)));
+    same([1500, 1500 * 110, 1500 * 500, 2], [$s->flights(), $s->minutes(), $s->distance(), $s->airportsVisited()]);
+    same(1500, array_sum($s->months()));
+    yes($s->title() !== null && microtime(true) - $start < 5, 'it takes too long');
+});
 test('empty and broken values never cause an error', function () use ($stats): void {
     $one = pirep();
     foreach (array_keys($one) as $field) {

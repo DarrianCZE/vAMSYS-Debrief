@@ -232,7 +232,7 @@ return [
     'keep.saved' => 'Saved. Look in your downloads.',
     'keep.failed' => 'That didn’t work in this browser. Try a screenshot instead.',
     'file.name' => '{va_name} Debrief {year}',
-    'file.poster' => '{va_name} Debrief {year} - all slides',
+    'file.poster' => '{va_name} Debrief {year} - All Slides',
     'poster.title' => '{first_name}’s Debrief',
     'poster.title.no_name' => 'My Debrief',
 ];

@@ -2,6 +2,15 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.12.1
+
+- The buttons "Agree and continue" and "No thanks" are always on the screen now. With a long text or on a small phone, pilots had to scroll to find them, and nothing showed that they could.
+- The picture of all slides is saved as "Example Virtual Debrief 2026 - All Slides". If you have your own version of this name, it stays as it is.
+- There is an installation guide for airlines in the README on GitHub.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.12.0
 
 - The slides "Welcome", "Aircraft" and "Pilot title" have new drawings: a runway, parked aircraft and a rosette. Debrief shows no tail fins any more.

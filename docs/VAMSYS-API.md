@@ -49,7 +49,7 @@ Refresh tokens last 30 days. We drop them at once. There is no documented way to
 |---|---|---|
 | `identity:basic` | Name and email; always required | First name |
 | `flights:read` | Bookings, PIREPs, claims, logbook | All flight slides |
-| `activities:read` | Activity registrations and progress, rosters, community goals | Activities slide |
+| `activities:read` | Activity registrations and progress, rosters, community goals | The slides Activities and All activities |
 | `pilot:read` | Profile, rank, statistics, badges | Staff login (`GET /profile`), staff tests, badge slide |
 
 Request an optional scope only when a slide that needs it is switched on.
@@ -112,7 +112,12 @@ All badges earned, newest first: `id`, `name`, `description`, `image_url`, `earn
 
 The pilot's **most recent** logbook entry for one activity: `activity_id`, `status` (can be null; for example `in_progress`), `leg_status` (a list with a `status` for each leg), `created_at`, `updated_at`. A 404 means no progress, which is normal. There is no activity name.
 
-`GET /activities/registrations` lists registrations with `activity_id` and `created_at` only. We don't use it: it has no names, misses activities without registration, and registering isn't taking part.
+### `GET /activities/registrations` and `GET /rosters/personal`
+
+Used only for the slide "All activities", and in the check of the API.
+
+- **Registrations** have only `activity_id` and `created_at`. Registering isn't taking part, so a registration counts only together with a flight that fits, and only for activities that ask for one.
+- **Personal rosters** are the ones the pilot made, with the legs in `details` and the day in `created_at`.
 
 ### Endpoints we deliberately don't use
 
@@ -129,11 +134,10 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 | `GET /airports` | `id`, `icao`, `iata`, `name`, `latitude`, `longitude` (the last two can be null) |
 | `GET /fleet` | `id`, `name`, `code` (ICAO type code) |
 | `GET /fleet/{fleet_id}/aircraft` | `id`, `fleet_id`, `registration` |
-
 | `GET /statistics/airline` | `period`, `pireps.accepted`, `pireps.averageLandingRate`, `flightTime.seconds`, `transport.distanceFlown`, `transport.passengers` and `transport.cargo` (DESIGN.md, "You and the airline") |
 | `GET /statistics/general` | `pilots.current`, only to check whether there are enough pilots |
 
-The three lists use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
+The first three use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
 
 **Activities.** Used by the airline data download and the check of the API (DESIGN.md, section 5).
 
