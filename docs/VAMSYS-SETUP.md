@@ -14,7 +14,7 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 - pilots' rights, and how to complain to an authority
 - international transfers
 
-**[PRIVACY-POLICY.md](PRIVACY-POLICY.md) has the text to copy,** with extra lines for each slide that needs them, and tells you when to change it. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
+**There is a [finished text to copy](privacy-policy/README.md)** for every combination of slides. [PRIVACY-POLICY.md](PRIVACY-POLICY.md) tells you what else the policy needs, and when to change it. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
 
 ## 2. Choose the address
 

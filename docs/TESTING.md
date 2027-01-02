@@ -11,7 +11,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A transfer PIREP with hundreds of hours doesn't count; neither do a missing airport or a flight of more than 24 hours; exactly 24 hours counts
 - Types `scheduled`, `regular` and `claim` count, and so does an unknown type; `transfer` and `invite` don't
 - Null values in every nullable field
-- Landing rates of null, 0, positive, -1 and -900; the VA's limit in feet per minute, just below, exactly at it and just above
+- Landing rates of null, 0, positive, -1 and -900; the VA's limit in feet per minute: just below, exactly at and just above it, and 0. Written as -50 and as 50, it means the same
 - Ties for airport, month, aircraft type, registration and longest flight
 - Main base left out of the top airports; a pilot with one airport only
 - Every pilot title, exactly at and just below its limit, and fewer than 5 flights. Each rule is tested alone, so that no other can hide it
@@ -253,9 +253,6 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - HTML, links and scripts in release notes and warnings are shown as text
 - Turning on a withdrawn version asks first, and a fixed newer version is offered before going back
 
-**Landing limit**
-- Feet per minute with the VA's limit: just below, exactly at and just above it, and 0. Written as -50 and as 50, it means the same
-
 **Updates, with a fake GitHub and throwaway keys**
 - Update, rollback, the "oldest safe version" limit, and no safe version left
 - Wrong, missing and swapped signature, the spare key, a changed ZIP, another version than offered, changed warnings, and sodium missing
@@ -299,6 +296,20 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 
 ## Live test checklist (owner only)
 
+### Still open
+
+Nothing here holds back a release. Most of it needs a special pilot, or something that happens rarely.
+
+- [ ] Test with a pilot whose hours were transferred from another VA
+- [ ] Look at the bar with the time and battery while the slides change: in Safari on an iPhone, and on Android in Chrome and Firefox
+- [ ] Answer the rest of question 17 in VAMSYS-API.md. Progress of activities that have ended needs a pilot who took part in some
+- [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
+- [ ] On the real hosting: repair an interrupted update by hand
+- [ ] On the real hosting: go back after a release was withdrawn. Possible only from the release after 0.13.2 on, because 0.13.2 is the oldest safe version
+- [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository
+
+### Done
+
 - [x] Before anything else: the privacy policy is updated and online, as described in PRIVACY-POLICY.md (2 January 2027)
 - [x] After updating to 0.13.2: run the security check, turn Debrief on and off, and use "I can't log in any more" up to the point where the setup code is accepted (2 January 2027: all three work, and the files in `var/` are readable only for the owner of the hosting account)
 - [x] Run the check under "Debug tools" again with 0.13.2. Does the report have "(unknown name)"? Then compare our list in `src/Check/Fields.php` with the documentation of vAMSYS (2 January 2027: nothing is missing. Only the formatting inside one airport's information text has unknown names. The documentation doesn't list them, and Debrief doesn't need them, so the list stays as it is)
@@ -318,19 +329,14 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Revoke access in vAMSYS, then try again (2 January 2027: pilots can do it, and vAMSYS asks for permission again)
 - [x] Test with a pilot who has many flights (2 January 2027: no problems, on a phone)
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
-- [ ] Test with a pilot whose hours were transferred from another VA
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
-- [ ] With 0.13.3 on an iPhone, in Brave and Safari: does the bar have the colour of the page while the flights load, right after the login at vAMSYS? Try it several times, because in 0.13.2 it was white only sometimes
-- [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [x] Run the check under "Debug tools" in the live version, with both parts (2 January 2027: both logins work, nothing is missing, and it showed how vAMSYS spells "Complete")
-- [ ] Answer the rest of question 17 in VAMSYS-API.md. Progress of activities that have ended needs a pilot who took part in some
 - [x] Post a link to Debrief in Discord. Do the picture and the text appear? A firewall of the host could block such apps (2 January 2027: both appear)
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
 - [x] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS (2 January 2027: they are right, and the banner appears)
 - [x] Look at the own slides in 0.12.2: a completed tour with a registration says "Completed", and the bars have the colours of the airline (2 January 2027)
 - [x] Note how long the download of the airline data takes with the banners (2 January 2027: one to two minutes)
 - [x] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the lines (2 January 2027: recalculated from the list of PIREPs and the airline's totals, and right)
-- [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [x] Check the queue, also on a phone with the page in the background (2 January 2027: it works). Without many pilots: set "Requests kept free for other tools" to 90, agree in one tab and stop at the page of vAMSYS. It holds the only place for 3 minutes, so every other tab waits
 - [x] The same with 15 tabs on the live version 0.13.1 (2 January 2027): the order is right, a reload keeps the place, two closed tabs were gone after 30 seconds, a turn that was given up went on, and a lower reserve let the next ones in at once
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
@@ -340,7 +346,4 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Share pictures on iPhone and on desktop (2 January 2027: it works well)
 - [x] Share pictures on Android (2 January 2027: it works well)
 - [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
-- [ ] On the real hosting: repair an interrupted update by hand
-- [ ] On the real hosting: go back after a release was withdrawn. Possible only from the release after 0.13.2 on, because 0.13.2 is the oldest safe version
-
-- [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository
+- [x] The bar with the time and battery on an iPhone while the flights load, right after the login at vAMSYS, with 0.13.3 (2 January 2027: it has its colour every time)

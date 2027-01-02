@@ -38,6 +38,8 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 - Some pictures of states ("states" below) show one element several times, with a small label above each. The labels aren't part of the app.
 - Nothing works or moves here, except the globe. Behaviour and animations are described in `docs/DESIGN.md`.
 - All names and numbers are made up.
+- **For texts, the app counts,** not these drawings: they keep the words they were approved with. For example, they say "hours in the air" where the app says "flight hours" since 0.12.0. The texts are in `lang/en.php`, and the demo shows every screen.
+- `closed.html` has a button that the app doesn't have (owner's decision).
 
 **Map of the year** ([first picture](../map.png), [sign and zooming](../map-zoom.png)):
 
@@ -86,7 +88,7 @@ Approved by the owner on 2 January 2027. In `map.png`, the small text at the bot
 
 **Saved images and PDF:** the first view, without the sign and the buttons. If airports are on the far side, they say "2 airports beyond the horizon", as before.
 
-Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, with simulated fingers. Two fingers still need a test on real phones, above all in Safari.
+Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, with simulated fingers. The owner tried it with two fingers on real phones on 2 January 2027, and it works.
 
 ### Welcome, Aircraft and Pilot title
 
@@ -140,7 +142,7 @@ These files work: `comparison.js` lays them out in the browser. Everything that 
 
 **Colours**
 
-`comparison.js` calculates two more colours for each background. Add them to the app's `palette.js`:
+`comparison.js` calculates two more colours for each background. The app's `palette.js` has them, too:
 
 | Colour | Used for | Rule |
 |---|---|---|
@@ -172,7 +174,7 @@ The lower area is the accent colour of the background. On white, it is the butto
 | Passengers, Cargo | The drawing moves down, to 20 px below the bar, and the bottom edge may cut it off |
 | Longest flight | The arc uses the free space at the bottom. If that isn't enough, the time shrinks, to 56 at the least |
 
-**Two corrections to the slides as they are built**
+**Two corrections to the slides as they were built** (both are in the app since 0.12.0)
 
 - **Passengers on white:** the white windows can't be seen there. They get `track-white`.
 - **Longest flight on primary:** the aircraft is in ink, which is nearly the same as a dark primary. It gets the text colour of the background.
@@ -222,7 +224,7 @@ Approved by the owner on 2 January 2027: [With a name](link/name.html) · [With 
 
 - Saved files leave out the progress bar and buttons. Only the summary gets new spacing, to fill the free space.
 - With "Show my name" off, "Alex, your 2026 title is" becomes "Your 2026 title is", and "flights, Alex." becomes "flights". Every text with a name needs such a version.
-- All slides in one picture ([picture](../all-slides.png)) have no file here. The app lays them out itself, see `posterPlan` in `public/assets/js/save.js` and `public/assets/css/save.css`. The rules are in `docs/DESIGN.md`, "Saving and sharing". In `saving.png`, the PDF pages and the texts of the two buttons are out of date.
+- All slides in one picture ([picture](../all-slides.png)) have no file here. The app lays them out itself, see `posterPlan` in `public/assets/js/save.js` and `public/assets/css/save.css`. The rules are in `docs/DESIGN.md`, "Saving and sharing".
 
 ## Setup page, console settings and "Version" row
 

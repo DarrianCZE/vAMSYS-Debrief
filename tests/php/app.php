@@ -10,7 +10,10 @@ use Debrief\Demo\{DemoPilots, DemoStory};
 use Debrief\Slides\{Comparisons, Need, Order, Registry, SlideContext};
 use Debrief\Stats\{Names, YearStats};
 use Debrief\Text\Texts;
+use Debrief\Tools\PrivacyTexts;
 use Debrief\Web\{Calendar, ConsolePage, Page};
+
+require_once DEBRIEF_ROOT . '/tools/PrivacyTexts.php';
 
 $valid = ['va' => ['privacy_url' => 'https://example.com/privacy'], 'vamsys' => ['pilot_client_id' => 42, 'redirect_uri' => 'https://debrief.example.com/']];
 $demo = Config::fromArray(DemoPilots::settings())->values;
@@ -315,19 +318,44 @@ test('the guess has the right answer, and no tie', function () use ($story): voi
     $slides = $story('alex');
     same(['A20N', 'A20N', 'A20N'], [$slides['aircraft']['types'][0]['name'], $slides['guess']['options'][$slides['guess']['answer']], $slides['summary']['aircraft']], 'all three agree');
 });
-test('the privacy policy guide covers everything a slide can load', function () use ($registry): void {
-    $guide = (string) file_get_contents(DEBRIEF_ROOT . '/docs/PRIVACY-POLICY.md');
-    // Names come from the airline data and aren't about people.
-    $lines = ['FirstName' => 'first name', 'Pireps' => 'flights (PIREPs)', 'Bookings' => '**Bookings:**', 'Activities' => '**Activities:**', 'Badges' => '**Badges:**', 'AirlineTotals' => '**Comparison:**', 'AirlineTime' => '**Comparison:**', 'AirlineDistance' => '**Comparison:**', 'AirlinePassengers' => '**Comparison:**', 'AirlineCargo' => '**Comparison:**', 'Participation' => '**All activities:**', 'AirportNames' => '', 'AircraftNames' => ''];
-    foreach (Need::cases() as $need) {
-        yes(isset($lines[$need->name]) && ($lines[$need->name] === '' || str_contains($guide, $lines[$need->name])), "$need->name is missing in docs/PRIVACY-POLICY.md");
+test('there is a finished privacy policy text for every combination of slides that load something', function () use ($registry): void {
+    $read = static fn (string $file): string => str_replace("\r\n", "\n", (string) file_get_contents(DEBRIEF_ROOT . "/docs/$file"));
+    $files = PrivacyTexts::files();
+    $there = array_map('basename', glob(DEBRIEF_ROOT . '/docs/privacy-policy/*') ?: []);
+    sort($there);
+    $names = array_keys($files);
+    sort($names);
+    same([33, $names], [count($files), $there], 'run "php tools/privacy-texts.php"');
+    foreach ($files as $name => $content) {
+        same($content, $read("privacy-policy/$name"), "$name is out of date, run \"php tools/privacy-texts.php\"");
     }
-    $extra = ['passengers' => 'Passengers', 'cargo' => 'Cargo', 'badges' => 'Badges', 'activities' => 'Activities', 'participation' => 'All activities'];
+    // Every slide of the app, alone: its text has exactly the point that belongs to what it loads.
+    $points = ['Activities' => 'Activities', 'Participation' => 'All activities', 'Bookings' => 'Bookings', 'Badges' => 'Badges', 'AirlineTotals' => 'Comparison'];
+    $guide = $read('PRIVACY-POLICY.md');
+    $titles = ['activities' => 'Activities', 'participation' => 'All activities', 'passengers' => 'Passengers', 'cargo' => 'Cargo', 'badges' => 'Badges', 'airline' => 'You and the airline'];
     foreach ($registry->ids() as $id) {
-        if (array_intersect(['Bookings', 'Activities', 'Participation', 'Badges'], array_column($registry->get($id)->needs(), 'name')) !== []) {
-            yes(isset($extra[$id]) && str_contains($guide, "**$extra[$id]**"), "the slide $id is missing in docs/PRIVACY-POLICY.md");
+        $needs = $registry->get($id)->needs();
+        $parts = array_values(array_filter(array_map(PrivacyTexts::part(...), $needs)));
+        $expected = array_values(array_intersect_key($points, array_flip(array_column($needs, 'name'))));
+        same($expected, array_values(array_intersect(array_column(PrivacyTexts::points($parts), 0), $points)), $id);
+        if ($parts !== []) {
+            yes(isset($titles[$id]) && str_contains(implode(', ', array_intersect_key(PrivacyTexts::PARTS, array_flip($parts))), $titles[$id]), "the overview doesn't name the slide $id");
+            yes(str_contains($guide, "**$titles[$id]"), "the slide $id is missing in docs/PRIVACY-POLICY.md");
         }
     }
+    // Nothing may be left out because somebody forgot a new kind of data.
+    array_map(PrivacyTexts::part(...), Need::cases());
+    $all = PrivacyTexts::points(array_keys(PrivacyTexts::PARTS));
+    foreach (['from vAMSYS' => 'the source, Article 14(2)(f)', 'you can object at any time' => 'Article 21(4)', 'complain to a data protection authority' => 'Article 13(2)(d)', 'Art. 6(1)(a) GDPR' => 'the lawful basis', 'Withdrawing your consent' => 'Article 7(3)'] as $needed => $why) {
+        yes(str_contains($files['standard.md'], $needed), $why);
+    }
+    yes(str_contains($all[0][1], 'first name') && str_contains($all[0][1], 'flights (PIREPs)'), 'what every visit loads');
+    same([16, 11], [count($all), count(PrivacyTexts::points([]))]);
+    preg_match_all('/\[[^\]]+\]/', implode(' ', array_column($all, 1)), $open);
+    foreach ($open[0] as $bracket) {
+        yes(str_contains($files['standard.md'], "- `$bracket`: "), "nobody says what $bracket is");
+    }
+    yes(!preg_match('/[<>&]/', json_encode($all, JSON_UNESCAPED_UNICODE)), 'the HTML version would break');
 });
 test('no thank-you message, no slide; no button, no button', function () use ($story): void {
     $slides = $story('alex', ['thanks' => ['message' => ' ', 'signed' => 'x'], 'button' => ['label' => 'x', 'url' => '']]);

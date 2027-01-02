@@ -13,9 +13,6 @@ A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual 
 
 Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 
-> [!IMPORTANT]
-> Version 1.0.0 follows after a separate security review. Until then, you can install Debrief, set it up and test it with your staff, but please wait for 1.0.0 before you open it to your pilots. You can then update in the staff console and keep all your settings.
-
 **On this page:** [What you need](#what-you-need) · [Installation](#installation) · [Opening it to your pilots](#opening-it-to-your-pilots) · [Every year](#every-year) · [Updates](#updates) · [If something doesn't work](#if-something-doesnt-work) · [All documents](#all-documents)
 
 ## What you need
@@ -34,7 +31,7 @@ Do the steps in this order: vAMSYS asks for the address of your privacy policy b
 
 ### 1. Update your privacy policy
 
-Add the section about Debrief to your public privacy policy. The text to copy is in the [privacy policy guide](docs/PRIVACY-POLICY.md). It must be online before the VA Owner activates the client, also if you only want to test.
+Add the section about Debrief to your public privacy policy: [choose the finished text](docs/privacy-policy/README.md) for your slides, copy it, and fill in the square brackets. For the start, take the first one, "None of them". The [privacy policy guide](docs/PRIVACY-POLICY.md) says what else your policy needs. It must be online before the VA Owner activates the client, also if you only want to test.
 
 ### 2. Upload the files
 
@@ -72,7 +69,7 @@ Select **Download now** in the row "Airline data". It contains airports, aircraf
 
 ### 6. Make it yours, and test it
 
-- Choose your slides, activities, pilot titles and messages in the console. If a slide needs another line in your privacy policy, the console says so. Add the line first.
+- Choose your slides, activities, pilot titles and messages in the console. If a slide needs another text in your privacy policy, the console says so. [Replace the text](docs/privacy-policy/README.md) first.
 - Select **View my Debrief** to see your own year. This works while Debrief is off, and only for staff.
 
 ## Opening it to your pilots
@@ -124,7 +121,8 @@ For airlines:
 
 | Document | Contents |
 |---|---|
-| [docs/PRIVACY-POLICY.md](docs/PRIVACY-POLICY.md) | Text to copy into your own privacy policy, and when to change it |
+| [docs/privacy-policy/](docs/privacy-policy/README.md) | Finished texts for your own privacy policy, one for every combination of slides |
+| [docs/PRIVACY-POLICY.md](docs/PRIVACY-POLICY.md) | What else your privacy policy needs, and when to change it |
 | [docs/VAMSYS-SETUP.md](docs/VAMSYS-SETUP.md) | The two API clients, and the vAMSYS rules |
 | [docs/GDPR.md](docs/GDPR.md) | What Debrief does with personal data, and what each VA must do |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |

@@ -4,21 +4,18 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-Phases 1 to 3 (plan, demo mode, real setup, login, queue, live data, console and airline data) are built. Phase 4 (updates and hardening) is nearly done. Development follows `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
+Everything planned in `docs/DESIGN.md` is built, tested live and reviewed for security. Update this section as the work moves on.
 
-- **Published:** 0.13.3, on 2 January 2027. It has the fixes of the security review (from 0.13.2) and the colour of the phone's bar while the flights load. The owner updates a live copy in the console. Push security fixes only right before a release, because the repository is public and they show the holes.
-- **Checked with the owner's real flights** (2 January 2027): "All activities", "You and the airline" and all other numbers. Distance and passengers could only be checked for being plausible, because vAMSYS shows no yearly totals.
-- **Owner's decisions to remember:** no tail fins any more (2 January 2027).
-- **Open live tests:** the checklist at the end of `docs/TESTING.md`.
-- **Security review:** done on 2 January 2027. All findings are fixed in 0.13.2, which is also the oldest safe version (owner's decision). Another session checked the fixes on the same day and found nothing serious.
-- **Then:** version 1.0.0. Remove the note about it from `README.md` with that version.
+- **Published:** 0.13.3, on 2 January 2027. The owner updates a live copy in the console. **Ready for the owner to release:** 1.0.0.
+- **Push security fixes only right before a release:** the repository is public, and they show the holes.
+- **Open live tests:** the first list under "Live test checklist" in `docs/TESTING.md`.
 
 ## Read before changing anything
 
 1. `docs/DESIGN.md`: the source of truth for what is built and how
 2. `docs/VAMSYS-API.md`: API facts, including what is still unverified
 3. `docs/VAMSYS-SETUP.md`: vAMSYS rules the app must respect
-4. `docs/GDPR.md`: privacy rules; binding for every change. If a change affects what is loaded, stored or shared, also update `docs/PRIVACY-POLICY.md`, which VAs copy from
+4. `docs/GDPR.md`: privacy rules; binding for every change. If a change affects what is loaded, stored or shared, also update `docs/PRIVACY-POLICY.md` and the finished texts for airlines in `tools/PrivacyTexts.php`, then run `php tools/privacy-texts.php`
 5. `docs/SECURITY.md`: security rules; binding for every change
 6. `docs/TESTING.md`: what must be tested
 7. `docs/RELEASING.md`: how releases are made, and what agents must leave to the owner
@@ -59,7 +56,6 @@ Settings must survive every change of the version, in both directions.
 
 ## Working style
 
-- Work in the phases in DESIGN.md, section 11. Stop where it says to stop.
 - Run the tests (`php tests/run.php`) before saying something works, and show the result, including skipped tests.
 - Update the documents in the same change as the behaviour they describe.
 - **You build the design, but don't make it.** See "Visual design" below.

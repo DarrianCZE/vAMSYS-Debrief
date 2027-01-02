@@ -167,7 +167,7 @@ The first three use cursor pagination. There is no list of all aircraft at once,
 
 ## Unverified
 
-Confirm these in a live test. Until then, the app must handle either answer.
+Confirm these in a live test. Until then, the app must handle either answer. The numbers stay as they are, because other documents use them.
 
 1. All possible `status` values. `accepted` and `complete` count towards vAMSYS statistics; `rejected`, `invalidated` and `failed` also exist. The pilot's list of PIREPs in vAMSYS can be filtered by `accepted`, `rejected`, `invalidated` and `failed`, and calls the last one "Awaiting Review"; `complete` isn't among them (seen by the owner on 2 January 2027). The value format returned by the Pilot API is only known for `accepted`.
 2. Whether `filter[status]` accepts several values.
@@ -179,28 +179,21 @@ Confirm these in a live test. Until then, the app must handle either answer.
 8. Whether `landing_rate` can be 0, positive or empty. In three live tests it was always set and negative.
 9. Whether token requests count towards the rate limit. Probably: 98 requests were left after one token request and one call, but another tool of the VA could have used one. Count them until this is certain.
 10. The exact `scope` value for a read-only Operations API token. The documentation lists the scope `ops:read`, but the OpenAPI file says to send `*`. Send `ops:read`, and stop with an error if it is refused. Never fall back to `*`.
-11. ~~Which `status` of activity progress means completed~~ `Complete`, with a capital letter (live test on 2 January 2027). The documentation has `completed` and `complete`, so Debrief accepts all of them and ignores capital letters. Still open: the values before that, apart from the documented `in_progress`.
+11. Which `status` activity progress has before it is completed, apart from the documented `in_progress`. Completed is `Complete`, with a capital letter (live test on 2 January 2027). The documentation has `completed` and `complete`, so Debrief accepts all of them and ignores capital letters.
 12. How the rate limit resets: at a fixed minute or gradually. Both headers do appear on Pilot API responses.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.
 15. Whether vAMSYS tells an Operations API client which scopes it has. Until then, never claim that a client has too many or only the right ones.
-
-16. For the airline's totals. The owner answers these with `php tools/airline-check.php`, which shows only the airline's figures:
-    - ~~whether `ops:read` is enough for `/statistics/airline` and `/statistics/general`~~ Yes, confirmed in a live test on 2 January 2027, also for the lists of activities
-    - ~~in which form `period` comes back, and whether both days are included~~ As plain dates, and both are included: two halves of a year add up to the whole (live test on 2 January 2027)
-    - whether the days are in UTC. In the same test, times in `from` and `to` made no difference, so vAMSYS seems to read only the date. This matters only for flights around New Year
+16. For the airline's totals. The owner answers these with `php tools/airline-check.php`, which shows only the airline's figures. What is answered stands below this list.
+    - whether the days are in UTC. In a live test on 2 January 2027, times in `from` and `to` made no difference, so vAMSYS seems to read only the date. This matters only for flights around New Year
     - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count. On a day with accepted PIREPs only, it was the same as in Orwell's statistics, but cut to a whole number (live test on 2 January 2027). That makes the airline's average softer by less than 1 foot per minute, so it never flatters a pilot too much
-    - ~~what `flightTime.seconds` is~~ The credited time. The times of all PIREPs of one day in Orwell's list (column "Time") add up to it, apart from the seconds that the list cuts off (live test on 2 January 2027). So it is compared with `credits` of the pilot's flights
     - whether `credits` in the Pilot API is the time in that column. Until this is seen, a missing or strange value counts as 0 in comparisons, which never flatters a pilot, and as `flight_time` in the pilot's hours
-    - ~~what a pilot's hours in vAMSYS are~~ The credited time. For one pilot and one year, the column "Time" in Orwell's list added up to the hours on the leaderboard, apart from the seconds that the list cuts off (checked with the owner's data on 2 January 2027)
     - whether the leaderboard also counts transferred hours. Orwell lists them as an accepted PIREP ("RANK TRANSFER") with a time, but without airports. Debrief leaves it out, because it is no flight, so a pilot with a transfer in the year may see fewer hours than in vAMSYS. Also open: claims and manual PIREPs without a `flight_time`
     - whether `credits` is cut or rounded to whole minutes. If it is cut, the hours of a pilot with hundreds of flights are 1 or 2 lower than in vAMSYS
     - whether `transport.distanceFlown` is the sum of what the Pilot API calls `distance`. It was the same as "Distance Flown" in Orwell's statistics
     - whether these totals, passengers and cargo cover only accepted PIREPs. The test day had no others. If rejected ones are in them, the airline's averages are a little too high, which never flatters a pilot
-    - ~~whether passengers and cargo are the ones of the PIREPs~~ Yes. Two days add up exactly to Orwell's "Fleet Logbook" for the same two days (live test on 2 January 2027)
-    - whether `transport.cargo` is in lbs for some airlines. The documentation says "kg or lbs based on airline settings". In the same test, it was in kg, like the bookings. In lbs, the airline's average would look more than twice as high, so the line would hardly ever appear, and never flatter a pilot
+    - whether `transport.cargo` is in lbs for some airlines. The documentation says "kg or lbs based on airline settings". In a live test on 2 January 2027, it was in kg, like the bookings. In lbs, the airline's average would look more than twice as high, so the line would hardly ever appear, and never flatter a pilot
     - whether `accepted` also includes PIREPs with the status `complete`. On the day the owner compared, every flight was `accepted`, so this is still open. It matters little if vAMSYS no longer uses `complete`
-
 17. For the slide with all activities. The check with a staff login, or a comparison with the logbook, answers these:
     - whether vAMSYS also counts a flight between the right airports on another route
     - how `restrictions.landing_rate` and the filters of community goals and challenges look when they are set: the owner's airline had none
@@ -208,7 +201,16 @@ Confirm these in a live test. Until then, the app must handle either answer.
     - whether `GET /activities/{id}/progress` still answers for activities that have ended, and with which `status`
     - whether personal rosters stay after they were flown, or after a year
 
-**Measured in the live test on 1 January 2027:** one page of 100 PIREPs took 0.5 seconds.
+### Answered in live tests
+
+- **Speed:** one page of 100 PIREPs took 0.5 seconds (1 January 2027).
+- **`ops:read` is enough** for `/statistics/airline`, `/statistics/general` and the lists of activities.
+- **`period`** comes back as plain dates, and both days are included: two halves of a year add up to the whole.
+- **`flightTime.seconds` is the credited time.** The times of all PIREPs of one day in Orwell's list (column "Time") add up to it, apart from the seconds that the list cuts off. So it is compared with `credits` of the pilot's flights.
+- **A pilot's hours in vAMSYS are the credited time, too.** For one pilot and one year, that column added up to the hours on the leaderboard.
+- **Passengers and cargo of the airline are those of the PIREPs.** Two days add up exactly to Orwell's "Fleet Logbook" for the same two days.
+
+All without a date here were checked on 2 January 2027.
 
 ## Example response
 

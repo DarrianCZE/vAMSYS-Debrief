@@ -1,13 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and extended since then. Phases 1 to 3 are built, and the owner is testing them live. Phase 4 is under way (section 11). Updates in the console work on a real host since version 0.9.1.
-
-| Review step | Status |
-|---|---|
-| 1. Story and slides (sections 6 and 7) | Approved |
-| 2. Look (section 9) | Approved |
-| 3. What each VA can change (section 8) | Approved |
-| 4. Technical side and GDPR (sections 3, 4, 5 and 10, and GDPR.md) | Approved |
+What Debrief is, how it works, and why. The owner approved all of it, and everything here is built. Section 11 says how it came about.
 
 ## 1. Goal
 
@@ -99,6 +92,8 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Progress of the setup: the last step, and the owner's pilot ID if they added themselves | `var/` on the server | The setup is finished |
 | One-time tickets for staff logins and staff tests: a hash, the purpose and the end time; also when logins were started, to limit them | `var/` on the server | Used, or 10 minutes (tickets) and 1 minute (times) |
 | Result of the last check of private files: fine or not, and when. One by staff, and one by visitors, which is good only for writing a setup code | `var/` on the server | The next check |
+| Harmless test files for the check of private files and for the write access. They contain only random characters | `var/` on the server | The check is over, or 10 minutes |
+| When wrong setup codes were entered, to slow down guessing | `var/setup-tries.php` on the server | 1 minute; the next wrong code replaces it |
 | Mark that the setup was finished | `var/installed.php` on the server | Never deleted by the app |
 | Updates: last check, releases seen, highest "oldest safe version", progress of an installation | `var/` on the server | The next check or update |
 | Downloaded release (`update.zip`, nothing private) | `var/` on the server | It is unpacked, or the update ends |
@@ -349,7 +344,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 
 ### Pilot titles
 
-The first matching rule wins. VAs can rename titles, change limits, reorder and switch off rules. This is the standard order, with the standard limits, to be tuned in the live test:
+The first matching rule wins. VAs can rename titles, change limits, reorder and switch off rules. This is the standard order, with the standard limits:
 
 | # | Title | Rule in the settings | Fits with |
 |---|---|---|---|
@@ -672,14 +667,13 @@ Files beside `app/` and `public/`, such as `.htaccess`, never change in an updat
 
 Progress is written down before every step. The console continues or undoes an interrupted update. If the console doesn't open, `docs/RELEASING.md` explains the repair by hand: put the previous version number back into one file.
 
-
 ## 9. Look and behaviour
 
 **Who designs.** Agents make the design directly on the owner's design canvas, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
 
 **Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Curves and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
-**No tail fins (owner's decision of 2 January 2027).** The app has none any more, and nothing new may use one. Some older pictures and files in `docs/design/` still show them. For "Welcome", "Aircraft" and "Pilot title", this picture replaces them:
+**No tail fins (owner's decision of 2 January 2027).** The app has none any more, and nothing new may use one. "Welcome", "Aircraft" and "Pilot title" got these drawings instead:
 
 ![Welcome with a runway, Aircraft with parked aircraft, Pilot title with a rosette](design/slides-without-fins.png)
 
@@ -687,9 +681,9 @@ On these three slides, the drawing stands on the bottom edge and gets the room t
 
 ![Three Livery screens](design/livery.png)
 
-The same screens in other VA colours: [design/livery-colours.png](design/livery-colours.png). All names and numbers are made up. The exact shapes, sizes and colour calculation are in [design/source/](design/source/README.md), as plain HTML that opens in a browser. The other slides follow the same language.
+The demo shows them in other VA colours. All names and numbers are made up. The exact shapes, sizes and colour calculation are in [design/source/](design/source/README.md), as plain HTML that opens in a browser. The other slides follow the same language.
 
-- **Typeface:** Archivo, self-hosted, in heavy weights for numbers and headings. Check and include its licence.
+- **Typeface:** Archivo, self-hosted, in heavy weights for numbers and headings. Its licence is beside it, in `OFL.txt`.
 - **No gradients, shadows or stock pictures.** Flat shapes drawn in SVG.
 - **Alternate** primary, secondary and white backgrounds from slide to slide, so the story has rhythm. Two neighbours never have the same one, also when slides are skipped. One exception: flights and the map are both drawn with primary on top, so they match if everything between them is switched off.
 - **Flipping digits** run once per slide, take under 1.5 seconds and are skipped with reduced motion.
@@ -756,9 +750,9 @@ The look is approved. In `map.png`, the small text at the bottom left is the old
 
 ![All slides in one picture: 15 slides, 20 slides with a long name, and without the name](design/all-slides.png)
 
-![The panel and the saved image](design/saving.png)
+![The last slide, and the panel over it](design/saving.png)
 
-The look of the panel and of the summary is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html` and `saved-image.html`. In `saving.png`, the PDF pages and the texts of the two buttons are out of date. The owner approved the picture with all slides on 2 January 2027, after seeing it with real flights. In `all-slides.png`, the texts below the flight hours are out of date: they say "flight hours" and "in the cockpit" now.
+The look of the panel and of the summary is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html` and `saved-image.html`. The owner approved the picture with all slides on 2 January 2027, after seeing it with real flights. In `all-slides.png`, the texts below the flight hours are out of date: they say "flight hours" and "in the cockpit" now.
 
 - **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share the summary", the quieter "Share all slides as one picture", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there. The globe is already a canvas and is copied as it is.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
@@ -884,14 +878,14 @@ Also approved as built:
 - **Console:** the message below the main switch while Debrief is turned on or off. It uses the approved line with the "Checking" symbol
 - **Staff console:** the question before turning off, and the logo fields after a choice
 - **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`)
-- **Pages without a VA look:** the list of wrong settings. "Debrief isn't set up yet" is replaced by the setup page in phase 3
+- **Pages without a VA look:** the list of wrong settings
 - **Small things:** the browser tab icon, and the double ring around the focused element. The map has its own approved focus outline, so there are two styles now
 
 ### Closed screen and staff console
 
-![Closed screen](design/closed.png)
+![Closed: before the opening and after the closing date](design/closed.png)
 
-**Closed:** a parked plane on its stand, seen from above, with the lead-in line in the secondary colour. Two texts: "The {year} Debrief isn't open yet" with the opening date, if one is set, and "The {year} Debrief has landed" after it has closed. There is no button, although the picture shows one: the VA itself gives its pilots the link, so nobody needs a way back to its website (owner's decision).
+**Closed:** a parked plane on its stand, seen from above, with the lead-in line in the secondary colour. Two texts: "The {year} Debrief isn't open yet" with the opening date, if one is set, and "The {year} Debrief has landed" after it has closed. There is no button: the VA itself gives its pilots the link, so nobody needs a way back to its website (owner's decision).
 
 ![Staff console](design/staff-console.png)
 
@@ -922,7 +916,9 @@ Also approved as built:
 - **Aircraft on lines and bands** are placed by calculation, from the curve they follow (`planeOnLine` and `planeOnBand` in `shapes.js`). Never place one by eye: the backdrop stretches with the screen, so it would fit only one phone. A thin line has a gap for the aircraft.
 - **The title of the tab** is the page title from the settings and the VA's name, such as "Your 2026 Debrief – Example Virtual". If the page title has the name already, or `{va_name}`, it isn't added again.
 - **Focus frame:** everything that can be used has one. Headings that get the focus only for screen readers have none.
-- **The bars of the browser,** such as the one with the time and battery on a phone, have the colour at the top of the slide or page (owner's decision). Older versions of Safari and most other browsers use `theme-color`. Safari since iOS 26 uses the background of the page, so `browser-bar.js` sets both. On a live iPhone, in Brave and Safari, the bar sometimes stayed white after the login at vAMSYS until the first slide came, and at other times it was right (2 January 2027). The cause isn't proven. Our best guess is that it misses the colour while the page is loading, and keeps the old one until it sees a change. So the server already gives the page of a pilot its background colour, and shortly after a page has loaded, the colour changes by one step for a moment, which nobody can see. Whether this helps still has to be checked on an iPhone. The window that apps such as Discord open on an iPhone with iOS 26 can show another colour: on the map, a darkened secondary colour instead of the primary one, although both values were right (seen once on 2 January 2027). It isn't known yet whether it keeps the colour of the slide before or takes the one at the bottom of the page. Only the app and iOS decide this, so nothing was changed.
+- **The bars of the browser,** such as the one with the time and battery on a phone, have the colour at the top of the slide or page (owner's decision). Older versions of Safari and most other browsers use `theme-color`. Safari since iOS 26 uses the background of the page, so `browser-bar.js` sets both.
+  - **iPhones can miss the colour while a page is loading.** In 0.13.2, the bar sometimes stayed white after the login at vAMSYS until the first slide came. So the server gives the page of a pilot its background colour, and shortly after a page has loaded, the colour changes by one step for a moment, which nobody can see. The cause was never proven, but with 0.13.3, the bar had its colour every time on the owner's iPhone.
+  - **The window inside apps such as Discord** can show another colour on iOS 26, for example the one of the slide before. Only the app and iOS decide this.
 - Progress bars, auto-advance, tap left/right, hold to pause, swipe, arrow keys, and a visible pause button.
 - Original design: no Spotify branding or copied layouts, and don't use the word "Wrapped".
 - Respect `prefers-reduced-motion`. Target WCAG 2.2 AA, with keyboard and screen-reader support.
@@ -974,22 +970,17 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 - Uploaded logos are kept in `var/` and sent by PHP with a fixed image type and `X-Content-Type-Options: nosniff`.
 - Show no error details to pilots.
 
-## 11. Build phases
+## 11. How it was built
 
-1. **Plan.** Read the documents and report problems or contradictions. Propose the file structure. *Done and approved on 1 January 2027.*
-2. **Demo mode.** Made-up pilots, all slides, several colour pairs, the waiting and closed screens, and the console's appearance, without login. *Built.* Added afterwards, in this order:
-   1. A check by the owner whether the real API sends the landing G-force. *Done on 1 January 2027: it doesn't (section 6).*
-   2. Saving and sharing (section 9). *Built.*
-   3. The map of the year, from its approved design (section 9). *Built and approved.*
-   4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
-3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built. The owner's live test is under way: the setup, complete visits, the airline data and updates work.* **Stop until the owner is happy with it.**
-4. **Updates and hardening.**
-   1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. *Built, and seen by the owner.*
-   2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys. *Built.* The first release is 0.9.0, for the owner's live test.
-   3. Fix what the live test shows, and complete the tests in TESTING.md. *The tests were compared with TESTING.md on 2 January 2027, and the missing ones were added.*
-   4. The console page "Debug tools" for the check of the vAMSYS API, and the picture and text that other apps show for a link to Debrief, from their approved designs. *Built.*
-   5. Then have the finished code reviewed separately, as described in SECURITY.md.
-5. **Release.** Installation guide for VA owners (*written, in the [README](../README.md#installation)*), final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
+Everything was built and tested with made-up data first, and then tried by the owner in a live installation.
+
+1. **Plan,** approved on 1 January 2027.
+2. **Demo mode:** all slides, screens, the setup page and the console, with made-up pilots.
+3. **The real thing:** consent, queue, login, live data, setup, staff console and airline data download.
+4. **Updates and hardening:** signed releases since 0.9.0, "Debug tools", the link preview, the owner's live tests, and the security review of 2 January 2027 ([SECURITY.md](SECURITY.md)).
+5. **Release:** the [installation guide](../README.md#installation), the last check of [GDPR.md](GDPR.md) against the finished app, and version 1.0.0.
+
+New versions are made as described in [RELEASING.md](RELEASING.md).
 
 ## 12. Structure and tests
 
@@ -1046,7 +1037,6 @@ export default {
 
 ## 13. Open questions
 
-- Everything in the unverified list in VAMSYS-API.md.
-
-- The time limit for requests on the owner's hosting, and whether a service such as Cloudflare is in front of it.
-- Who checks the consent approach in GDPR.md before launch.
+- Everything in the unverified list in [VAMSYS-API.md](VAMSYS-API.md#unverified). Debrief must handle either answer.
+- How long a host may let one request run. A visit takes up to 90 seconds at most, and some hosts stop earlier.
+- Whether a regulator would want more proof of consent (GDPR.md, "Consent"). Each VA should have this checked.

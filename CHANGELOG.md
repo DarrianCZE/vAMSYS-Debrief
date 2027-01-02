@@ -2,6 +2,16 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 1.0.0
+
+The first version for the pilots of all airlines. It does the same as 0.13.3.
+
+- Debrief has been tested with real flights and on real phones, and a separate security review is done.
+- There are finished texts for your privacy policy on GitHub, one for every combination of slides. You copy the whole text and no longer add single lines. They also say where the data comes from, and point out the right to object. Debrief itself loads and stores the same as before, but if your policy has the earlier text, replace it when you have a moment.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.13.3
 
 - On iPhones, the bar with the time and battery sometimes stayed white while the flights were loading. It should now have your colour there, too.

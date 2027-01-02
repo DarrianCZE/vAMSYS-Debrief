@@ -1,6 +1,6 @@
 # Security
 
-What Debrief protects, how, and which risks remain. Binding for every change, like [GDPR.md](GDPR.md). Reviewed as a design on 1 January 2027, and as finished code on 2 January 2027 (see the end).
+What Debrief protects, how, and which risks remain. Binding for every change, like [GDPR.md](GDPR.md). The end says how it was reviewed.
 
 **Main idea: what isn't there can't be stolen.** No pilot data is stored, tokens live only in memory, and the one powerful secret can be removed after use.
 
@@ -141,10 +141,14 @@ These can't be fully solved in the app, and the VA should know them:
 - **Shared pictures.** Pictures can be edited, so a Debrief is never proof of anything, such as hours, rank or a smooth landing.
 - **Backups.** The host's backups may contain the settings and the secret, another reason to revoke it after use. The updater's own backup is protected like the original and deleted after the next successful update.
 
-## Before release
+## Reviews
 
-1. All security tests in TESTING.md pass.
-2. A separate security review of the finished code, by someone or a fresh AI session that didn't write it. Done on 2 January 2027 for version 0.13.2. All problems it found are fixed in that version, each with a test. It couldn't check real hosting and the real vAMSYS. On the same day, another session that hadn't written the fixes checked them. It found nothing serious, and its three small findings are fixed in 0.13.2, too. Nobody could check yet on real Linux that new files are private from the first moment.
-3. The live checks in TESTING.md on the kind of hosting VAs will use.
+- **1 January 2027:** the design.
+- **2 January 2027:** the finished code, by an AI session that hadn't written it. All problems it found are fixed in 0.13.2, each with a test.
+- **The same day:** those fixes, by another session. It found nothing serious, and its three small findings are fixed in 0.13.2, too.
+
+**What no review could check:** the real vAMSYS, and whether new files are private from the very first moment on real Linux. On the owner's host, the finished files are readable only for the owner of the hosting account.
+
+**Before every release with a change to login, tokens, setup, staff, storage or the updater,** somebody who didn't write it reviews the code, and all security tests in [TESTING.md](TESTING.md) pass ([RELEASING.md](RELEASING.md#before-every-release)).
 
 No review can prove that there are no holes. If something is found, fix it, add a test for it, and publish a new release.

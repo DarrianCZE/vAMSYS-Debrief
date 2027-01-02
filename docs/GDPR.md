@@ -1,6 +1,6 @@
 # GDPR
 
-How Debrief handles personal data, and what each VA must do itself. Written for the EU's General Data Protection Regulation (GDPR), checked on 1 January 2027.
+How Debrief handles personal data, and what each VA must do itself. Written for the EU's General Data Protection Regulation (GDPR), last checked against the finished app on 2 January 2027.
 
 > This is a practical guide, not legal advice. The software can support compliance, but can't guarantee it. Each VA is responsible for its own installation and should have this checked by someone qualified.
 
@@ -56,7 +56,7 @@ The map of the year needs nothing more. It is drawn from the flights the pilot h
 
 ## Check of the vAMSYS API
 
-The check notices when vAMSYS changes its API. One part uses the airline's client and sees nothing about pilots. Like the download, it never asks for the general list of activities. The other part uses the login of the staff member who starts it, and loads only their own data: profile, flights, bookings, badges, registrations, rosters and activity progress. That data is in memory for a few seconds, only to look at its form. The report and the file for the next check have names and types of fields, but no value, name or ID of a person. If vAMSYS ever used a name or an ID as the name of a field, it would only be counted, because only names of fields that we know are written down. Until version 0.13.1, the first part also loaded the general list of activities with the personal rosters of pilots. Nothing of it was saved or shown except how many there were.
+The check notices when vAMSYS changes its API. One part uses the airline's client and sees nothing about pilots. Like the download, it never asks for the general list of activities. The other part uses the login of the staff member who starts it, and loads only their own data: profile, flights, bookings, badges, registrations, rosters and activity progress. That data is in memory for a few seconds, only to look at its form. The report and the file for the next check have names and types of fields, but no value, name or ID of a person. If vAMSYS ever used a name or an ID as the name of a field, it would only be counted, because only names of fields that we know are written down.
 
 The staff member must be told what is loaded and agree before the second part starts. It must never be started with a pilot's login, so the pilot ID is compared with the staff list before anything but the profile is loaded. On the way to the login and back, the staff member's browser keeps what was found out about the airline's data, and nothing about the person.
 
@@ -124,8 +124,8 @@ The owner chose this approach knowing that a regulator might ask for more. VAs s
 
 ## Checklist for each VA
 
-- [ ] Update the VA's public privacy policy with a section about Debrief, **before** the VA Owner activates the Pilot API client, also for a test. Text to copy is in [PRIVACY-POLICY.md](PRIVACY-POLICY.md). The consent screen doesn't replace it
-- [ ] Before opening Debrief, check that the policy still matches the slides in use ([the lines for each slide](PRIVACY-POLICY.md#2-lines-for-the-slides-you-use)), and that vAMSYS and `privacy_url` in the settings point to the same page
+- [ ] Update the VA's public privacy policy with a section about Debrief, **before** the VA Owner activates the Pilot API client, also for a test. There is a [finished text](privacy-policy/README.md) for every combination of slides. The consent screen doesn't replace it
+- [ ] Before opening Debrief, check that the policy still matches the slides in use ([choose the text](privacy-policy/README.md)), and that vAMSYS and `privacy_url` in the settings point to the same page
 - [ ] Check that the consent text matches the slides in use, and keep old versions
 - [ ] Have a data processing agreement with the hosting provider
 - [ ] Choose hosting in the EU or EEA, or check the rules for transfers

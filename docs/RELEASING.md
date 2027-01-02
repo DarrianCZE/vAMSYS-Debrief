@@ -52,13 +52,13 @@ If both keys are lost, no installed copy can be updated any more. Every VA would
 
 - [ ] All tests pass, and none was skipped
 - [ ] A separate security review found no open problems. Required for every change to login, tokens, setup, staff, storage or the updater
-- [ ] GDPR.md, the consent text and PRIVACY-POLICY.md match the code
+- [ ] GDPR.md, the consent text, PRIVACY-POLICY.md and the texts in `docs/privacy-policy/` match the code
 - [ ] No secrets, personal information or details of a real VA in the code, documents, pictures or history
 - [ ] `VERSION` and `CHANGELOG.md` are right, with all three lines filled in
 - [ ] `php tests/settings/make.php` wrote down the settings of this version, and no setting of an earlier version was renamed, removed or changed in meaning
 - [ ] `tools/release.json` has the right oldest safe version and minimum PHP version
 - [ ] Updating from the previous version was tested, and settings and secrets survived
-- [ ] Going back to the previous version was tested too
+- [ ] Going back to the previous version was tested too, unless it is older than the oldest safe version
 - [ ] The documents describe what this version does
 
 ## Making a release
@@ -77,7 +77,7 @@ Once published, update a test installation first.
 
 ## Immutable releases
 
-Turn this on once, before the first release: on GitHub, open the repository's **Settings**. It opens on the page **General**. Scroll down there to the heading **Releases** (it isn't in the menu on the left) and select **Enable release immutability**. It applies only to releases published afterwards.
+This has been on since the first release, 0.9.0. Leave it on. The setting is on GitHub, in the repository's **Settings**, on the page **General**, under the heading **Releases**. It applies only to releases published while it is on.
 
 GitHub then refuses to change or delete the files of a published release or to move its tag, and a deleted tag name can't be used again. Title and notes can still be edited, which is why warnings are in the signed file. [GitHub's explanation](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases)
 
@@ -86,7 +86,7 @@ GitHub then refuses to change or delete the files of a published release or to m
 Withdraw a release when it is harmful: it loses data, opens a security hole, or doesn't start.
 
 1. Check that an earlier release which is still safe exists. If not, publish a fix instead: withdrawing would leave VAs with nothing to go back to.
-2. On GitHub, open the release and select **Delete**. Leave its tag. (GitHub's documentation implies that this also works for immutable releases, but doesn't say so clearly. Try it once with a test repository before the first release.)
+2. On GitHub, open the release and select **Delete**. Leave its tag. (GitHub's documentation implies that this also works for immutable releases, but doesn't say so clearly, and nobody has tried it yet.)
 3. Installed copies notice it when staff next open the console, at most a day later. They show a warning and offer the latest earlier release that is still published and safe.
 4. Note it in `CHANGELOG.md`, and publish a fix with a new, higher number.
 
