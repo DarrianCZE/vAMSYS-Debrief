@@ -292,14 +292,14 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 
 ## Live test checklist (owner only)
 
-- [ ] Before anything else: the privacy policy is updated and online, as described in PRIVACY-POLICY.md
-- [ ] Run the security check, and try to open the private files in a browser yourself
+- [x] Before anything else: the privacy policy is updated and online, as described in PRIVACY-POLICY.md (2 January 2027)
+- [x] Run the security check, and try to open the private files in a browser yourself (2 January 2027: they can't be opened)
 - [ ] Log in to the console with a staff and a non-staff account
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
 - [ ] Turn it off while another person is in the queue or loading
-- [ ] Log in and check that the consent page shows the right scopes and privacy policy
+- [x] Log in and check that the consent page shows the right scopes and privacy policy (2 January 2027)
 - [x] Compare flights and hours with Phoenix. Until 0.11.0, the hours were too low in airlines that credit taxiing (2 January 2027: a whole year was compared flight by flight, and both are right)
-- [ ] Compare distance, passengers and networks with Phoenix. They aren't in its list of PIREPs
+- [x] Compare distance, passengers and networks with Phoenix. It shows them only for the whole career, so a year can't be compared exactly. They are plausible: the distance is close to the shortest way of all routes, and the passengers to the pilot's usual number per flight (2 January 2027)
 - [x] Check the top airports, smoothest landing and longest flight by hand (2 January 2027, in the same comparison, together with routes, months, records and the title)
 - [x] Check aircraft types, registrations and activities against the logbook (2 January 2027)
 - [ ] Reload: the app asks for a new login
