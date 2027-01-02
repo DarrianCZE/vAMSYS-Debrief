@@ -11,7 +11,7 @@ What changed in each version, in plain language for the staff of virtual airline
 - An expired setup code is replaced only after another check of your private files.
 - "Debug tools" counts fields that Debrief doesn't know as "(unknown name)" and no longer shows their names.
 - When many people open Debrief at once, it no longer says by mistake that it can't save files.
-- **Security fixes:** A separate security review found these problems, and all of them are fixed. Somebody without a login could make an update fail, keep you from turning Debrief on, or make the check of your private files look fine. They could also make your server connect to other addresses. Pilot data, logins and secrets weren't reachable this way. On shared servers, new files are now private from the first moment. Please update soon.
+- **Security fixes:** A separate security review found these problems, and all of them are fixed. Somebody without a login could make an update fail, keep you from turning Debrief on, or make the check of your private files look fine. They could also make your server connect to other addresses. Pilot data, logins and secrets weren't reachable this way. On shared servers, new files are now private from the first moment. Please update soon. Afterwards, Debrief can't go back to an earlier version, because those have these problems.
 - **Privacy changes:** The check of the airline data under "Debug tools" no longer loads the general list of activities, because it also has the personal rosters that pilots make for themselves. Nothing of them was ever saved or shown, except how many there were. You don't have to change your privacy policy.
 - **Manual steps:** None.
 

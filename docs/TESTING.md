@@ -336,6 +336,7 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Zoom the map with two fingers on a real phone (2 January 2027, in the live version)
 - [ ] Share the summary and the picture of all slides on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari. Does the phone's share menu open for both?
 - [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
-- [ ] On the real hosting: go back after a release was withdrawn, and repair an interrupted update by hand
+- [ ] On the real hosting: repair an interrupted update by hand
+- [ ] On the real hosting: go back after a release was withdrawn. Possible only from the release after 0.13.2 on, because 0.13.2 is the oldest safe version
 
 - [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository

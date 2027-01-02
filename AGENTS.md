@@ -10,7 +10,7 @@ Phases 1 to 3 (plan, demo mode, real setup, login, queue, live data, console and
 - **Checked with the owner's real flights** (2 January 2027): "All activities", "You and the airline" and all other numbers. Distance and passengers could only be checked for being plausible, because vAMSYS shows no yearly totals.
 - **Owner's decisions to remember:** no tail fins any more (2 January 2027).
 - **Open live tests:** the checklist at the end of `docs/TESTING.md`.
-- **Security review:** done on 2 January 2027. All findings are fixed in 0.13.2.
+- **Security review:** done on 2 January 2027. All findings are fixed in 0.13.2, which is also the oldest safe version (owner's decision).
 - **Then:** version 1.0.0. Remove the note about it from `README.md` with that version.
 
 ## Read before changing anything
