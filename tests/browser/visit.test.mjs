@@ -25,6 +25,13 @@ async function logIn(page) {
   await at(page, '#yes');
 }
 
+/** The pilot ID only as a number of its own: a time, a port such as 51001 or a random code can contain it by chance. */
+const contains = (content, secret) => (secret === '1001' ? /(?<![0-9a-f])1001(?![0-9a-f])/ : new RegExp(secret)).test(content);
+test('a pilot ID is found wherever it could be written, but not inside other numbers', () => {
+  for (const leak of ['{"id":1001}', '"1001"', 'pilot 1001,', '[1001]', 'id=1001&', '1001']) assert.ok(contains(leak, '1001'), leak);
+  for (const other of ['http://127.0.0.1:51001/', '"seen":1798910012', 'a1001f']) assert.ok(!contains(other, '1001'), other);
+});
+
 describe('a visit', () => {
   beforeEach(() => {
     const s = servers.live;
@@ -62,8 +69,8 @@ describe('a visit', () => {
     const changed = Object.keys(after).filter((name) => after[name] !== before[name]);
     assert.deepEqual(changed.filter((name) => !name.startsWith('queue')), [], 'only the queue may change during a visit');
     for (const secret of ['CODE-', 'PILOT-TOKEN', 'REFRESH-TOKEN', 'SURNAME', 'EMAIL', 'Alex', '1001']) {
-      assert.ok(!Object.values(after).join().includes(secret), `${secret} is in a file`);
-      if (secret !== 'Alex') assert.ok(!(await page.run('document.documentElement.outerHTML')).includes(secret), `${secret} is on the page`);
+      assert.ok(!contains(Object.values(after).join(), secret), `${secret} is in a file`);
+      if (secret !== 'Alex') assert.ok(!contains(await page.run('document.documentElement.outerHTML'), secret), `${secret} is on the page`);
     }
     await page.run('location.reload()');
     await page.until(`${screen} === 'consent'`); // the slides existed only in that page

@@ -49,7 +49,8 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 
 **All activities**
 - Dates, leeway, airports in both forms, legs that open later, networks, fleets, single aircraft, landing rate and distance: just inside and just outside
-- A condition that a flight can't answer, or that can't be read, leaves the activity out
+- Where a flight can't answer a condition, or it can't be read, vAMSYS is asked, but only if everything else fits, and never more than 10 times. If some couldn't be asked, the number says so
+- A large airline: the download waits for free requests, starts the lists again, and gives up after a few tries without losing the names
 - Registrations are needed where the activity asks for one; personal rosters only with a flown leg
 - Several pages, an endless list, and a list that fails: older activities stay, and never a part as the whole
 - The general list with the personal rosters of other pilots is never downloaded

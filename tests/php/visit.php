@@ -189,7 +189,13 @@ $totals = static fn (array $pireps = [], array $period = [], array $pilots = [])
 $figures = static function (array $answers) use ($airline, $step): array {
     $store = temporaryStore();
     $http = new FakeHttp($answers + $airline());
-    return [$step($store, $http), FiguresFile::read($store, 2026), $store, $http];
+    $answer = $step($store, $http);
+    // After "too many requests", it waits and tries again a few times.
+    for ($try = 1; !$answer['done'] && $try < 10; $try++) {
+        same(20, $answer['wait']);
+        $answer = $step($store, $http);
+    }
+    return [$answer, FiguresFile::read($store, 2026), $store, $http];
 };
 test('the totals of the airline come with the download: 2 more requests, and only the fields we need', function () use ($figures, $totals, $airline, $step): void {
     [$answer, $year, $store, $http] = $figures($totals());
@@ -233,6 +239,7 @@ test('if the totals fail, the names are downloaded all the same, and older total
         same([['done' => true], null, 12, false], [$answer, $year, NamesFile::status($store)['airports'], $store->exists('names-download')], json_encode($problem));
         FiguresFile::write($store, new AirlineYear(2026, 800, -180.0, true), '2027-01-02T10:00:00Z');
         $step($store, new FakeHttp($problem + $totals() + $airline()));
+        $store->delete('names-download');
         same(800, FiguresFile::read($store, 2026)->accepted, 'the older ones stay');
     }
     // vAMSYS may leave out the average, or send 0. Only the landings are then not compared.
@@ -276,8 +283,9 @@ test('the activities of the year come with the download, with only what is neede
     $http = new FakeHttp($lists()[1] + $totals() + $airline());
     same(['done' => true], $step($store, $http));
     $all = ActivitiesFile::read($store, 2026);
-    same([1, 2, 4, 5, 6, 7, 8, 9], array_keys($all), 'not of another year, and not with a condition that a flight can\'t answer');
-    same(['event', 'focus_airport', 'roster', 'curated_roster', 'tour', 'community_goal'], array_values(array_unique(array_column($all, 'kind'))));
+    same([1, 2, 4, 5, 6, 7, 8, 9, 10, 11], array_keys($all), 'not of another year');
+    same([10, 11], array_keys(array_filter($all, static fn (array $a): bool => $a['rules'][0]['ask'])), 'a night flight, and teams without their conditions');
+    same(['event', 'focus_airport', 'roster', 'curated_roster', 'tour', 'community_goal', 'community_challenge'], array_values(array_unique(array_column($all, 'kind'))));
     same([['from' => [501, 502], 'to' => [503], 'or' => true]], $all[1]['rules'][0]['legs']);
     same([30, false, 2], [$all[2]['leeway'], $all[2]['every_leg'], count($all[2]['rules'][0]['legs'])], 'one route of an event is enough');
     same([['from' => [505], 'to' => [505], 'or' => true]], $all[4]['rules'][0]['legs']);
@@ -290,36 +298,76 @@ test('the activities of the year come with the download, with only what is neede
     same(9 + 2 + 7, count($http->asked));
     same(null, ActivitiesFile::read($store, 2025), 'only for their year');
 });
-test('activities with conditions that a flight can\'t answer are left out', function () use ($airline, $lists, $step): void {
+test('where a flight can\'t answer a condition, the activity is marked, and what is known still narrows it down', function () use ($airline, $lists, $step): void {
     [$entry] = $lists();
     $airports = ['departure_airport_ids' => [1], 'operator' => 'AND', 'arrival_airport_ids' => [2]];
-    $keeps = static function (array $more) use ($airline, $lists, $step, $entry, $airports): bool {
+    $event = static function (array $more, string $list = 'events', string $type = 'Event') use ($airline, $lists, $step, $entry, $airports): ?array {
         $store = temporaryStore();
-        $step($store, new FakeHttp($lists(['/activities/events' => [$entry(1, 'Event', $more + ['criteria' => $airports])]])[1] + $airline()));
-        return isset(ActivitiesFile::read($store, 2026)[1]);
+        $step($store, new FakeHttp($lists(["/activities/$list" => [$entry(1, $type, $more + ['criteria' => $airports])]])[1] + $airline()));
+        return ActivitiesFile::read($store, 2026)[1] ?? null;
     };
-    same(true, $keeps([]));
-    same(true, $keeps(['restrictions' => ['rank_ids' => [], 'landing_rate' => ['min' => -500, 'max' => -100]]]));
-    foreach ([['restrictions' => ['rank_ids' => [5]]], ['restrictions' => ['callsign_ids' => [5]]], ['restrictions' => ['landing_rate' => 'soft']], ['restrictions' => ['weather' => ['fog']]], ['restrictions' => ['networks' => 'vatsim']], ['criteria' => null], ['criteria' => ['something' => 1]],
-        ['criteria' => ['departure_airport_ids' => [], 'operator' => 'AND', 'arrival_airport_ids' => []]], ['criteria' => ['departure_airport_ids' => ['x'], 'operator' => 'AND', 'arrival_airport_ids' => [2]]], ['criteria' => ['operator' => 'XOR'] + $airports], ['criteria' => ['routes' => []]], ['start' => 'soon'], ['name' => ' ']] as $strange) {
-        same(false, $keeps($strange), json_encode($strange));
+    same(false, $event([])['rules'][0]['ask']);
+    $rule = $event(['restrictions' => ['rank_ids' => [], 'landing_rate' => ['min' => -500, 'max' => -100]]])['rules'][0];
+    same([false, [-500, -100]], [$rule['ask'], $rule['landing']]);
+    $known = [['from' => [1], 'to' => [2], 'or' => false]];
+    foreach ([['rank_ids' => [5]], ['callsign_ids' => [5]], ['landing_rate' => 'soft'], ['weather' => ['fog']], ['networks' => 'vatsim'], ['fleet_ids' => ['x']]] as $limits) {
+        $rule = $event(['restrictions' => $limits])['rules'][0];
+        same([true, $known], [$rule['ask'], $rule['legs']], json_encode($limits));
     }
+    $rule = $event(['restrictions' => ['rank_ids' => [5], 'networks' => ['ivao'], 'fleet_ids' => [3]]])['rules'][0];
+    same([true, ['ivao'], [3]], [$rule['ask'], $rule['networks'], $rule['fleets']], 'the other conditions still help');
+    $open = [['from' => [], 'to' => [], 'or' => false]];
+    foreach ([null, ['something' => 1], ['departure_airport_ids' => [], 'operator' => 'AND', 'arrival_airport_ids' => []], ['departure_airport_ids' => ['x'], 'operator' => 'AND', 'arrival_airport_ids' => [2]], ['operator' => 'XOR'] + $airports, ['routes' => []]] as $criteria) {
+        $rule = $event(['criteria' => $criteria])['rules'][0];
+        same([true, $open], [$rule['ask'], $rule['legs']], json_encode($criteria));
+    }
+    same([true, [100, 900]], [($rule = $event(['filters' => [['type' => 'ranks', 'data' => ['rank_ids' => [1]]], ['type' => 'distance_range', 'data' => ['min_nm' => 100, 'max_nm' => 900]]]], 'community-goals', 'CommunityGoal')['rules'][0])['ask'], $rule['distance']]);
+    foreach ([['start' => 'soon'], ['name' => ' ']] as $broken) {
+        same(null, $event($broken), json_encode($broken));
+    }
+    same(null, $event([], 'events', 'AirRace'), 'a kind that Debrief has no name for');
 });
 test('activities come from several pages, and older ones stay if a list fails', function () use ($airline, $lists, $step, $pages): void {
     [$entry, $answers] = $lists();
     $many = array_map(static fn (int $id): array => $entry($id, 'Event', ['criteria' => ['departure_airport_ids' => [1], 'operator' => 'AND', 'arrival_airport_ids' => [2]]]), range(100, 349));
     $store = temporaryStore();
     $step($store, $http = new FakeHttp(['/activities/events' => $pages($many)] + $answers + $airline()));
-    same([3, 250 + 6], [$http->count('/activities/events'), count(ActivitiesFile::read($store, 2026))]);
+    same([3, 250 + 8], [$http->count('/activities/events'), count(ActivitiesFile::read($store, 2026))]);
     foreach ([new Response(403, FakeHttp::json(), '{}'), new Response(0), new Response(200, ['content-type' => 'text/html'], '<html>'), ['x' => 1]] as $problem) {
         same(['done' => true], $step($store, new FakeHttp(['/activities/tours' => $problem] + $answers + $airline())));
-        same(256, count(ActivitiesFile::read($store, 2026)), 'never a part as the whole');
+        same(258, count(ActivitiesFile::read($store, 2026)), 'never a part as the whole');
     }
     $endless = static fn (Request $r): array => ['data' => [$entry(1, 'Event')], 'meta' => ['next_cursor' => 'x' . random_int(0, 99999999)]];
     $step($store, $http = new FakeHttp(['/activities/events' => $endless] + $answers + $airline()));
     yes($http->count('/activities/events') <= 30, 'it never ends');
     $store->write('activities', ['year' => 2026, 'activities' => 'x']);
     same(null, ActivitiesFile::read($store, 2026));
+});
+test('a large airline gets its activities, too: the download waits for free requests and starts the lists again', function () use ($airline, $totals, $lists, $pages): void {
+    [$entry, $answers] = $lists();
+    $many = array_map(static fn (int $id): array => $entry($id, 'Event', ['criteria' => ['departure_airport_ids' => [1], 'operator' => 'AND', 'arrival_airport_ids' => [2]]]), range(100, 1499));
+    $store = temporaryStore();
+    $run = static function (int $remaining) use ($store, $answers, $many, $pages, $totals, $airline): array {
+        $http = new FakeHttp(['/activities/events' => $pages($many)] + $answers + $totals() + $airline());
+        $list = $http->answers['/activities/events'];
+        // After the first round, other tools have used up the minute.
+        $http->answers['/activities/events'] = static function (Request $r) use ($http, $list, $remaining): array {
+            $http->remaining = $remaining;
+            return $list($r);
+        };
+        return (new Download($store, 20))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05', 2026);
+    };
+    $answer = $run(20);
+    same([false, 20, null], [$answer['done'], $answer['wait'], ActivitiesFile::read($store, 2026)]);
+    yes(FiguresFile::read($store, 2026) !== null, 'the totals are saved already');
+    same(['done' => true], $run(90));
+    same(1408, count(ActivitiesFile::read($store, 2026)));
+    // It doesn't wait forever. The names are complete anyway.
+    $store->delete('activities');
+    for ($try = 1; !$run(20)['done']; $try++) {
+        yes($try < 10, 'it never gives up');
+    }
+    same([null, false], [ActivitiesFile::read($store, 2026), $store->exists('names-download')]);
 });
 test('the console suggests a download for missing totals only when they are needed', function () use ($airline, $totals, $step): void {
     $store = temporaryStore();

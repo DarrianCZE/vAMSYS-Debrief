@@ -376,7 +376,7 @@ test('routes count both directions together, without flights back to the same ai
 });
 /** One activity as saved by ActivitiesFile, for flights from 1 to 2 in June unless something else is given. */
 $activity = static fn (array $more = [], array $rule = []): array => $more + ['kind' => 'event', 'name' => 'Made-up Event', 'start' => '2026-06-01T00:00:00+00:00', 'end' => '2026-06-30T23:59:59+00:00', 'leeway' => 0, 'registration' => false, 'picture' => null, 'every_leg' => false,
-    'rules' => [$rule + ['legs' => [['from' => [1], 'to' => [2], 'or' => false]], 'networks' => null, 'fleets' => null, 'landing' => null, 'distance' => null]]];
+    'rules' => [$rule + ['legs' => [['from' => [1], 'to' => [2], 'or' => false]], 'networks' => null, 'fleets' => null, 'landing' => null, 'distance' => null, 'ask' => false]]];
 $took = static fn (array $activities, array $pireps, ?array $registered = [], array $rosters = []): ?array => $stats($pireps)->participation($activities, $registered, $rosters);
 $joined = static fn (array $activity, array $pirep, ?array $registered = []): bool => $took([7 => $activity], [pirep($pirep)], $registered) !== null;
 
@@ -414,7 +414,7 @@ test('a registration is needed where the activity asks for one', function () use
 test('activities are counted by kind, and each only once', function () use ($activity, $took): void {
     $all = [1 => $activity(), 2 => $activity(['name' => 'Second']), 3 => $activity(['kind' => 'focus_airport']), 4 => $activity(['kind' => 'tour'], ['legs' => [['from' => [8], 'to' => [9], 'or' => false]]])];
     $result = $took($all, [pirep(), pirep(), pirep()]);
-    same([['kind' => 'event', 'count' => 2], ['kind' => 'focus_airport', 'count' => 1]], $result['kinds'], 'kinds without any are left out');
+    same([['kind' => 'event', 'count' => 2, 'more' => false], ['kind' => 'focus_airport', 'count' => 1, 'more' => false]], $result['kinds'], 'kinds without any are left out');
     same(null, $took([], [pirep()]));
     same(null, $took($all, [pirep(['departure_id' => 77])]), 'nothing fits');
     same(null, $took($all, []), 'no flights');
@@ -431,10 +431,30 @@ test('the top activity: completed, then the most legs, then the latest', functio
     same(['name' => 'Later', 'completed' => true], $top([1 => $activity(['name' => 'Earlier']), 2 => $activity(['name' => 'Later'], ['legs' => $legs(4)])]));
     same('https://cdn.vamsys.xyz/x.jpg', $took([1 => $activity(['picture' => 'https://cdn.vamsys.xyz/x.jpg'])], $flights)['top']['picture']);
 });
+test('vAMSYS is asked only where a flight can\'t give the answer', function () use ($activity, $stats): void {
+    $rank = static fn (array $more = [], array $rule = []): array => $activity($more, ['ask' => true] + $rule);
+    $s = $stats([pirep(), pirep(['departure_time' => '2026-06-20T12:00:00+00:00', 'arrival_id' => 3])]);
+    $all = [1 => $activity(), 2 => $rank(), 3 => $rank([], ['legs' => [['from' => [1], 'to' => [3], 'or' => false]]]), 4 => $rank([], ['legs' => [['from' => [8], 'to' => [9], 'or' => false]]]), 5 => $rank(['registration' => true])];
+    same([3, 2], $s->activityQuestions($all, []), 'the latest first, and none that can\'t fit anyway');
+    $entry = ['status' => 'completed', 'created_at' => '2026-06-10T14:00:00+00:00', 'updated_at' => '2026-06-10T14:00:00+00:00'];
+    $events = static fn (array $answers): array => $s->participation($all, [], [], $answers)['kinds'][0];
+    same(['kind' => 'event', 'count' => 3, 'more' => false], $events([2 => $entry, 3 => ['status' => 'in_progress'] + $entry]));
+    same(['kind' => 'event', 'count' => 1, 'more' => false], $events([2 => null, 3 => null]), 'vAMSYS knows of no progress');
+    same(['kind' => 'event', 'count' => 1, 'more' => false], $events([2 => ['created_at' => '2024-06-10T14:00:00+00:00', 'updated_at' => null] + $entry, 3 => null]), 'progress of another year');
+    same(['kind' => 'event', 'count' => 2, 'more' => true], $events([2 => $entry]), 'one could not be asked, so there may be more');
+    same(null, $s->participation([2 => $rank()], [], [], []), 'not asked, and nothing else: nothing to show');
+    same(false, $s->participation([2 => $rank()], [], [], [2 => ['status' => 'in_progress'] + $entry])['top']['completed']);
+    $many = array_fill(1, 40, $rank());
+    same(10, count($s->activityQuestions($many, [])), 'never more than 10 requests');
+    // With two teams, one that a flight can answer is enough.
+    $teams = $activity();
+    $teams['rules'][] = ['ask' => true] + $teams['rules'][0];
+    same([], $s->activityQuestions([1 => $teams], []));
+});
 test('a personal roster counts if it was made in the year and one leg was flown afterwards', function () use ($took): void {
     $roster = static fn (string $made, int $to = 2): array => ['id' => 1, 'details' => [['departure' => ['airport_id' => 1], 'arrival' => ['airport_id' => $to]], ['departure' => ['airport_id' => 8], 'arrival' => ['airport_id' => 9]]], 'created_at' => $made];
     $count = static fn (array ...$rosters): ?array => $took([], [pirep()], [], $rosters);
-    same([['kind' => 'personal_roster', 'count' => 1]], $count($roster('2026-06-01T00:00:00+00:00'))['kinds']);
+    same([['kind' => 'personal_roster', 'count' => 1, 'more' => false]], $count($roster('2026-06-01T00:00:00+00:00'))['kinds']);
     same(null, $count($roster('2026-06-01T00:00:00+00:00'))['top'], 'it has no name to show');
     foreach ([$roster('2026-06-10T12:00:01+00:00'), $roster('2025-12-30T00:00:00+00:00'), $roster('2026-06-01T00:00:00+00:00', 3), ['details' => 'x'], ['created_at' => null, 'details' => []]] as $i => $wrong) {
         same(null, $count($wrong), (string) $i);

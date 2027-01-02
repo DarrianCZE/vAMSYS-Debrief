@@ -278,11 +278,22 @@ final class YearStats
      * @param array<int, array<string, mixed>> $activities of the airline, by ID
      * @param list<int>|null $registered
      * @param list<array<string, mixed>> $rosters
+     * @param array<int, array<string, mixed>|null> $answers to activityQuestions()
      * @return array<string, mixed>|null see Participation
      */
-    public function participation(array $activities, ?array $registered, array $rosters): ?array
+    public function participation(array $activities, ?array $registered, array $rosters, array $answers = []): ?array
     {
-        return (new Participation($this->flights, $this->names, $this->year))->count($activities, $registered, $rosters);
+        return (new Participation($this->flights, $this->names, $this->year))->count($activities, $registered, $rosters, $answers);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $activities
+     * @param list<int>|null $registered
+     * @return list<int> the few activities whose conditions a flight can't answer
+     */
+    public function activityQuestions(array $activities, ?array $registered): array
+    {
+        return (new Participation($this->flights, $this->names, $this->year))->questions($activities, $registered);
     }
 
     /** All negative rates count, also those the VA leaves out elsewhere: the airline's average has them, too. */

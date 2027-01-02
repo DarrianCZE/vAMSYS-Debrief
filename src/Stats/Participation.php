@@ -8,39 +8,62 @@ use DateTimeImmutable;
 
 /**
  * Which activities a pilot took part in. vAMSYS doesn't say it for a flight, so the flights are
- * compared with the conditions of each activity. Pure: no network, no clock, no files.
+ * compared with the conditions of each activity. Only where a flight can't give the answer, such as
+ * the rank at that time, vAMSYS has to be asked. Pure: no network, no clock, no files.
  */
 final readonly class Participation
 {
+    /** So many activities can be asked about in one visit. Each one is a request. */
+    public const QUESTIONS = 10;
+    private const DONE = ['completed', 'complete'];
+
     /** @param list<Flight> $flights those that count */
     public function __construct(private array $flights, private Names $names, private int $year)
     {
     }
 
     /**
+     * The activities that vAMSYS has to be asked about, those with the latest flights first.
+     *
      * @param array<int, array<string, mixed>> $activities by ID, as saved by ActivitiesFile
      * @param list<int>|null $registered the pilot's registrations, or null if they couldn't be loaded
-     * @param list<array<string, mixed>> $rosters the pilot's personal rosters, as sent by vAMSYS
-     * @return array{kinds: list<array{kind: string, count: int}>, top: array{name: string, completed: bool, picture: ?string}|null}|null null without any
+     * @return list<int>
      */
-    public function count(array $activities, ?array $registered, array $rosters): ?array
+    public function questions(array $activities, ?array $registered): array
     {
-        $kinds = $tops = [];
+        $open = [];
         foreach ($activities as $id => $activity) {
-            if ($activity['registration'] && !in_array($id, $registered ?? [], true)) {
-                continue;
+            [$sure, $maybe] = $this->fits($id, $activity, $registered);
+            if ($sure === null && $maybe !== null) {
+                $open[$id] = $maybe[2];
             }
-            $best = null;
-            foreach ($activity['rules'] as $rule) {
-                [$flown, $last] = $this->legs($activity, $rule);
-                if ($flown > 0) {
-                    $completed = !$activity['every_leg'] || $flown === count($rule['legs']);
-                    $best = max($best ?? [], [(int) $completed, $activity['every_leg'] ? $flown : 1, $last, -$id]);
+        }
+        arsort($open);
+        return array_slice(array_keys($open), 0, self::QUESTIONS);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $activities
+     * @param list<int>|null $registered
+     * @param list<array<string, mixed>> $rosters the pilot's personal rosters, as sent by vAMSYS
+     * @param array<int, array<string, mixed>|null> $answers by activity: the progress vAMSYS sent, or null for none
+     * @return array{kinds: list<array{kind: string, count: int, more: bool}>, top: array{name: string, completed: bool, picture: ?string}|null}|null null without any. more: some couldn't be asked about
+     */
+    public function count(array $activities, ?array $registered, array $rosters, array $answers = []): ?array
+    {
+        $kinds = $tops = $more = [];
+        foreach ($activities as $id => $activity) {
+            [$order, $maybe] = $this->fits($id, $activity, $registered);
+            if ($order === null && $maybe !== null) {
+                if (!array_key_exists($id, $answers)) {
+                    $more[$activity['kind']] = true;
+                } elseif ($answers[$id] !== null && ($this->inYear($answers[$id]['created_at'] ?? null) || $this->inYear($answers[$id]['updated_at'] ?? null))) {
+                    $order = [(int) in_array($answers[$id]['status'] ?? null, self::DONE, true)] + $maybe;
                 }
             }
-            if ($best !== null) {
+            if ($order !== null) {
                 $kinds[$activity['kind']] = ($kinds[$activity['kind']] ?? 0) + 1;
-                $tops[] = ['order' => $best, 'name' => $activity['name'], 'completed' => $best[0] === 1, 'picture' => $activity['picture']];
+                $tops[] = ['order' => $order, 'name' => $activity['name'], 'completed' => $order[0] === 1, 'picture' => $activity['picture']];
             }
         }
         $personal = count(array_filter($rosters, $this->flewRoster(...)));
@@ -54,9 +77,29 @@ final readonly class Participation
         usort($tops, static fn (array $a, array $b): int => $b['order'] <=> $a['order']);
         arsort($kinds); // keeps the order of equal ones
         return [
-            'kinds' => array_map(static fn (string $kind, int $count): array => ['kind' => $kind, 'count' => $count], array_keys($kinds), $kinds),
+            'kinds' => array_map(static fn (string $kind, int $count): array => ['kind' => $kind, 'count' => $count, 'more' => isset($more[$kind])], array_keys($kinds), $kinds),
             'top' => $tops === [] ? null : array_diff_key($tops[0], ['order' => 1]),
         ];
+    }
+
+    /** @return array{list<int>|null, list<int>|null} completed, legs, last flight and ID: from rules a flight can answer, and from the others */
+    private function fits(int $id, array $activity, ?array $registered): array
+    {
+        $best = [null, null];
+        foreach (!$activity['registration'] || in_array($id, $registered ?? [], true) ? $activity['rules'] : [] as $rule) {
+            [$flown, $last] = $this->legs($activity, $rule);
+            if ($flown > 0) {
+                $completed = !$activity['every_leg'] || $flown === count($rule['legs']);
+                $which = (int) $rule['ask'];
+                $best[$which] = max($best[$which] ?? [], [(int) $completed, $activity['every_leg'] ? $flown : 1, $last, -$id]);
+            }
+        }
+        return $best;
+    }
+
+    private function inYear(mixed $time): bool
+    {
+        return Flight::time($time)?->format('Y') === (string) $this->year;
     }
 
     /** @return array{int, int} how many legs were flown, and when the last of these flights was */

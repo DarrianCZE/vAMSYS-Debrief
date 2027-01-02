@@ -9,8 +9,8 @@ use Debrief\Store\Store;
 use Debrief\Vamsys\{Address, Client, Request};
 
 /**
- * The airline's activities of one year, with the conditions that a flight can answer. Contains
- * nothing about pilots. The general list, GET /activities, is never used here, because it also has
+ * The airline's activities of one year, with their conditions. Where a flight can't answer one of
+ * them, or it can't be read, the rule is marked with "ask". Contains nothing about pilots. The general list, GET /activities, is never used here, because it also has
  * the personal rosters that pilots make for themselves.
  */
 final class ActivitiesFile
@@ -26,15 +26,15 @@ final class ActivitiesFile
 
     /**
      * @param int $reserve requests the VA keeps for its other tools
-     * @return array<int, array<string, mixed>>|null null if a list isn't complete. Never a part as the whole
+     * @return array<int, array<string, mixed>>|false|null null if a list failed, and false if it has to wait for free requests. Never a part as the whole
      */
-    public static function load(Client $client, #[\SensitiveParameter] string $token, int $year, int $reserve): ?array
+    public static function load(Client $client, #[\SensitiveParameter] string $token, int $year, int $reserve): array|false|null
     {
         $open = array_fill_keys(self::LISTS, null);
         $found = array_fill_keys(self::LISTS, []);
         for ($page = 0; $page < self::PAGES && $open !== []; $page++) {
             if ($client->remaining() !== null && $client->remaining() < $reserve + count($open)) {
-                return null;
+                return false;
             }
             $ask = static fn (?string $cursor): array => ['page[size]' => 100, 'filter[include_past]' => 'true', 'sort' => '-end'] + ($cursor === null ? [] : ['page[cursor]' => $cursor]);
             $answers = $client->send(array_combine(array_keys($open), array_map(static fn (string $list, ?string $cursor): Request => new Request(Address::OPERATIONS . "/activities/$list", $ask($cursor), $token), array_keys($open), $open)));
@@ -70,7 +70,7 @@ final class ActivitiesFile
     }
 
     /**
-     * Null for other years, and for everything that can't be read or that a flight can't answer, such as a rank.
+     * Null for other years and kinds, and without a name or a readable date.
      *
      * @return array<string, mixed>|null
      */
@@ -87,12 +87,11 @@ final class ActivitiesFile
         }
         $rules = match ($kind) {
             'community_goal' => [self::filters($entry['filters'] ?? [])],
-            'community_challenge' => array_map(static fn (mixed $team): ?array => is_array($team) && array_key_exists('filters', $team) ? self::filters($team['filters'] ?? []) : null, is_array($entry['teams'] ?? null) ? array_values($entry['teams']) : []),
+            'community_challenge' => array_map(static fn (mixed $team): array => self::filters(is_array($team) && array_key_exists('filters', $team) ? $team['filters'] ?? [] : null), is_array($entry['teams'] ?? null) && $entry['teams'] !== [] ? array_values($entry['teams']) : [null]),
             default => [self::restrictions($entry['restrictions'] ?? [], self::legs($kind, $entry))],
         };
-        $rules = array_values(array_filter($rules));
         $picture = $entry['image'] ?? null;
-        return $rules === [] ? null : [
+        return [
             'kind' => $kind, 'name' => $name, 'start' => $start, 'end' => $end, 'leeway' => is_int($entry['time_leeway'] ?? null) ? max(0, min(1440, $entry['time_leeway'])) : 0,
             'registration' => ($entry['registration_required'] ?? false) === true, 'picture' => is_string($picture) && str_starts_with($picture, self::PICTURES) ? $picture : null,
             // An event is over after one of its routes. A tour or roster needs them all.
@@ -137,42 +136,50 @@ final class ActivitiesFile
         return $from === null || $to === null || $or === null || ($from === [] && $to === []) ? null : [['from' => $from, 'to' => $to, 'or' => $or]];
     }
 
-    /** @param list<array<string, mixed>>|null $legs @return array<string, mixed>|null */
-    private static function restrictions(mixed $limits, ?array $legs): ?array
+    /** Any flight fits this rule. */
+    private const ANY = ['legs' => [['from' => [], 'to' => [], 'or' => false]], 'networks' => null, 'fleets' => null, 'landing' => null, 'distance' => null, 'ask' => false];
+
+    /** @param list<array<string, mixed>>|null $legs null if they can't be read @return array<string, mixed> */
+    private static function restrictions(mixed $limits, ?array $legs): array
     {
-        if ($legs === null || !is_array($limits)) {
-            return null;
+        $rule = ['legs' => $legs ?? self::ANY['legs'], 'ask' => $legs === null || !is_array($limits)] + self::ANY;
+        foreach (is_array($limits) ? $limits : [] as $name => $value) {
+            // The last two are only about points.
+            if ($value === null || $value === [] || in_array($name, ['award_per_leg', 'activity_complete'], true)) {
+                continue;
+            }
+            $rule = self::with($rule, ...match ($name) {
+                'networks' => ['networks', self::words($value)],
+                'fleet_ids' => ['fleets', self::numbers($value)],
+                'landing_rate' => ['landing', self::range($value, 'min', 'max')],
+                default => ['ask', null],
+            });
         }
-        $limits = array_filter($limits, static fn (mixed $value): bool => $value !== null && $value !== []);
-        // These two are about points. Everything else that isn't known here would be a guess.
-        $unknown = array_diff_key($limits, ['networks' => 1, 'fleet_ids' => 1, 'landing_rate' => 1, 'award_per_leg' => 1, 'activity_complete' => 1]);
-        $landing = isset($limits['landing_rate']) ? self::range($limits['landing_rate'], 'min', 'max') : null;
-        $networks = isset($limits['networks']) ? self::words($limits['networks']) : null;
-        $fleets = isset($limits['fleet_ids']) ? self::numbers($limits['fleet_ids']) : null;
-        $unread = (isset($limits['landing_rate']) && $landing === null) || (isset($limits['networks']) && $networks === null) || (isset($limits['fleet_ids']) && $fleets === null);
-        return $unknown !== [] || $unread ? null : ['legs' => $legs, 'networks' => $networks, 'fleets' => $fleets, 'landing' => $landing, 'distance' => null];
+        return $rule;
     }
 
-    /** The conditions of a community goal, or of one team. Without any, every flight counts. @return array<string, mixed>|null */
-    private static function filters(mixed $filters): ?array
+    /** The conditions of a community goal, or of one team. Without any, every flight counts. @return array<string, mixed> */
+    private static function filters(mixed $filters): array
     {
-        $rule = ['legs' => [['from' => [], 'to' => [], 'or' => false]], 'networks' => null, 'fleets' => null, 'landing' => null, 'distance' => null];
-        foreach (is_array($filters) ? $filters : [null] as $filter) {
+        $rule = ['ask' => !is_array($filters)] + self::ANY;
+        foreach (is_array($filters) ? $filters : [] as $filter) {
             $data = is_array($filter['data'] ?? null) ? $filter['data'] : [];
-            [$key, $value] = match ($filter['type'] ?? null) {
+            $rule = self::with($rule, ...match ($filter['type'] ?? null) {
                 'airport_groups' => ['legs', self::groups($data['groups'] ?? null)],
                 'networks' => ['networks', self::words($data['networks'] ?? null)],
                 'fleets' => ['fleets', self::numbers($data['fleet_ids'] ?? null)],
                 'landing_rate_range' => ['landing', self::range($data, 'min_fpm', 'max_fpm')],
                 'distance_range' => ['distance', self::range($data, 'min_nm', 'max_nm')],
-                default => ['', null],
-            };
-            if ($value === null) {
-                return null;
-            }
-            $rule[$key] = $value;
+                default => ['ask', null],
+            });
         }
         return $rule;
+    }
+
+    /** Adds a condition. If it can't be read, the others still narrow it down, and vAMSYS has to be asked. */
+    private static function with(array $rule, string $condition, ?array $value): array
+    {
+        return ($value === null ? ['ask' => true] : [$condition => $value]) + $rule;
     }
 
     /** @return list<array<string, mixed>>|null */

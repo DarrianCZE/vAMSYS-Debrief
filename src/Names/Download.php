@@ -17,6 +17,8 @@ final readonly class Download
     private const SECONDS = 12;
     private const PAGES = 12;
     private const WAIT = 20;
+    /** So often the lists of activities are started again when other tools need the requests. */
+    private const TRIES = 5;
 
     public function __construct(private Store $store, private int $reserve)
     {
@@ -80,8 +82,9 @@ final readonly class Download
                 // First the names: whatever happens to the totals, these are safe.
                 $this->finish($work, $today);
                 if ($client->remaining() === null || $client->remaining() >= $this->reserve + 2 + ActivitiesFile::LEAST) {
-                    $this->extras($client, $token, $year);
-                    return ['done' => true];
+                    if ($this->extras($client, $token, $year, $work) || $work['tries'] >= self::TRIES) {
+                        return ['done' => true];
+                    }
                 }
                 $wait = self::WAIT;
             }
@@ -90,17 +93,22 @@ final readonly class Download
         }) ?? ['done' => false, 'wait' => self::WAIT];
     }
 
-    /** The totals and the activities are extras. If they can't be loaded, the download is still complete, and older ones stay. */
-    private function extras(Client $client, #[\SensitiveParameter] string $token, int $year): void
+    /** The totals and the activities are extras. If they can't be loaded, the download is still complete, and older ones stay. @return bool false if it has to wait for free requests */
+    private function extras(Client $client, #[\SensitiveParameter] string $token, int $year, array &$work): bool
     {
         $time = gmdate('Y-m-d\TH:i:s\Z');
         try {
-            $figures = FiguresFile::fromAnswers($year, $client->send(FiguresFile::requests($year, $token)));
-            $figures === null || FiguresFile::write($this->store, $figures, $time);
+            $work['tries'] = ($work['tries'] ?? 0) + 1;
+            if (!isset($work['figures'])) {
+                $figures = FiguresFile::fromAnswers($year, $client->send(FiguresFile::requests($year, $token)));
+                $figures === null || FiguresFile::write($this->store, $figures, $time);
+                $work += $figures === null ? [] : ['figures' => true];
+            }
             $activities = ActivitiesFile::load($client, $token, $year, $this->reserve);
-            $activities === null || ActivitiesFile::write($this->store, $year, $activities, $time);
+            is_array($activities) && ActivitiesFile::write($this->store, $year, $activities, $time);
+            return $activities !== false;
         } catch (Failure) {
-            return;
+            return true;
         }
     }
 

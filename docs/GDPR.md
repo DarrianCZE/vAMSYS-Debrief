@@ -31,6 +31,8 @@ Handling data for a few seconds still counts as processing, so GDPR applies even
 
 Removing names doesn't make flights anonymous. To show a pilot their own year, the data must lead back to that pilot, and then it is still personal data ([GDPR, Article 4](https://eur-lex.europa.eu/eli/reg/2016/679/oj), points 1 and 5). Without any code, the combination of aircraft, route and time can still point to one flight, which the VA can look up in vAMSYS. See also the EU Court of Justice's judgment in case C-413/23 P and the European Data Protection Board's [draft Guidelines 02/2026 on anonymisation](https://www.edpb.europa.eu/system/files/2026-09/edpb_guidelines_202602_anonymisation_v1_en_0.pdf).
 
+**Downloading all PIREPs in advance and matching them by their IDs** would be the same problem, also without the pilot's name or ID. vAMSYS and the VA can look up each PIREP ID, and the whole point would be to find the pilot's flights with it. It would also hold the flights of every pilot who never agreed or never opens Debrief. So Debrief doesn't do it, although it would save requests.
+
 The names file holds only airports with their positions, aircraft types and registrations. It is downloaded as a whole, so it doesn't show what any pilot looked up.
 
 ## Airline data

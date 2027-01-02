@@ -381,12 +381,12 @@ Requested by the owner: besides the featured activities, a slide with every kind
 | Landing rate, distance | `landing_rate`, `distance` |
 | Registration needed, as for every roster | `GET /activities/registrations`, 1 request for all of them |
 | Personal rosters | `GET /rosters/personal`, 1 request |
-| Rank at that time, callsign group, G-force, violations, day or night, tags and type of a route | **Nowhere.** A flight doesn't say it |
+| Rank at that time, callsign group, G-force, violations, day or night, tags and type of a route | Not in a flight, so vAMSYS is asked |
 
-- **Conditions that can't be checked:** such an activity isn't counted, because a guess could be wrong. In the owner's airline, no activity had one.
+- **Conditions that can't be checked** differ from airline to airline. Only for those activities, and only if everything else fits, a visit asks vAMSYS with `GET /activities/{id}/progress`: at most 10, those with the latest flights first. If there are more, the number of that kind is marked with `more`, so that it can be shown as "12+". The same goes for conditions that can't be read, for example after a change of vAMSYS.
 - **The top activity** is a completed one with the most legs, otherwise the one with the most flown legs, then the latest. Personal rosters are only counted: they have no name or banner of the airline.
 - **A personal roster counts** if it was made in the year and at least one of its legs was flown afterwards.
-- **Built, and not visible yet:** the download (`ActivitiesFile.php`) and the counting (`Participation.php`). Still missing are the slide, the banners, and loading the registrations and personal rosters, which need the new consent text.
+- **Built, and not visible yet:** the download (`ActivitiesFile.php`) and the counting (`Participation.php`). Still missing are the slide, the banners, and loading the registrations, personal rosters and the few answers during a visit, which needs the new consent text.
 - Only the separate lists of each kind are downloaded, never the general list `GET /activities`: it also has the personal rosters of other pilots.
 - It is unverified whether registrations and personal rosters stay after they were flown, and whether vAMSYS counts a flight on the same airports with another route.
 - Banners are on another server. The browser must not load them from there, because that server would learn who opens Debrief. So our server would download them together with the list.
