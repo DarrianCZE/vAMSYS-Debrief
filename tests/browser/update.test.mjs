@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { describe, test } from 'node:test';
 import { get, open, servers, start, tabTo, text } from './helpers.mjs';
 
-start('update', 'broken_update', 'release');
+start('update', 'broken_update', 'disturbed_update', 'release');
 
 const press = (label, inside = 'body') => `[...document.querySelectorAll(${JSON.stringify(`${inside} button, ${inside} a`)})].find((b) => b.offsetParent && b.textContent === ${JSON.stringify(label)}).click()`;
 const row = `([...document.querySelectorAll('.c-row')].find((e) => e.querySelector('h2')?.textContent === 'Version')?.textContent ?? '')`;
@@ -87,6 +87,30 @@ describe('updates', () => {
     await page.run(press('Close', '.ui-dialog'));
     await page.until(`document.querySelector('script[type=module]')?.src.includes('/assets/0.9.0/') && document.querySelector('.c-band') === null`);
     own(page);
+  });
+  test('somebody without a login can’t stop an update', async () => {
+    const s = servers.disturbed_update;
+    s.publish('0.9.1');
+    s.list(['0.9.0', '0.9.1']);
+    const page = await inside('disturbed_update');
+    await page.until(`${row}.includes('Version 0.9.1 is available')`);
+    const secret = await page.run(token);
+    const ask = async (body, query = '') => (await page.run(act({ token: secret, ...body }).replace('staff.php', `staff.php${query}`)))[1];
+    const look = async () => { const { id } = await ask({ action: 'private-files' }); assert.equal((await ask({ action: 'private-files-seen', id, text: '' })).result, 'fine'); };
+    // The public address says when an update is being tested, so a stranger knows the right moment.
+    const stranger = async () => {
+      assert.equal((await get('disturbed_update', 'api/health.php')).status, 200);
+      for (const query of ['', '?previous']) await (await fetch(`${s.url}api/staff.php${query}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: s.url.slice(0, -1) }, body: JSON.stringify({ action: 'private-files-seen', id: 'x', text: '' }) })).text();
+    };
+    await look();
+    assert.deepEqual(await ask({ action: 'update', version: '0.9.1', confirmed: true }), { ok: true });
+    let answer = {};
+    for (let i = 0; i < 20 && !answer.result; i++) {
+      const testing = answer.step === 4;
+      if (testing) { await look(); await stranger(); }
+      answer = await ask({ action: 'update-step', works: testing ? true : null }, testing ? '?previous' : '');
+    }
+    assert.deepEqual([answer.result, answer.reason, active('disturbed_update')], ['installed', undefined, '0.9.1']);
   });
   test('a new version that doesn’t start is taken back, and an interrupted update can be continued', async () => {
     const s = servers.broken_update;

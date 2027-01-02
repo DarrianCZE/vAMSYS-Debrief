@@ -16,7 +16,6 @@ use Debrief\Vamsys\{Address, Client, Failure, PilotApi, Request, Response};
 final class ApiCheck
 {
     private const FILE = 'api-shape';
-    private const PAGES = 5;
     /** So many activities are tried to see whether their progress is still there. */
     private const SAMPLE = 12;
 
@@ -40,9 +39,10 @@ final class ApiCheck
         try {
             $token = Download::token($client, $id, $secret);
             $ask = static fn (string $path, array $query = ['page[size]' => 100]): Request => new Request(Address::OPERATIONS . $path, $query, $token);
-            $past = ['page[size]' => 100, 'filter[include_past]' => 'true'];
+            // The newest ones first. Never the general list, GET /activities: it also has the personal rosters of pilots.
+            $past = ['page[size]' => 100, 'filter[include_past]' => 'true', 'sort' => '-end'];
             $lists = array_filter(array_keys(Expected::NEEDS['operations']), static fn (string $call): bool => str_starts_with($call, '/activities/'));
-            $answers = $client->send(['/airports' => $ask('/airports'), '/fleet' => $ask('/fleet'), '/activities' => $ask('/activities', $past)])
+            $answers = $client->send(['/airports' => $ask('/airports'), '/fleet' => $ask('/fleet')])
                 + array_combine(['/statistics/airline', '/statistics/general'], $client->send(array_values(FiguresFile::requests($this->year, $token))))
                 + $client->send(array_combine($lists, array_map(static fn (string $call): Request => $ask($call, $past), $lists)));
             // Some fleets have no aircraft, so look into a few.
@@ -54,27 +54,21 @@ final class ApiCheck
                     $answers['/fleet/{fleet_id}/aircraft'] = $answer;
                 }
             }
-            $activities = self::entries($answers['/activities']) ?? [];
-            $next = $answers['/activities']->json()['meta']['next_cursor'] ?? null;
-            for ($page = 1; $page < self::PAGES && is_string($next) && $next !== ''; $page++) {
-                [$answer] = $client->send([$ask('/activities', $past + ['page[cursor]' => $next])]);
-                self::notBusy([$answer]);
-                $activities = [...$activities, ...(self::entries($answer) ?? [])];
-                $next = $answer->json()['meta']['next_cursor'] ?? null;
-            }
         } catch (Failure $failure) {
             return $this->stopped('operations', $failure);
         }
-        $facts = $this->activityFacts($activities, is_string($next) && $next !== '');
+        $activities = array_merge(...array_map(static fn (string $list): array => self::entries($answers[$list]) ?? [], array_values($lists)));
+        $more = array_filter($lists, static fn (string $list): bool => ($answers[$list]->json()['meta']['next_cursor'] ?? '') !== '') !== [];
+        $facts = $this->activityFacts($activities, $more);
         foreach ($answers as $call => $answer) {
-            $this->look('operations', $call, $answer, $call === '/activities' ? $activities : null);
+            $this->look('operations', $call, $answer);
         }
         $sample = [];
         foreach ($activities as $activity) {
             $ended = is_string($activity['end'] ?? null) && str_starts_with($activity['end'], (string) $this->year);
             $type = self::word($activity['type'] ?? null);
-            // A few of each kind, so that the other check sees all of them. Personal rosters belong to single pilots.
-            if ($ended && $type !== 'PersonalRoster' && is_int($activity['id'] ?? null) && $type !== null && count(array_keys($sample, $type, true)) < 2 && count($sample) < self::SAMPLE) {
+            // A few of each kind, so that the other check sees all of them.
+            if ($ended && is_int($activity['id'] ?? null) && $type !== null && count(array_keys($sample, $type, true)) < 2 && count($sample) < self::SAMPLE) {
                 $sample[$activity['id']] = $type;
             }
         }
@@ -155,11 +149,11 @@ final class ApiCheck
         if ($entries === null) {
             $why = $answer->status === 0 ? 'no answer' : ($answer->status !== 200 ? "HTTP $answer->status" : 'no JSON, or without "data"');
             $this->problems[] = [$call, $why];
-            $this->shapes[$call] ??= $this->store->read(self::FILE)[$api][$call] ?? [];
+            $this->shapes[$call] ??= Shape::clean($this->store->read(self::FILE)[$api][$call] ?? []);
             return;
         }
         $shape = Shape::of($entries);
-        $old = $this->store->read(self::FILE)[$api][$call] ?? [];
+        $old = Shape::clean($this->store->read(self::FILE)[$api][$call] ?? []);
         $name = static fn (string $line): array => [$call, $line];
         $this->problems = [...$this->problems, ...array_map($name, Shape::problems($shape, Expected::NEEDS[$api][$call] ?? []))];
         $this->changes = [...$this->changes, ...array_map($name, Shape::changes($old, $shape))];

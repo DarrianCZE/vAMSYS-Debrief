@@ -56,7 +56,7 @@ The map of the year needs nothing more. It is drawn from the flights the pilot h
 
 ## Check of the vAMSYS API
 
-The check notices when vAMSYS changes its API. One part uses the airline's client and sees nothing about pilots. The other part uses the login of the staff member who starts it, and loads only their own data: profile, flights, bookings, badges, registrations, rosters and activity progress. That data is in memory for a few seconds, only to look at its form. The report and the file for the next check have names and types of fields, but no value, name or ID of a person.
+The check notices when vAMSYS changes its API. One part uses the airline's client and sees nothing about pilots. Like the download, it never asks for the general list of activities. The other part uses the login of the staff member who starts it, and loads only their own data: profile, flights, bookings, badges, registrations, rosters and activity progress. That data is in memory for a few seconds, only to look at its form. The report and the file for the next check have names and types of fields, but no value, name or ID of a person. If vAMSYS ever used a name or an ID as the name of a field, it would only be counted, because only names of fields that we know are written down. Until version 0.13.1, the first part also loaded the general list of activities with the personal rosters of pilots. Nothing of it was saved or shown except how many there were.
 
 The staff member must be told what is loaded and agree before the second part starts. It must never be started with a pilot's login, so the pilot ID is compared with the staff list before anything but the profile is loaded. On the way to the login and back, the staff member's browser keeps what was found out about the airline's data, and nothing about the person.
 
@@ -79,7 +79,7 @@ The server asks GitHub for the list of releases when staff open the console. Git
 - One cookie keeps staff signed in for up to 30 minutes. It is needed for the console and used for nothing else.
 - The legal basis is usually the VA's legitimate interest in protecting the console. The VA should confirm this.
 - The console doesn't record who turned Debrief on or off.
-- Staff who test Debrief see only their own flights, and agree on the consent screen like any pilot. Their consent text also mentions the pilot profile, which is loaded to check that they are staff.
+- Staff who test Debrief see only their own flights, and agree on the consent screen like any pilot. Their consent text also mentions the pilot profile: for this check, the login asks for it, and vAMSYS then sends a part of it together with the name, such as pilot ID, username and rank. Only the pilot ID is compared; the rest is dropped at once.
 
 ## The queue
 

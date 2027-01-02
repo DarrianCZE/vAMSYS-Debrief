@@ -65,7 +65,14 @@ final class Store
         $json = json_encode(['format' => self::FORMAT] + $data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
         $path = $this->path($name);
         $temporary = $this->folder . '/' . bin2hex(random_bytes(8)) . '.tmp.php';
-        if (@file_put_contents($temporary, "$guard\n$json\n") === false) {
+        // Nobody else on the server may open it, not even in the moment before its rights are set.
+        $before = umask(0077);
+        try {
+            $written = @file_put_contents($temporary, "$guard\n$json\n");
+        } finally {
+            umask($before);
+        }
+        if ($written === false) {
             @unlink($temporary);
             throw new RuntimeException('A file in var/ can\'t be written.');
         }
@@ -149,10 +156,12 @@ final class Store
 
     public function canWrite(): bool
     {
+        // Several visitors can ask at once, and must not delete each other's file.
+        $name = 'write-test-' . bin2hex(random_bytes(8));
         try {
-            $this->write('write-test', []);
-            $fine = $this->read('write-test') !== null;
-            $this->delete('write-test');
+            $this->write($name, []);
+            $fine = $this->read($name) !== null;
+            $this->delete($name);
             return $fine;
         } catch (\Throwable) {
             return false;

@@ -105,6 +105,10 @@ test('a made-up address in the request never leads to another server', function 
         $get = static fn (string $origin, string $path = '/', array $more = []): ?array => $as($more + ['SERVER_ADDR' => '127.0.0.1', 'SERVER_PORT' => (string) $port], static fn (): ?array => OwnSite::get($origin, $path));
         // This name doesn't exist, so an answer can only come from our own server.
         same([200, '', "ours, asked as somewhere.invalid:$port"], $get("http://somewhere.invalid:$port"));
+        // All of these are 127.0.0.2. Written as a number, an address needs no lookup, so it must not get past the rule.
+        foreach (['2130706434', '127.2', '0x7f.2', '0x7f000002', '017700000002', '127.0.0.2', '127.0.0.2.'] as $host) {
+            same(200, $get("http://$host:$port")[0] ?? null, $host);
+        }
         same([302, 'http://elsewhere.example/'], array_slice((array) $get("http://somewhere.invalid:$port", '/away'), 0, 2), 'it follows nothing');
         same([null, null, null], [$get('http://somewhere.invalid:' . ($port - 1)), $get("http://somewhere.invalid:$port", more: ['SERVER_ADDR' => '']), $get("http://somewhere.invalid:$port", more: ['SERVER_ADDR' => 'somewhere.invalid'])], 'another port, and a server that doesn\'t say its own address');
     } finally {

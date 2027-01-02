@@ -1,6 +1,6 @@
 # Security
 
-What Debrief protects, how, and which risks remain. Binding for every change, like [GDPR.md](GDPR.md). Reviewed as a design on 1 January 2027; the finished code needs its own review (see the end).
+What Debrief protects, how, and which risks remain. Binding for every change, like [GDPR.md](GDPR.md). Reviewed as a design on 1 January 2027, and as finished code on 2 January 2027 (see the end).
 
 **Main idea: what isn't there can't be stolen.** No pilot data is stored, tokens live only in memory, and the one powerful secret can be removed after use.
 
@@ -27,8 +27,8 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - Send `Referrer-Policy: no-referrer`, so the login code can't leak through links.
 - Ask only for the permissions the visit needs.
 - **Operations API client:** separate for Debrief, only `ops:read`, used only for the airline data download and its test. The owner's check `tools/airline-check.php` asks for it on their own computer and saves it nowhere. After a download, the console offers to remove the secret and reminds staff to revoke the client in Orwell. Debrief keeps working with the downloaded data.
-- **Its token could read every pilot's data, so the code limits it.** `Address.php` has the complete list of paths Debrief may ask vAMSYS for. Of the Operations API, these are airports, fleets, aircraft, two airline-wide totals (`/statistics/airline` and `/statistics/general`), and the lists of activities. Registrations and logbooks of activities stay blocked, because they name pilots. Everything else is refused before it is sent. Never add a path that returns single pilots, PIREPs or bookings.
-- **The report of the API check leaves the installation,** so it must never contain a value from an answer. Only names of fields that look like one, types, numbers of entries, hosts of pictures, and words from a fixed form are written. The text of an error from vAMSYS is never shown.
+- **Its token could read every pilot's data, so the code limits it.** `Address.php` has the complete list of paths Debrief may ask vAMSYS for. Of the Operations API, these are airports, fleets, aircraft, two airline-wide totals (`/statistics/airline` and `/statistics/general`), and the seven separate lists of activities. The general list stays blocked, because it also has the personal rosters that pilots make for themselves. So do registrations and logbooks of activities, because they name pilots. Everything else is refused before it is sent. Never add a path that returns single pilots, PIREPs or bookings.
+- **The report of the API check leaves the installation,** so it must never contain a value from an answer. Only names of fields that we know (`src/Check/Fields.php`), types, numbers of entries, hosts of pictures, and words from a fixed form are written. Any other name could be the name or ID of somebody, so it is only counted, as "(unknown name)". The text of an error from vAMSYS is never shown.
 - **The secret can be written but never read back.** It is in its own file, which a pilot's visit never opens. Pages show only when it was saved. It isn't encrypted, because the key would have to be on the same server and would protect nothing.
 
 ### Own address
@@ -45,7 +45,7 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - No folder is both public and writable **in normal operation.** Uploaded logos are kept in `var/` and sent by PHP. The only exception is the updater, described below.
 - **The picture for links is drawn by a staff member's browser,** so the server doesn't trust it: only a PNG of exactly 2400 × 1260 pixels and at most 1 MB is taken, only for the current look, and it is drawn again before it is kept in `var/`.
 - Files from `custom/` reach the browser only through a PHP script with a fixed list, never by a path from the request. Send SVG files with a Content-Security-Policy that blocks scripts.
-- Files are readable only by the web server's user where the host allows it, written to a temporary name and then swapped in. The only exception is the setup code: if PHP and the owner's FTP login are different users, the owner couldn't open it, so others on the server may read it. On such hosts, all customers share PHP's user anyway.
+- Files are readable only by the web server's user where the host allows it, from the moment they exist. They are written to a temporary name and then swapped in. The only exception is the setup code: if PHP and the owner's FTP login are different users, the owner couldn't open it, so others on the server may read it. On such hosts, all customers share PHP's user anyway.
 - Keep staff sessions in Debrief's own file, not in PHP's session folder, which other customers of the host might be able to read. Save only a hash of the session ID.
 - Read stored data as JSON. Never use `unserialize()`, and never `include` a file that the app wrote. The only exception is a signed release, described below.
 
@@ -59,10 +59,11 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 
 ### Setup
 
-- The setup page does nothing without the setup code: 160 random bits that only someone with access to the server's files can read. The code is created only after a real request has shown that private files can't be opened from the web.
+- The setup page does nothing without the setup code: 160 random bits that only someone with access to the server's files can read. The code is created only after a check has shown that private files can't be opened from the web. A wrong code never creates one.
+- **Anybody may start that check, but a stranger's result counts for nothing else.** The owner needs it before they have a code. So it is kept apart (`checks-visitor`) and is good only for writing the setup code. The security check of the console and the setup believe only somebody with a session and its request token. An answer to a question that nobody asked changes nothing, and many questions of strangers never keep staff from checking. Where the server can't ask itself, the browser answers. There, a stranger could claim that the files are closed. Then a code is written too early, but its file still shows nothing when it is opened from the web.
 - It works once and for 24 hours, and is compared in constant time. Too many wrong attempts slow down the guessing, but can't lock the owner out.
 - Damaged, missing or deleted settings never open the setup again. Only someone with access to the server's files can start over.
-- The check of our own address connects only to the server's own IP address, so a stranger can't make the server call other sites.
+- The check of our own address connects only to the server's own IP address, however the address in the request is written, so a stranger can't make the server call other sites. After the setup, it asks only for the address in the settings. Before that, it leaves addresses with a port to the browser.
 - Settings that decide who gets in and where logins go need the staff login **and** a new setup code: client ID, redirect URI, privacy policy link, staff list, consent texts and the updater switch.
 
 ### Updates
@@ -132,7 +133,8 @@ These can't be fully solved in the app, and the VA should know them:
 - **Flooding.** Without storing IP addresses, Debrief can't tell one attacker from many visitors. This is easy to do: a simple script can fill the queue, and each place it never uses blocks a turn for 3 minutes. No data is at risk, but pilots can't get in. Turning Debrief off and on empties the queue; the host's protection can block the source.
 - **Services in front of the server,** such as Cloudflare, can read the data in transit.
 - **The pilot's own device.** Results are visible to anyone looking at the open page.
-- **The updater.** A host where the app can change its own files also lets a future hole in the app do so. Many shared hosts work like this anyway, with or without an updater. Someone with both the signing key and the GitHub account could send code to every VA that installs the update. Someone with only the GitHub account can't: they could hide new releases or make a version look withdrawn, but never install something unsigned or unsafe.
+- **The updater.** A host where the app can change its own files also lets a future hole in the app do so. Many shared hosts work like this anyway, with or without an updater. Someone with both the signing key and the GitHub account could send code to every VA that installs the update. Someone with only the GitHub account can't: they could hide new releases or make a version look withdrawn, but the console never installs something unsigned or unsafe.
+- **Installing by hand.** Nothing checks a ZIP that somebody uploads themselves, for the first installation, on a host where Debrief can't change its own files, or for a repair. Someone with the GitHub account could put a changed file there, and the SHA-256 on the same page would fit it. So update in the console wherever it works. The GitHub account needs two-factor login, and published releases can't be changed (RELEASING.md).
 - **The setup code is only as safe as the server's files.** Whoever can read them can take over the installation, but could also simply change the code.
 - **Staff can change texts and links.** A stolen staff account could put a misleading text or link into Debrief. Consent texts are excluded, and links must be HTTPS.
 - **Shared pictures.** Pictures can be edited, so a Debrief is never proof of anything, such as hours, rank or a smooth landing.
@@ -141,7 +143,7 @@ These can't be fully solved in the app, and the VA should know them:
 ## Before release
 
 1. All security tests in TESTING.md pass.
-2. A separate security review of the finished code, by someone or a fresh AI session that didn't write it.
+2. A separate security review of the finished code, by someone or a fresh AI session that didn't write it. Done on 2 January 2027 for version 0.13.2. All problems it found are fixed in that version, each with a test. It couldn't check real hosting and the real vAMSYS. The fixes come from the same session as the review, so somebody else should look at them before 1.0.0.
 3. The live checks in TESTING.md on the kind of hosting VAs will use.
 
 No review can prove that there are no holes. If something is found, fix it, add a test for it, and publish a new release.

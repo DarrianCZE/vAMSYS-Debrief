@@ -37,13 +37,14 @@ async function act(action, values = {}, address = api) {
 }
 /** Asks for a real look at our private files, by the server or by this browser. */
 async function privateFiles() {
-  const answer = await ask(api, { action: 'private-files' }).catch(() => ({ result: 'error' }));
+  // With the token, the answer counts for the security check. Without a login, only for the setup code.
+  const answer = await ask(api, { action: 'private-files', token }).catch(() => ({ result: 'error' }));
   if (answer.result !== 'ask') return answer.result;
-  return (await ask(api, { action: 'private-files-seen', id: answer.id, text: await tryAddresses(answer.addresses) }).catch(() => ({ result: 'error' }))).result;
+  return (await ask(api, { action: 'private-files-seen', token, id: answer.id, text: await tryAddresses(answer.addresses) }).catch(() => ({ result: 'error' }))).result;
 }
 async function prepareCode() {
   if ((await privateFiles()) !== 'fine') return false;
-  return Boolean((await ask(api, { action: 'prepare-code' }).catch(() => ({}))).ok);
+  return Boolean((await ask(api, { action: 'prepare-code', token }).catch(() => ({}))).ok);
 }
 
 /** Draws the picture for links again if the look, its text or the year has changed. Nobody has to wait for it, and without it there is only the text. */
@@ -113,6 +114,9 @@ const server = {
   prepareCode,
   async checkCode(code) {
     const answer = await ask(api, { action: 'code', code, token }).catch(() => ({ error: 'wrong' }));
+    // The file always has a code that works, but only if nobody can open it from the web.
+    if (answer.error === 'expired' && !(await prepareCode())) return { error: 'open' };
+    if (answer.error === 'wrong') await prepareCode();
     if (answer.error) return answer;
     token = answer.token;
     if (answer.seconds) ends = protectedUntil = Date.now() + answer.seconds * 1000;

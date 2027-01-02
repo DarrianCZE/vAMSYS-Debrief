@@ -4,10 +4,12 @@ import { h, s } from './dom.js';
 import { PLANE } from './shapes.js';
 import { button, field, isId, message, setUsable } from './ui.js';
 
+export const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
 export const CODE_MESSAGES = {
   wrong: 'This code isn’t right. Copy it again from the file.',
   expired: 'This code has expired. Open the file again: it contains a new one.',
   many: 'Too many wrong codes were entered. Wait a minute, then try again.',
+  open: PRIVATE_FILES,
 };
 const SECRET_HELP = () => ['Create a separate client in Orwell and select only ', h('strong', null, 'ops:read'), '. If you select nothing, the client gets full access. vAMSYS shows the secret only once.'];
 export const TEST_MESSAGES = {
@@ -18,7 +20,6 @@ export const TEST_MESSAGES = {
 };
 export const FULL_ADDRESS = 'https://.';
 export const PRIVACY_ERROR = `Enter a full address that starts with ${FULL_ADDRESS}`;
-export const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
 export const NO_STAFF = 'Without staff, nobody can turn Debrief on. Add at least one person.';
 export const clientError = (value) => (isId(value) ? null : value.trim() === '' ? 'The client ID is missing.' : 'The client ID is a number.');
 

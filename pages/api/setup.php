@@ -22,10 +22,12 @@ $blocked = SetupActions::blocked($app);
 if ($blocked !== null) {
     Api::answer(['blocked' => $blocked]);
 }
-// The code is written only after private files were found to be closed.
+$session = Session::current($app->store, 'setup', $app->now);
+$valid = $session !== null && is_string($ask['token'] ?? null) && hash_equals($session->token, $ask['token']);
+// The code is written only after private files were found to be closed. The setup itself believes only the person with the code.
 $found = match ($action) {
-    'blocked' => $checks->privateFiles($app->now),
-    'blocked-seen' => ['result' => $checks->browserSaw(is_string($ask['id'] ?? null) ? $ask['id'] : '', is_string($ask['text'] ?? null) ? $ask['text'] : '', $app->now)],
+    'blocked' => $checks->privateFiles($app->now, $valid),
+    'blocked-seen' => ['result' => $checks->browserSaw(is_string($ask['id'] ?? null) ? $ask['id'] : '', is_string($ask['text'] ?? null) ? $ask['text'] : '', $app->now, $valid)],
     default => null,
 };
 if ($found !== null) {
@@ -37,8 +39,7 @@ if ($found !== null) {
 if ($action === 'code') {
     Api::answer($do->start($ask['code'] ?? null));
 }
-$session = Session::current($app->store, 'setup', $app->now);
-if ($session === null || !is_string($ask['token'] ?? null) || !hash_equals($session->token, $ask['token'])) {
+if (!$valid) {
     Api::refuse(401, 'ended');
 }
 Api::answer(match ($action) {

@@ -98,7 +98,7 @@ Debrief always shows the last full calendar year, and closes by itself on the da
 
 ## Updates
 
-The row "Version" in the console shows new versions, with everything that changed and what you have to do. Turn Debrief off, select **See what's new** and then **Install**. Nothing ever installs itself, and your settings stay. Every version is signed, and Debrief refuses files that aren't genuine.
+The row "Version" in the console shows new versions, with everything that changed and what you have to do. Turn Debrief off, select **See what's new** and then **Install**. Nothing ever installs itself, and your settings stay. Every version is signed, and the console refuses files that aren't genuine. If you install by hand, nothing checks that, so download the ZIP only from this repository.
 
 If your host doesn't let Debrief change its own files, or the console doesn't open after an update, follow [Repairing an update by hand](docs/RELEASING.md#repairing-an-update-by-hand). **Never delete the folders `custom` and `var`:** they contain your settings.
 

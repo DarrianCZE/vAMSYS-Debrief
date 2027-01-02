@@ -6,11 +6,12 @@ namespace Debrief\Check;
 
 /**
  * What an answer looks like: the names of its fields and how often each has which type. Never a
- * value, because answers can be about a pilot, and the report goes to other people.
+ * value or a name we don't know, because answers can be about a pilot, and the report goes to other people.
  */
 final class Shape
 {
     private const DEEPEST = 5;
+    private const UNKNOWN = '(unknown name)';
     private const TIME = '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:?\d\d)$/D';
     /** These say nothing new: a small sample has them now and then. */
     private const USUAL = ['missing' => 1, 'null' => 1, 'empty' => 1];
@@ -60,10 +61,31 @@ final class Shape
         }
     }
 
-    /** A number as a name is an ID, which changes all the time. */
+    /** A number as a name is an ID, which changes all the time. All names we don't know are counted together. */
     private static function name(int|string $name): string
     {
-        return is_int($name) ? '*' : (preg_match('/^[A-Za-z_][A-Za-z0-9_\-]{0,60}$/D', $name) === 1 ? $name : '(strange name)');
+        return is_int($name) || $name === '*' ? '*' : (in_array($name, Fields::KNOWN, true) ? $name : self::UNKNOWN);
+    }
+
+    /** The same for a field such as "legs[].from". */
+    public static function safe(string $field): string
+    {
+        return implode('.', array_map(static fn (string $part): string => str_ends_with($part, '[]') ? self::name(substr($part, 0, -2)) . '[]' : self::name($part), explode('.', $field)));
+    }
+
+    /**
+     * Versions before 0.13.2 saved all names.
+     *
+     * @param array<string, array<string, int>> $shape
+     * @return array<string, array<string, int>>
+     */
+    public static function clean(array $shape): array
+    {
+        $clean = [];
+        foreach ($shape as $field => $types) {
+            $clean[self::safe((string) $field)] = ($clean[self::safe((string) $field)] ?? []) + $types;
+        }
+        return $clean;
     }
 
     private static function type(mixed $value): string

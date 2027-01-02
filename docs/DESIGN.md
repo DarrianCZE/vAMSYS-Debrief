@@ -84,7 +84,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Names file: airports with their positions, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
 | Figures of the airline for one year: the year, accepted PIREPs, average landing rate, flight time, distance, passengers, cargo, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
-| Shape of the vAMSYS API: names and types of fields, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
+| Shape of the vAMSYS API: known names of fields and their types, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
 | Activities of the airline in one year: kind, name, dates, conditions and address of the banner; and which of them flights alone can answer | `var/activities.php` and `var/activity-costs.php` on the server | The next download; contains no pilot data |
 | Banners of the airline's activities, as small copies, and which ones failed in a running download | `var/` on the server | A download in which no activity of the year uses them any more; contains no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
@@ -98,7 +98,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Setup code and setup session: code, end time, hash of the session ID | `var/` on the server, and one cookie in the owner's browser | The setup is finished, or 24 hours (code) and 30 minutes (session) |
 | Progress of the setup: the last step, and the owner's pilot ID if they added themselves | `var/` on the server | The setup is finished |
 | One-time tickets for staff logins and staff tests: a hash, the purpose and the end time; also when logins were started, to limit them | `var/` on the server | Used, or 10 minutes (tickets) and 1 minute (times) |
-| Result of the last check of private files: fine or not, and when | `var/` on the server | The next check |
+| Result of the last check of private files: fine or not, and when. One by staff, and one by visitors, which is good only for writing a setup code | `var/` on the server | The next check |
 | Mark that the setup was finished | `var/installed.php` on the server | Never deleted by the app |
 | Updates: last check, releases seen, highest "oldest safe version", progress of an installation | `var/` on the server | The next check or update |
 | Downloaded release (`update.zip`, nothing private) | `var/` on the server | It is unpacked, or the update ends |
@@ -180,7 +180,7 @@ Only these may be called, and nothing else on the internet.
 | Call | Count |
 |---|---|
 | With the Operations API client: a token, one page each of airports and fleets, the aircraft of up to 3 fleets, and two for the totals | up to 8 |
-| `GET /activities` and the lists of its seven types, with past ones | 8, and up to 4 more pages |
+| The seven separate lists of activities, as for the download, with past ones and the latest first. Never `GET /activities`, because it has the personal rosters of pilots | 7 |
 | With the staff member's own login: a token, name, profile, and one page each of PIREPs, bookings, badges, `GET /activities/registrations` and `GET /rosters/personal` | 8 |
 | `GET /activities/{id}/progress` | up to 12 |
 
@@ -231,8 +231,8 @@ The limit is 100 requests per minute per airline, shared with all the VA's other
 
 vAMSYS marks most of its API as experimental, so it can change at any time. Three things notice that:
 
-- **A live check** (`src/Check/`) compares real answers with what Debrief needs (`Expected.php`) and with the last check on the same installation. It finds missing and new fields, other types, and new words, such as another status or kind of activity.
-- **Its report** is plain text that can be given to others, for example to fix Debrief. It has names and types of fields, numbers of entries and a few fixed words, but never a value, a name, an ID, a flight or a secret.
+- **A live check** (`src/Check/`) compares real answers with what Debrief needs (`Expected.php`) and with the last check on the same installation. It finds missing and new fields, other types, and new words, such as another status. It can't notice a new kind of activity with a list of its own.
+- **Its report** is plain text that can be given to others, for example to fix Debrief. It has names and types of fields, numbers of entries and a few fixed words, but never a value, a name, an ID, a flight or a secret. Only names of fields in `src/Check/Fields.php` are shown. All others are counted together as "(unknown name)", because vAMSYS could use a name or an ID there. After a change of the API, add the new ones from its documentation.
 - **An automated test** compares `Expected.php` with the vAMSYS files in `docs/vendor/`, if they are there. Whoever downloads newer files sees at once what matters to us.
 
 For the next comparison, `var/api-shape.php` keeps the names and types of the fields, the day, and the IDs and kinds of up to 12 past activities.
@@ -243,7 +243,7 @@ For the next comparison, `var/api-shape.php` keeps the names and types of the fi
 2. **Your own data,** with the staff member's own login, after they agreed to what is loaded. First only the profile is read. Nothing else is loaded if that person isn't on the staff list. The login asks for `identity:basic flights:read activities:read pilot:read`.
 3. **One answer:** everything is there, something is new, or something is missing, with up to 5 findings and the whole report. The report can be copied. Staff are asked to open an issue on GitHub with it (owner's decision). Issues are public, which is fine for this report.
 
-- **Only while Debrief is off** (owner's decision): the check needs up to 40 of the 100 requests a minute. The server refuses it, too.
+- **Only while Debrief is off** (owner's decision): the check needs up to 35 of the 100 requests a minute. The page says 40. The server refuses it, too.
 - **If vAMSYS answers `429`,** other tools have used up the requests. That says nothing about the API, so the check stops, reports no problem and remembers nothing.
 - The report isn't saved. `php tools/api-check.php` still runs the first part from the command line.
 
@@ -527,15 +527,15 @@ The VA owner uploads the folder, opens its address, and sets up everything in th
 
 **Proof of ownership.** Otherwise the first stranger to find a new installation could take it over.
 
-1. The app first checks that private files can't be opened from the web, with a harmless test file. Until this works, it creates no setup code and accepts no input.
+1. The app first checks that private files can't be opened from the web, with a harmless test file. Until this works, it creates no setup code and accepts no input. This first check may be started by anybody, so its result is good only for writing the code. With the code, the setup checks again.
 2. It then writes a random code of 160 bits into `var/setup-code.php`. The page says exactly where the file is, and that FTP or the host's file manager opens it. Opened from the web, the file shows nothing.
 3. Entering the code starts a setup session of 30 minutes, with the same protection as a staff session. Entering it again ends the earlier session, so two people can't set up at once. Accept the code with or without dashes and spaces, in upper or lower case.
-4. The code works for one setup and for 24 hours. After that, the page writes a new one. Deleting the file also gives a new code.
+4. The code works for one setup and for 24 hours. After that, the page checks the private files again and writes a new one. Deleting the file also gives a new code.
 5. Compare the code in constant time. After 30 wrong attempts in a minute, further wrong ones are refused at once. The right code still works, so nobody can lock the owner out.
 
 Without the code, nothing can be read or saved. Over plain HTTP, the page accepts nothing.
 
-**The check with a real request** needs the app to call its own address before that address is configured. It must not trust the address in the request, or a stranger could make the server call other sites. So it connects only to the server's own IP address and looks only for the test file. If the host doesn't allow such a request, or its firewall turns it away, the owner's browser does the check instead. To notice a firewall, the app first asks for a file that everybody can open.
+**The check with a real request** needs the app to call its own address before that address is configured. It must not trust the address in the request, or a stranger could make the server call other sites. So it connects only to the server's own IP address, however the address is written, and looks only for the test file. An address with a port is left to the browser until the setup is finished. After that, only the address in the settings is used. If the host doesn't allow such a request, or its firewall turns it away, the owner's browser does the check instead. To notice a firewall, the app first asks for a file that everybody can open.
 
 **Steps,** one short screen each. Progress is kept if the owner comes back. "Back" on step 1 returns to the setup code and ends the session.
 
@@ -547,7 +547,7 @@ The setup uses the neutral colours until the end, also after the owner has chose
 | 2 | Address and privacy policy | Suggests the redirect URI from the address in the browser; the owner confirms it. The help text is hidden while an error or warning is shown. Copy button for Orwell, the scopes to tick, and the reminder that the VA Owner must activate the client |
 | 3 | Pilot API client | Client ID. Explains that this client has no secret |
 | 4 | Staff | "Log in with vAMSYS to add yourself" reads the owner's pilot ID through the normal staff login. Others are added by pilot ID |
-| 5 | Operations API client | Optional. ID and secret, with the reminder to select only `ops:read`. "Test" shows only whether it worked. If vAMSYS reports the client's scopes, warn when there are more; if not, say nothing about them |
+| 5 | Operations API client | Optional. ID and secret, with the reminder to select only `ops:read`. "Test" shows only whether it worked. It says nothing about the client's scopes, because we don't know whether vAMSYS reports them (VAMSYS-API.md, question 15). The page has a prepared warning for a client that may do more than read, but the server never sends it |
 | 6 | VA name, logos and colours | With the live preview. Logos and colours can be skipped |
 | 7 | Summary | Everything except the secret, and the final security check. Debrief stays off |
 

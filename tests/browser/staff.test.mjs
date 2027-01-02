@@ -127,6 +127,62 @@ describe('login', () => {
   });
 });
 
+/** Somebody without a session. They only have to send the right origin, which any script can. */
+const stranger = (server, body) => fetch(`${servers[server].url}api/staff.php`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: servers[server].url.slice(0, -1) }, body: JSON.stringify(body) }).then((r) => r.json());
+
+describe('a stranger and the check of private files', () => {
+  beforeEach(() => reset('live'));
+  test('a stranger can’t change what the security check knows, in either direction', async () => {
+    const s = servers.live;
+    const page = await inside();
+    const secret = await page.run(token);
+    const check = async () => {
+      const [, { result, id }] = await page.run(act({ action: 'private-files', token: secret }));
+      assert.equal(result, 'ask');
+      return (await page.run(act({ action: 'private-files-seen', token: secret, id, text: '' })))[1].result;
+    };
+    assert.equal(await check(), 'fine');
+    const known = s.stored('checks');
+    assert.equal(known.fine, true);
+    for (const id of ['x', 'f'.repeat(16), '../../custom/config']) assert.equal((await stranger('live', { action: 'private-files-seen', id, text: '' })).result, 'open');
+    assert.deepEqual(s.stored('checks'), known, 'made-up answers');
+    // A wrong token is no session either.
+    await page.run(act({ action: 'private-files-seen', token: 'x', id: 'x', text: '' }));
+    assert.deepEqual(s.stored('checks'), known, 'without the request token');
+    s.forget('checks');
+    const own = await stranger('live', { action: 'private-files' });
+    assert.equal((await stranger('live', { action: 'private-files-seen', id: own.id, text: '' })).result, 'fine');
+    assert.equal(s.stored('checks'), null, 'a stranger can’t say that everything is fine');
+    assert.match((await page.run(act({ action: 'turn', on: true, token: secret })))[1].problem, /private files/);
+    // That answer is only good for writing a setup code, which shows nothing when it is opened from the web.
+    assert.deepEqual(await stranger('live', { action: 'prepare-code' }), { ok: true });
+  });
+  test('a stranger can’t use up the test files for staff, or answer for them', async () => {
+    const s = servers.live;
+    const page = await inside();
+    const secret = await page.run(token);
+    const [, { id }] = await page.run(act({ action: 'private-files', token: secret }));
+    for (let i = 0; i < 56; i++) assert.equal((await stranger('live', { action: 'private-files' })).result, 'ask', `request ${i}`);
+    assert.ok(readdirSync(join(s.app, 'var')).filter((name) => name.startsWith('probe-')).length <= 52, 'nobody can fill the disk');
+    assert.equal((await stranger('live', { action: 'private-files-seen', id, text: '' })).result, 'open', 'this question was for somebody else');
+    assert.equal((await page.run(act({ action: 'private-files-seen', token: secret, id, text: '' })))[1].result, 'fine');
+    assert.equal(s.stored('checks').fine, true);
+  });
+  test('the owner gets a code without a login, and a new one when it has expired', async () => {
+    const s = servers.live;
+    const page = await open('live', 'staff/#code', { width: 1280, height: 900 });
+    await page.until(`document.querySelector('.code-field') !== null`);
+    for (let i = 0; i < 60 && !s.stored('setup-code'); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+    const old = s.stored('setup-code');
+    s.store('setup-code', { ...old, until: 1 });
+    await page.run(fill('Setup code', old.setup_code));
+    await page.run(press('Continue'));
+    await page.until(`${text('.code-field')}.includes('This code has expired.')`);
+    assert.notEqual(s.stored('setup-code').setup_code, old.setup_code, 'the page says that the file has a new one');
+    assert.equal(s.stored('checks'), null);
+  });
+});
+
 describe('inside', () => {
   beforeEach(() => reset('live2'));
   test('turning on runs the security check, and turning off empties the queue', async () => {
@@ -404,11 +460,13 @@ describe('debug tools', () => {
 
   test('the whole check, with both logins, and nothing of it stays in the browser', async () => {
     const page = await withSecret();
+    servers.live2.plan({ tour: true });
     servers.live2.asked();
     await page.run(press('Start the check'));
-    await page.until(`${text('.debug-steps .is-done')}.includes('13 lists checked')`);
+    await page.until(`${text('.debug-steps .is-done')}.includes('12 lists checked')`);
     const airline = paths();
     assert.ok(airline.length <= 20 && airline.every((path) => path === '/oauth/token' || path.startsWith('/operations/')), airline.join());
+    assert.ok(!airline.includes('/operations/activities'), 'that list has the personal rosters of other pilots');
     await page.run(press('Agree and log in'));
     await page.until(`document.querySelector('#yes') !== null`);
     assert.match(await page.run('location.search'), /scope=identity(%3A|:)basic\+flights(%3A|:)read\+activities(%3A|:)read\+pilot(%3A|:)read/);
@@ -416,7 +474,7 @@ describe('debug tools', () => {
     await page.until(`${answer} !== ''`);
     assert.equal(await page.run(`${heading}`), 'Debug tools');
     assert.deepEqual([await page.run(answer), await page.run(found), await page.run(text('.debug-answer p'))],
-      ['Debrief gets everything it needs.', ['21 lists checked'], 'This was the first check. The next one also shows what has changed.']);
+      ['Debrief gets everything it needs.', ['20 lists checked'], 'This was the first check. The next one also shows what has changed.']);
     const own_ = paths();
     assert.ok(own_.length <= 21 && own_.slice(1).every((path) => path === '/oauth/token' || path.startsWith('/pilot/')), own_.join());
     assert.deepEqual(await page.run('[sessionStorage.length, localStorage.length, location.search]'), [0, 0, '']);
@@ -436,11 +494,11 @@ describe('debug tools', () => {
     const page = await withSecret();
     const check = async () => { await page.run(press('Start the check')); await page.until(`${text('.debug-steps .is-done')} !== ''`); await page.run(press('Skip')); await page.until(`${answer} !== ''`); };
     await check();
-    assert.deepEqual([await page.run(answer), await page.run(found)], ['The airline data is fine.', ['13 lists checked', 'Your own data: not checked']]);
+    assert.deepEqual([await page.run(answer), await page.run(found)], ['The airline data is fine.', ['12 lists checked', 'Your own data: not checked']]);
     servers.live2.plan({ activity: { colour: 'red' } });
     await page.run(press('Check again'));
     await check();
-    assert.deepEqual([await page.run(answer), (await page.run(found))[0]], ['Something is new, but Debrief gets everything it needs.', 'All activities: “colour” is new.']);
+    assert.deepEqual([await page.run(answer), (await page.run(found))[0]], ['Something is new, but Debrief gets everything it needs.', 'Focus airports: “(unknown name)” is new.']);
     servers.live2.plan({ fail: { '/api/v3/operations/fleet': [500, '{}'] } });
     await page.run(press('Check again'));
     await check();

@@ -144,10 +144,10 @@ The first three use cursor pagination. There is no list of all aircraft at once,
 - `GET /activities` lists every kind together: `id`, `type`, `subtype`, `name`, `description`, `image`, `image_dark`, `start`, `end`, `detail_url`. Past ones are left out unless `filter[include_past]` is set.
 - Each kind has its own list with more details, such as the airports: `/activities/events`, `focus-airports`, `rosters` (also curated ones), `tours`, `slotted-events`, `community-goals` and `community-challenges`.
 - The documented types are `Event`, `FocusAirport`, `Tour`, `Roster`, `CuratedRoster`, `CommunityGoal`, `CommunityChallenge` and `SlottedEvent`.
-- **The general list also has `PersonalRoster`,** the rosters that pilots make for themselves. The documentation doesn't say so, and a live check on 2 January 2027 showed it. So never use this list for the download. A pilot's own rosters are in the Pilot API, `GET /rosters/personal`, with their legs and the day they were made.
+- **The general list also has `PersonalRoster`,** the rosters that pilots make for themselves. The documentation doesn't say so, and a live check on 2 January 2027 showed it. So Debrief never asks for this list, and `Address.php` doesn't allow it. A pilot's own rosters are in the Pilot API, `GET /rosters/personal`, with their legs and the day they were made.
 - **Conditions,** as seen in the same check: `restrictions` is one object with `networks`, `fleet_ids`, `callsign_ids`, `rank_ids` and `landing_rate`, each null or a list. `criteria` is an object, either with `departure_airport_ids`, `operator` and `arrival_airport_ids`, or with `routes`. The documentation has these routes one level higher.
 - `image` was always set. Some pictures come from `placehold.co`, so they are only placeholders; the real ones are at `cdn.vamsys.xyz`.
-- **Never used:** the general list outside the check, `/activities/registrations/{id}` and `/activities/logbooks/{id}`, which name pilots.
+- **Never used:** the general list, `/activities/registrations/{id}` and `/activities/logbooks/{id}`, which name pilots.
 
 **The two statistics** return one object in `data`, without pages.
 

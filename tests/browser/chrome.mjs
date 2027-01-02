@@ -15,7 +15,7 @@ const CANDIDATES = [
  * The check whether private files can be opened tries exactly this address, and "not found" is the good answer.
  * The web server inside PHP 8.3 says so. The one in newer versions answers with index.php, and the browser notes nothing.
  */
-const isPrivate = ({ text, url = '' }) => /status of 40[34] /.test(text) && /\/var\/probe-[0-9a-f]{16}\.txt$/.test(url);
+const isPrivate = ({ text, url = '' }) => /status of 40[34] /.test(text) && /\/var\/probe-(visitor-)?[0-9a-f]{16}\.txt$/.test(url);
 export const findBrowser = () => CANDIDATES.find((file) => file && existsSync(file));
 
 export async function launch() {

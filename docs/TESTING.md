@@ -62,14 +62,14 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A large airline: the download waits for free requests, starts the lists again, and gives up after a few tries without losing the names
 - Registrations are needed where the activity asks for one; personal rosters only with a flown leg
 - Several pages, an endless list, and a list that fails: older activities stay, and never a part as the whole
-- The general list with the personal rosters of other pilots is never downloaded
+- The general list with the personal rosters of other pilots is never downloaded, neither for the airline data nor by the check of the API
 - Every state of the design on a phone, a small phone, a phone on its side and a desktop: nothing is cut off, and at least 85% of a banner is seen, or all of it beside the name
 - Banners: only from the picture server, without a token; wrong, broken and huge files, and a file that hides something; known ones aren't loaded again and old ones go; an interrupted download continues
 - A visit loads no banner, and the browser asks only our own server
 
 **Check of the vAMSYS API**
 - A missing field, another type, a new field and a new word are found, and reported once; a small or empty sample is no change
-- The report and the saved shape never contain a value, a name, an ID, the secret, a token or the text of an error
+- The report and the saved shape never contain a value, a name, an ID, the secret, a token or the text of an error. That includes names and IDs in the place of a field name
 - Calls that fail are in the report, and the others go on
 - The fields Debrief needs are compared with the files in `docs/vendor/`. Without these files, the test is listed as skipped
 - Registrations and logbooks, which name pilots, can't be asked for
@@ -208,13 +208,15 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Two people setting up at once: the second entry of the code ends the first session
 - No code is created, and no input accepted, over plain HTTP or while private files can be opened from the web
 - After the setup, every setup address refuses, also with damaged, missing and emptied settings
-- A made-up address in the request never makes the server call another site
+- A made-up address in the request never makes the server call another site, also when an IP address is written as a number or shortened, and after the setup only the address in the settings is asked
+- A stranger can check private files only for the setup code: the result never counts in the console or the setup, made-up answers change nothing, and many checks don't block staff
+- A wrong or expired code never writes a new one by itself. The page checks the private files first
 - Progress is kept after leaving and coming back
 - The client ID, redirect URI, privacy policy link, staff list, consent texts and updater switch refuse to change with a staff login alone; the code alone opens only the staff list
 - A test secret is searched for in all answers, pages, addresses, logs, error pages and files. It may exist only in the secret's file and its protected backup
 - "Test" makes one token request and one harmless call, and shows only whether it worked
 - Forged requests, other origins, wrong formats, and HTML or PHP code in every text field
-- A full disk and an interrupted save leave the old settings unchanged
+- A full disk and an interrupted save leave the old settings unchanged. A new file is never readable for others, not even for a moment, and several visitors can test at once whether files can be saved
 - Values from `custom/config.php` win and can't be changed in the browser; a broken `config.php` is explained to staff only
 - The demo saves nothing and refuses real-looking secrets
 
@@ -262,6 +264,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A release list with several pages, drafts, pre-releases, and a development copy
 - A stop at every step of an installation, a full disk, missing permissions, and two updates at once: the old version works, or the update can be continued or undone
 - A failing health check or security check switches back and restores the settings
+- Somebody without a login can't stop an update, even at the moment it is tested
 - `custom/`, the settings, the secret and the archive of consent texts are unchanged after an update and a rollback
 - Setup, update and rollback together: settings, the landing limit and the secret survive all three, also with fields only the newer version knows
 - An update over several versions: the newest one is installed, files of the versions between come and go correctly, and the notes, warnings and security fixes of the skipped ones are shown
@@ -292,9 +295,13 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 
 Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no flights, one without landing data, and one without a names file. Also one pilot for each of the 20 titles, whose flights go through the same rules; the demo lists them as "Title: ...".
 
+The made-up vAMSYS sends the part about the pilot in `/user` only if the login asked for `pilot:read`, like the real one. So the tests notice if a staff test no longer asks for it.
+
 ## Live test checklist (owner only)
 
 - [x] Before anything else: the privacy policy is updated and online, as described in PRIVACY-POLICY.md (2 January 2027)
+- [ ] After updating to 0.13.2: run the security check, turn Debrief on and off, and use "I can't log in any more" up to the point where the setup code is accepted
+- [ ] Run the check under "Debug tools" again with 0.13.2. Does the report have "(unknown name)"? Then compare our list in `src/Check/Fields.php` with the documentation of vAMSYS
 - [x] Run the security check, and try to open the private files in a browser yourself (2 January 2027: they can't be opened)
 - [ ] Log in to the console with a staff and a non-staff account
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen

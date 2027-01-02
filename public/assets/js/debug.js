@@ -12,7 +12,7 @@ const ON = 'Turn Debrief off first. The check needs up to 40 of the 100 requests
 const SILENT = 'vAMSYS didn’t answer, or other tools of your airline are using it. Try again in a minute.';
 const NAMES = {
   '/airports': 'Airports', '/fleet': 'Fleets', '/fleet/{fleet_id}/aircraft': 'Aircraft', '/statistics/airline': 'Totals of the airline', '/statistics/general': 'Number of pilots',
-  '/activities': 'All activities', '/activities/events': 'Events', '/activities/focus-airports': 'Focus airports', '/activities/rosters': 'Rosters', '/activities/tours': 'Tours', '/activities/slotted-events': 'Slotted events',
+  '/activities/events': 'Events', '/activities/focus-airports': 'Focus airports', '/activities/rosters': 'Rosters', '/activities/tours': 'Tours', '/activities/slotted-events': 'Slotted events',
   '/activities/community-goals': 'Community goals', '/activities/community-challenges': 'Community challenges', '/user': 'Name', '/profile': 'Pilot profile', '/pireps': 'Flights', '/bookings': 'Bookings', '/badges': 'Badges',
   '/activities/{id}/progress': 'Activity progress', '/activities/registrations': 'Registrations', '/rosters/personal': 'Personal rosters',
 };

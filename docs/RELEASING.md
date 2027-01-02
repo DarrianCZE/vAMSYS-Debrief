@@ -121,7 +121,7 @@ For VA staff, if the staff console doesn't open after an update. You need FTP or
 
 If that doesn't help, install the version by hand:
 
-1. Download the ZIP of a published release from GitHub and unpack it on your computer.
+1. Download the ZIP of a published release from this repository's page on GitHub, never from a link somebody sent you, and unpack it on your computer. Nothing checks its signature when you install by hand.
 2. Upload its contents over the Debrief folder. It contains no `custom` or `var` folder, so your settings stay. **Never delete these two folders.**
 3. Open the staff console and run the security check.
 

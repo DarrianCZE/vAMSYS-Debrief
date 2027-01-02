@@ -286,11 +286,40 @@ test('the values of config.php win over those from the browser', function () use
     yes(!Config::fromArray(['app' => ['weight' => 'stones']])->onlyMissing(), 'a mistake isn\'t just missing');
 });
 
+test('several visitors can check at the same time whether files can be saved', function () use ($lastFolder): void {
+    temporaryStore();
+    $folder = $lastFolder();
+    // Each one is a PHP of its own, like on a real server, and says how often it was told "no".
+    file_put_contents("$folder/check.php", '<?php require $argv[1]; $no = 0; for ($i = 0; $i < 100; $i++) { $no += (new Debrief\\Store\\Store($argv[2]))->canWrite() ? 0 : 1; } echo $no;');
+    $runs = [];
+    foreach (range(1, 4) as $i) {
+        $runs[] = [proc_open([PHP_BINARY, "$folder/check.php", DEBRIEF_ROOT . '/src/bootstrap.php', $folder], [1 => ['pipe', 'w']], $pipes), $pipes[1]];
+    }
+    $answers = array_map(static function (array $run): string {
+        $said = (string) stream_get_contents($run[1]);
+        proc_close($run[0]);
+        return $said;
+    }, $runs);
+    same(['0', '0', '0', '0'], $answers);
+    same(["$folder/check.php"], glob("$folder/*"), 'nothing stays');
+});
+test('a file is private from the moment it exists, not only after it was written', function () use ($lastFolder): void {
+    temporaryStore();
+    $folder = $lastFolder();
+    // Windows has no such rights. So this PHP writes down which ones would be taken away while a file is made.
+    file_put_contents("$folder/check.php", '<?php namespace Debrief\\Store;
+        function umask(?int $mask = null): int { static $now = 0022; $before = $now; $now = $mask ?? $now; return $before; }
+        function file_put_contents(string $file, string $text): int|false { echo decoct(umask()), " "; return \\file_put_contents($file, $text); }
+        require $argv[1]; $store = new Store($argv[2]); $store->write("secret", ["a" => 1]); echo decoct(umask()), " ";
+        try { (new Store("$argv[2]/missing"))->write("secret", []); } catch (\\RuntimeException) { echo decoct(umask()); }');
+    exec(escapeshellarg(PHP_BINARY) . ' -d display_errors=0 ' . escapeshellarg("$folder/check.php") . ' ' . escapeshellarg(DEBRIEF_ROOT . '/src/bootstrap.php') . ' ' . escapeshellarg($folder), $said);
+    same('77 22 77 22', implode('', $said), 'while writing, afterwards, and the same when it fails');
+});
 test('the setup code: once, for a day, in any spelling, and nobody can lock the owner out', function (): void {
     $store = temporaryStore();
     $codes = new SetupCode($store);
     same('wrong', $codes->check('', 1000), 'before there is one');
-    $store->delete('setup-code');
+    same(null, $store->read('setup-code'), 'a wrong code writes none: nobody has looked yet whether private files are closed');
     $codes->prepare(1000);
     $code = $store->read('setup-code')['setup_code'];
     yes(preg_match('/^([A-HJ-NP-Z2-9]{4}-){7}[A-HJ-NP-Z2-9]{4}$/', $code) === 1, $code);
@@ -305,13 +334,15 @@ test('the setup code: once, for a day, in any spelling, and nobody can lock the 
     $codes->prepare(3000);
     $old = $store->read('setup-code')['setup_code'];
     same('expired', $codes->check($old, 3000 + 86401));
+    same($old, $store->read('setup-code')['setup_code'], 'only a check of the private files brings a new one');
+    $codes->prepare(3000 + 86401);
     yes($store->read('setup-code')['setup_code'] !== $old, 'a new one is written');
 });
 test('private files: our server looks itself, and otherwise the browser has to', function () use ($lastFolder): void {
     $store = temporaryStore();
     $folder = $lastFolder();
     $icon = [200, '', '<svg></svg>'];
-    $check = static fn (Closure $answer): array => (new Checks($store, static fn (string $origin, string $path): ?array => str_ends_with($path, 'icon.svg') ? $answer($path, true) : $answer($path, false)))->privateFiles(1000);
+    $check = static fn (Closure $answer): array => (new Checks($store, static fn (string $origin, string $path): ?array => str_ends_with($path, 'icon.svg') ? $answer($path, true) : $answer($path, false)))->privateFiles(1000, true);
     same(['fine', true], [$check(static fn (string $p, bool $known): array => $known ? $icon : [404, '', 'Not found'])['result'], (new Checks($store))->privateFilesFine(1001)]);
     $open = $check(static fn (string $p, bool $known): array => $known ? $icon : [200, '', (string) file_get_contents("$folder/" . basename($p))]);
     same(['open', false], [$open['result'], (new Checks($store))->privateFilesFine(1001)]);
@@ -319,11 +350,41 @@ test('private files: our server looks itself, and otherwise the browser has to',
     foreach ([null, [466, '', 'Access Forbidden'], [403, '', ''], [200, '', 'Please wait']] as $blocked) {
         $asked = $check(static fn (): ?array => $blocked);
         same('ask', $asked['result']);
-        same('fine', (new Checks($store))->browserSaw($asked['id'], '', 1000));
+        same('fine', (new Checks($store))->browserSaw($asked['id'], '', 1000, true));
     }
     $asked = $check(static fn (): ?array => null);
-    same('open', (new Checks($store))->browserSaw($asked['id'], (string) file_get_contents("$folder/probe-$asked[id].txt"), 1000));
-    same('open', (new Checks($store))->browserSaw($asked['id'], '', 1000), 'an answer to a question that is over');
+    same('open', (new Checks($store))->browserSaw($asked['id'], (string) file_get_contents("$folder/probe-$asked[id].txt"), 1000, true));
+    same('open', (new Checks($store))->browserSaw($asked['id'], '', 1000, true), 'an answer to a question that is over');
+});
+test('what a visitor finds out about private files never counts for the security check', function (): void {
+    $store = temporaryStore();
+    $checks = new Checks($store, static fn (string $origin, string $path): array => str_ends_with($path, 'icon.svg') ? [200, '', '<svg></svg>'] : [404, '', '']);
+    same('fine', $checks->privateFiles(1000, false)['result']);
+    same([true, false], [$checks->privateFilesFine(1001, false), $checks->privateFilesFine(1001)], 'good for a setup code, and for nothing else');
+    $checks->privateFiles(1000, true);
+    same(true, $checks->privateFilesFine(1001));
+    $checks->browserSaw('x', '', 1001, false);
+    $checks->browserSaw('x', '', 1001, true);
+    same([true, true], [$checks->privateFilesFine(1002, false), $checks->privateFilesFine(1002)], 'an answer that nobody asked for changes nothing');
+});
+test('our server calls the address in the settings, and before there is one, only a plain one', function (): void {
+    $before = $_SERVER;
+    $asked = [];
+    $get = static function (string $origin, string $path) use (&$asked): ?array {
+        $asked[$origin] = true;
+        return null;
+    };
+    try {
+        foreach ([['evil.example', 'https://debrief.example.com'], ['evil.example:22', 'https://debrief.example.com'], ['debrief.example.com', ''], ['debrief.example.com:22', '']] as [$host, $own]) {
+            $_SERVER = ['HTTP_HOST' => $host, 'HTTPS' => 'on'] + $before;
+            same('ask', (new Checks(temporaryStore(), $get, $own))->privateFiles(1000, false)['result']);
+            $all[] = array_keys($asked);
+            $asked = [];
+        }
+    } finally {
+        $_SERVER = $before;
+    }
+    same([['https://debrief.example.com'], ['https://debrief.example.com'], ['https://debrief.example.com'], []], $all);
 });
 test('the owner can open the setup code, and it stays private wherever that is possible', function (): void {
     same([0600, 0644, 0644], [Store::ownerMode(1000, 1000), Store::ownerMode(33, 1000), Store::ownerMode(false, false)]);

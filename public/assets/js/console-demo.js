@@ -137,7 +137,7 @@ const checked = (part, count, more = {}) => {
   return { ...answer, state: answer.problems.length ? 'problem' : answer.changes.length ? 'changed' : 'fine',
     report: `${HEAD(part)}\nPROBLEMS\n${list(answer.problems, 'Everything Debrief needs is there.')}\n\nCHANGES\n${list(answer.changes, 'Nothing has changed.')}\n\nFACTS\nActivities: 64, of these in ${given.year}: 41\n   Event: 28, in ${given.year}: 19, without a picture: 2\n\nFIELDS: how many entries have which type\nGET /airports: 100 entries\n   icao: text 100\n   iata: null 12, text 88` };
 };
-const airlineChecked = (more) => checked('Operations API', 13, more);
+const airlineChecked = (more) => checked('Operations API', 12, more);
 const ownChecked = (more) => checked('Pilot API, with the login of a staff member', 8, more);
 const WINGSPAN = ['/fleet', '"wingspan" is new (int).'];
 const NETWORK = ['/pireps', '"network" is missing in 3 of 100 entries.'];

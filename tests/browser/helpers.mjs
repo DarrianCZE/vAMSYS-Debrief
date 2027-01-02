@@ -39,6 +39,7 @@ const SERVERS = {
   trouble: { fake: true, config: (url) => LIVE(url).replace("return [", "return ['slides' => ['welcome', 'flights', 'passengers', 'activities', 'participation', 'badges', 'summary'], ") },
   update: { fake: true, config: LIVE, release: '0.9.0' },
   broken_update: { fake: true, config: LIVE, release: '0.9.0' },
+  disturbed_update: { fake: true, config: LIVE, release: '0.9.0' },
   release: { config: DEMO, release: '0.9.0', webRoot: '' },
   /** Nothing about activities is in config.php, so staff can choose them. */
   choosing: { fake: true, config: (url) => LIVE(url).replace(/^.*'activities' => .*$/m, '') },

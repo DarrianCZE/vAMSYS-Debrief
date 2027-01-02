@@ -31,7 +31,11 @@ final readonly class SetupCode
         $this->store->write('setup-code', ['setup_code' => $code, 'valid_until' => gmdate('Y-m-d H:i', $now + self::LIFE) . ' UTC', 'until' => $now + self::LIFE], 'Debrief: copy the setup code below into the page', forOwner: true);
     }
 
-    /** @return string fine, wrong, expired or many. The right code always works, so nobody can lock the owner out */
+    /**
+     * Never writes a code itself: that needs a check of the private files first.
+     *
+     * @return string fine, wrong, expired or many. The right code always works, so nobody can lock the owner out
+     */
     public function check(#[\SensitiveParameter] string $typed, int $now): string
     {
         $data = $this->store->read('setup-code');
@@ -43,9 +47,6 @@ final readonly class SetupCode
             // It works once.
             $this->store->delete('setup-code');
             return 'fine';
-        }
-        if (!$fresh) {
-            $this->prepare($now);
         }
         $many = $this->store->change('setup-tries', static function (?array $tries) use ($now): array {
             $recent = array_filter(is_array($tries['times'] ?? null) ? $tries['times'] : [], static fn (mixed $t): bool => is_int($t) && $now - $t < 60);

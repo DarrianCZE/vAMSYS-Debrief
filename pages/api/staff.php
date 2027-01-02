@@ -14,7 +14,7 @@ $app = App::start();
 $ask = Api::question($app->origin(), 1600000);
 $app->state === 'ready' || Api::refuse(403);
 $do = new StaffActions($app);
-$checks = new Checks($app->store);
+$checks = new Checks($app->store, own: $app->origin());
 $action = $ask['action'] ?? null;
 
 // Before the login
@@ -26,15 +26,16 @@ match ($action) {
 $session = Session::current($app->store, 'staff', $app->now, $app->people());
 $valid = $session !== null && is_string($ask['token'] ?? null) && hash_equals($session->token, $ask['token']);
 
-// The way in for the owner, and the protected settings. Without a login, the code opens only the staff list.
+// The way in for the owner, and the protected settings. Without a login, the code opens only the staff list, and
+// what the check of private files finds out counts for nothing but the code.
 if ($action === 'private-files') {
-    Api::answer($checks->privateFiles($app->now));
+    Api::answer($checks->privateFiles($app->now, $valid));
 }
 if ($action === 'private-files-seen') {
-    Api::answer(['result' => $checks->browserSaw(is_string($ask['id'] ?? null) ? $ask['id'] : '', is_string($ask['text'] ?? null) ? $ask['text'] : '', $app->now)]);
+    Api::answer(['result' => $checks->browserSaw(is_string($ask['id'] ?? null) ? $ask['id'] : '', is_string($ask['text'] ?? null) ? $ask['text'] : '', $app->now, $valid)]);
 }
 if ($action === 'prepare-code') {
-    Api::answer($do->prepareCode());
+    Api::answer($do->prepareCode($valid));
 }
 if ($action === 'code') {
     Api::answer($do->code($ask['code'] ?? null, $valid ? $session : null));

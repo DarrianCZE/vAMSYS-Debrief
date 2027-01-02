@@ -43,6 +43,7 @@ if ($path === '/oauth/authorize') {
     // The permission screen. The tests press one of these.
     $back = static fn (array $values): string => htmlspecialchars($_GET['redirect_uri'] . '?' . http_build_query($values + ['state' => $_GET['state']]));
     file_put_contents("$folder/challenge.txt", $_GET['code_challenge']);
+    file_put_contents("$folder/scope.txt", $_GET['scope'] ?? '');
     exit('<!doctype html><title>Fake vAMSYS</title><a id="yes" href="' . $back(['code' => 'CODE-' . bin2hex(random_bytes(8))]) . '">Authorize</a> <a id="no" href="' . $back(['error' => 'access_denied']) . '">Cancel</a>');
 }
 if (isset($plan['slow'][$path])) {
@@ -103,11 +104,15 @@ if ($operations) {
     }
     if ($short === '/activities') {
         $year = (int) date('Y') - 1;
-        $pages(array_map(static fn (int $id, string $type): array => ['id' => $id, 'type' => $type, 'name' => 'SECRET ACTIVITY', 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'image' => null] + ($plan['activity'] ?? []), [301, 101, 999], ['FocusAirport', 'Tour', 'PersonalRoster']));
+        $pages(array_map(static fn (int $id, string $type): array => ['id' => $id, 'type' => $type, 'name' => 'SECRET ACTIVITY', 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'image' => null], [301, 101, 999], ['FocusAirport', 'Tour', 'PersonalRoster']));
     }
     if (preg_match('~^/activities/[a-z-]+$~', $short)) {
         $year = (int) date('Y') - 1;
-        $pages($short !== '/activities/focus-airports' ? [] : [['id' => 301, 'type' => 'FocusAirport', 'name' => 'Focus on Northport', 'airport_id' => 502, 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'restrictions' => ['networks' => null], 'registration_required' => false, 'image' => "http://$_SERVER[HTTP_HOST]/pictures/focus.png", 'description' => 'EXTRA-FIELD']]);
+        if ($short === '/activities/tours' && ($plan['tour'] ?? false)) {
+            // One that the pilot has flown, for the check of the API.
+            $pages([['id' => 101, 'type' => 'Tour', 'name' => 'SECRET ACTIVITY', 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'image' => null]]);
+        }
+        $pages($short !== '/activities/focus-airports' ? [] : [['id' => 301, 'type' => 'FocusAirport', 'name' => 'Focus on Northport', 'airport_id' => 502, 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'restrictions' => ['networks' => null], 'registration_required' => false, 'image' => "http://$_SERVER[HTTP_HOST]/pictures/focus.png", 'description' => 'EXTRA-FIELD'] + ($plan['activity'] ?? [])]);
     }
     if (preg_match('~^/fleet/(\d+)/aircraft$~', $short, $m)) {
         $aircraft = array_filter($own('aircraft'), static fn (array $a): bool => $a['fleet_id'] === (int) $m[1]);
@@ -115,7 +120,9 @@ if ($operations) {
     }
 }
 if ($short === '/user') {
-    $answer(200, ['data' => ['id' => 5, 'first_name' => $plan['name'] ?? $pilot['first_name'], 'last_name' => 'SURNAME', 'email' => 'EMAIL@example.com', 'pilot' => ['id' => $plan['id'] ?? 1001]]]);
+    // Like the real one: the part about the pilot is there only if the login asked for it.
+    $part = str_contains((string) @file_get_contents("$folder/scope.txt"), 'pilot:read') ? ['pilot' => ['id' => $plan['id'] ?? 1001]] : [];
+    $answer(200, ['data' => ['id' => 5, 'first_name' => $plan['name'] ?? $pilot['first_name'], 'last_name' => 'SURNAME', 'email' => 'EMAIL@example.com'] + $part]);
 }
 if ($short === '/profile') {
     $answer(200, ['data' => ['id' => $plan['id'] ?? 1001, 'banned' => $plan['banned'] ?? false, 'rank' => 'RANK']]);

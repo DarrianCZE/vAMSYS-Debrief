@@ -18,10 +18,11 @@ final class Address
     /**
      * Everything Debrief may ask for, see docs/DESIGN.md, section 5. The token of the Operations API
      * could read the data of every pilot, so a path that isn't here is never sent, whoever asks for it.
+     * The general list of activities is missing on purpose: it has the personal rosters of pilots.
      */
     private const ALLOWED = '~^(/oauth/token'
         . '|' . self::PILOT . '/(user|profile|pireps|bookings|badges|activities/-?\d+/progress|activities/registrations|rosters/personal)'
-        . '|' . self::OPERATIONS . '/(airports|fleet|fleet/\d+/aircraft|statistics/airline|statistics/general|activities'
+        . '|' . self::OPERATIONS . '/(airports|fleet|fleet/\d+/aircraft|statistics/airline|statistics/general'
         . '|activities/(events|focus-airports|rosters|tours|slotted-events|community-goals|community-challenges)))$~D';
 
     public static function isAllowed(string $path): bool

@@ -72,10 +72,10 @@ final readonly class StaffActions
 
     // --- Setup code -----------------------------------------------------------------------------------
 
-    /** Writes a new code into var/, but only if nobody can open that folder from the web. @return array<string, mixed> */
-    public function prepareCode(): array
+    /** Writes a new code into var/, but only if nobody can open that folder from the web. @param bool $known with a session @return array<string, mixed> */
+    public function prepareCode(bool $known): array
     {
-        if (!(new Checks($this->app->store))->privateFilesFine($this->app->now)) {
+        if (!(new Checks($this->app->store))->privateFilesFine($this->app->now, $known)) {
             return ['error' => 'check'];
         }
         (new SetupCode($this->app->store))->prepare($this->app->now);

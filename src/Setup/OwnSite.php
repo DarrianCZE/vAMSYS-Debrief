@@ -24,7 +24,8 @@ final class OwnSite
         $text = $location = '';
         $handle = curl_init("$parts[scheme]://$parts[host]:$port$path");
         curl_setopt_array($handle, [
-            CURLOPT_RESOLVE => ["$parts[host]:$port:$address"],
+            // Whatever name or number the address has: CURLOPT_RESOLVE would let other spellings of an IP address pass.
+            CURLOPT_CONNECT_TO => ["::$address:$port"],
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_FOLLOWLOCATION => false,
             // Nothing secret is sent, and we know which server this is. Another name in the certificate doesn't matter here.

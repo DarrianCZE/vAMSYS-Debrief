@@ -35,12 +35,14 @@ const server = {
   checks: CHECKS,
   /** @returns https, private, write, or null. Afterwards, the code is in its file */
   async checkBlocked() {
-    const answer = await ask(api, { action: 'blocked' }).catch(() => ({ blocked: 'private' }));
+    const answer = await ask(api, { action: 'blocked', token }).catch(() => ({ blocked: 'private' }));
     if (!answer.ask) return answer.blocked ?? null;
-    return (await ask(api, { action: 'blocked-seen', id: answer.id, text: await tryAddresses(answer.ask) }).catch(() => ({ blocked: 'private' }))).blocked ?? null;
+    return (await ask(api, { action: 'blocked-seen', token, id: answer.id, text: await tryAddresses(answer.ask) }).catch(() => ({ blocked: 'private' }))).blocked ?? null;
   },
   async checkCode(code) {
     const answer = await ask(api, { action: 'code', code }).catch(() => ({ error: 'wrong' }));
+    // The file always has a code that works, but only if nobody can open it from the web.
+    if (['wrong', 'expired'].includes(answer.error) && (await this.checkBlocked()) && answer.error === 'expired') return { error: 'open' };
     if (answer.error) return answer;
     token = answer.token;
     fill(answer.values);

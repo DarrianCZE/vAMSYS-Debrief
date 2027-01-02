@@ -519,7 +519,7 @@ test('no other call of vAMSYS is possible, above all none that reads single pilo
         return true;
     };
     $all = json_decode((string) @file_get_contents(DEBRIEF_ROOT . '/docs/vendor/operations-api.json'), true)['paths'] ?? [];
-    $allowed = ['/airports', '/fleet', '/fleet/7/aircraft', '/statistics/airline', '/statistics/general', '/activities', '/activities/events', '/activities/focus-airports', '/activities/rosters', '/activities/tours', '/activities/slotted-events', '/activities/community-goals', '/activities/community-challenges'];
+    $allowed = ['/airports', '/fleet', '/fleet/7/aircraft', '/statistics/airline', '/statistics/general', '/activities/events', '/activities/focus-airports', '/activities/rosters', '/activities/tours', '/activities/slotted-events', '/activities/community-goals', '/activities/community-challenges'];
     // With the vAMSYS files in docs/vendor, this tries every path there is. They aren't in the repository.
     foreach ([...array_keys($all), '/pilots', '/pilots/5', '/pireps', '/pireps/5', '/bookings', '/statistics/pilot', '/statistics/pilot/5', '/statistics/route/5', '/statistics/aircraft/5', '/statistics/fleet/5', '/statistics', '/transfers', '/activities/registrations/5', '/activities/logbooks/5', '/activities/5', ''] as $path) {
         $path = preg_replace('/\{\w+\}/', '7', $path);

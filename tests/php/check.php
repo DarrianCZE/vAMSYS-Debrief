@@ -14,40 +14,56 @@ require_once dirname(__DIR__) . '/FakeHttp.php';
 
 test('a shape has the names and types of all fields, and never a value', function (): void {
     $shape = Shape::of([
-        ['id' => 5, 'name' => 'SECRET NAME', 'start' => '2026-01-01T10:00:00+00:00', 'image' => null, 'legs' => [['from' => 1], ['from' => null, 'to' => 2]], 'goal' => ['unit' => 'nm', 'done' => 1.5]],
-        ['id' => 6, 'name' => '', 'start' => null, 'image' => 'https://cdn.example.com/SECRET.jpg', 'legs' => [], 'goal' => ['unit' => 'nm', 'done' => 2], 'extra' => true],
+        ['id' => 5, 'name' => 'SECRET NAME', 'start' => '2026-01-01T10:00:00+00:00', 'image' => null, 'legs' => [['from' => 1], ['from' => null, 'to' => 2]], 'rewards' => ['unit' => 'nm', 'multiplier' => 1.5]],
+        ['id' => 6, 'name' => '', 'start' => null, 'image' => 'https://cdn.example.com/SECRET.jpg', 'legs' => [], 'rewards' => ['unit' => 'nm', 'multiplier' => 2], 'frozen' => true],
     ]);
     same(['int' => 2], $shape['id']);
     same(['empty' => 1, 'text' => 1], $shape['name']);
     same(['null' => 1, 'time' => 1], $shape['start']);
-    same(['bool' => 1, 'missing' => 1], $shape['extra']);
+    same(['bool' => 1, 'missing' => 1], $shape['frozen']);
     same(['int' => 1, 'null' => 1], $shape['legs[].from']);
     same(['int' => 1, 'missing' => 1], $shape['legs[].to']);
-    same(['int' => 1, 'num' => 1], $shape['goal.done']);
+    same(['int' => 1, 'num' => 1], $shape['rewards.multiplier']);
     yes(!str_contains(json_encode($shape), 'SECRET'), 'a value is in the shape');
     // Names of fields are only trusted if they look like one. Numbers as names are IDs, not fields.
-    same(['*', '(strange name)'], array_values(array_filter(array_keys(Shape::of([['12' => 1, "<b>x\n" => 2]])), static fn (string $k): bool => true)));
+    same(['*', '(unknown name)'], array_keys(Shape::of([['12' => 1, "<b>x\n" => 2]])));
     same([], Shape::of([]));
 });
+test('a name or an ID in the place of a field name is only counted', function (): void {
+    $shape = Shape::of([['id' => 1, 'John_Smith' => 5, 'a3f1c2d4-1111-4222-8333-444455556666' => 'x', 'contribution_data' => ['Jane' => 3, 'jane.roe' => 4, '77' => 1]]]);
+    same(['id', '(unknown name)', 'contribution_data', 'contribution_data.(unknown name)', 'contribution_data.*'], array_keys($shape));
+    same([['int' => 1, 'text' => 1], ['int' => 2]], [$shape['(unknown name)'], $shape['contribution_data.(unknown name)']]);
+    yes(!preg_match('/john|smith|jane|roe|a3f1/i', json_encode($shape)), json_encode($shape));
+    foreach (Expected::NEEDS as $calls) {
+        foreach ($calls as $call => $needs) {
+            foreach (array_keys($needs) as $field) {
+                same($field, Shape::safe($field), "$call needs it");
+            }
+        }
+    }
+    // What an older version has saved is cleaned before it is compared, so nothing looks gone.
+    same(['legs[].id' => ['int' => 1], 'legs[].(unknown name)' => ['int' => 1, 'text' => 1]], Shape::clean(['legs[].id' => ['int' => 1], 'legs[].John' => ['int' => 1], 'legs[].Jane' => ['text' => 1]]));
+});
 test('a field Debrief needs is a problem when it is gone or has another type', function (): void {
-    $needs = ['id' => 'int', 'time' => 'time null', 'rate' => 'int null'];
+    $needs = ['id' => 'int', 'start' => 'time null', 'score' => 'int null'];
     $problems = static fn (array $entries): array => Shape::problems(Shape::of($entries), $needs);
-    same([], $problems([['id' => 1, 'time' => '2026-01-01T10:00:00Z', 'rate' => null], ['id' => 2, 'time' => null, 'rate' => -5]]));
-    same(['"rate" is missing.'], $problems([['id' => 1, 'time' => null]]));
-    same(['"rate" is missing in 1 of 2 entries.'], $problems([['id' => 1, 'time' => null, 'rate' => 1], ['id' => 1, 'time' => null]]));
-    same(['"id" is now text, and Debrief needs int.'], $problems([['id' => '1', 'time' => null, 'rate' => 1]]));
-    same(['"time" is now text, and Debrief needs time or null.'], $problems([['id' => 1, 'time' => '5 May', 'rate' => 1]]));
+    same([], $problems([['id' => 1, 'start' => '2026-01-01T10:00:00Z', 'score' => null], ['id' => 2, 'start' => null, 'score' => -5]]));
+    same(['"score" is missing.'], $problems([['id' => 1, 'start' => null]]));
+    same(['"score" is missing in 1 of 2 entries.'], $problems([['id' => 1, 'start' => null, 'score' => 1], ['id' => 1, 'start' => null]]));
+    same(['"id" is now text, and Debrief needs int.'], $problems([['id' => '1', 'start' => null, 'score' => 1]]));
+    same(['"start" is now text, and Debrief needs time or null.'], $problems([['id' => 1, 'start' => '5 May', 'score' => 1]]));
     same([], $problems([]), 'without entries, nothing can be said');
 });
 test('changes since the last check', function (): void {
     $changes = static fn (array $old, array $new): array => Shape::changes(Shape::of($old), Shape::of($new));
-    same([], $changes([['a' => 1, 'b' => null]], [['a' => 2, 'b' => null], ['a' => 3, 'b' => null]]));
-    same(['"c" is new (text).'], $changes([['a' => 1]], [['a' => 1, 'c' => 'x']]));
-    same(['"b" is gone.'], $changes([['a' => 1, 'b' => 2]], [['a' => 1]]));
-    same(['"a" can now be text.'], $changes([['a' => 1]], [['a' => 1], ['a' => 'x']]));
-    same([], $changes([['a' => 1], ['a' => null]], [['a' => 1]]), 'one type less is no news, the sample is small');
-    same([], $changes([], [['a' => 1]]), 'the first check has nothing to compare');
-    same([], $changes([['a' => 1]], []), 'no entries this time');
+    same([], $changes([['id' => 1, 'end' => null]], [['id' => 2, 'end' => null], ['id' => 3, 'end' => null]]));
+    same(['"name" is new (text).'], $changes([['id' => 1]], [['id' => 1, 'name' => 'x']]));
+    same(['"(unknown name)" is new (text).'], $changes([['id' => 1]], [['id' => 1, 'something' => 'x']]));
+    same(['"end" is gone.'], $changes([['id' => 1, 'end' => 2]], [['id' => 1]]));
+    same(['"id" can now be text.'], $changes([['id' => 1]], [['id' => 1], ['id' => 'x']]));
+    same([], $changes([['id' => 1], ['id' => null]], [['id' => 1]]), 'one type less is no news, the sample is small');
+    same([], $changes([], [['id' => 1]]), 'the first check has nothing to compare');
+    same([], $changes([['id' => 1]], []), 'no entries this time');
 });
 
 $activity = static fn (int $id, string $type, array $more = []): array => $more + ['id' => $id, 'type' => $type, 'subtype' => null, 'name' => 'SECRET NAME', 'description' => 'SECRET TEXT', 'image' => 'https://cdn.example.com/a/SECRET.jpg', 'image_dark' => null, 'start' => '2026-03-01T00:00:00+00:00', 'end' => '2026-03-09T00:00:00+00:00', 'detail_url' => '/x'];
@@ -61,9 +77,9 @@ $operations = static function (array $more = []) use ($activity): FakeHttp {
         '/fleet/3/aircraft' => $list(['id' => 9, 'fleet_id' => 3, 'registration' => 'EX-SECRET']),
         '/statistics/airline' => ['data' => ['period' => ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => ['accepted' => 7654, 'averageLandingRate' => -187.5], 'flightTime' => ['seconds' => 3600], 'transport' => ['distanceFlown' => 900, 'passengers' => 80, 'cargo' => 700]]],
         '/statistics/general' => ['data' => ['pilots' => ['current' => 4321]]],
-        '/activities' => $list($activity(101, 'Event'), $activity(102, 'Tour', ['image' => null]), $activity(103, 'Event', ['start' => '2020-01-01T00:00:00+00:00', 'end' => null]), $activity(105, 'PersonalRoster')),
-        '/activities/events' => $list($activity(101, 'Event', ['criteria' => [['departure_airport_id' => 1, 'arrival_airport_id' => 2]]])),
-        '/activities/focus-airports' => $list(), '/activities/rosters' => $list(), '/activities/tours' => $list($activity(102, 'Tour', ['legs' => [['departure_airport_id' => 1]]])), '/activities/slotted-events' => $list(), '/activities/community-goals' => $list($activity(104, 'CommunityGoal', ['count_type' => 'distance', 'filters' => [['type' => 'ranks', 'data' => ['rank_ids' => [5]]], ['type' => 'networks']]])), '/activities/community-challenges' => $list(),
+        '/activities' => $list($activity(101, 'Event'), $activity(105, 'PersonalRoster', ['name' => 'SECRET ROSTER'])),
+        '/activities/events' => $list($activity(101, 'Event', ['criteria' => [['departure_airport_id' => 1, 'arrival_airport_id' => 2]]]), $activity(103, 'Event', ['start' => '2020-01-01T00:00:00+00:00', 'end' => null])),
+        '/activities/focus-airports' => $list(), '/activities/rosters' => $list(), '/activities/tours' => $list($activity(102, 'Tour', ['image' => null, 'legs' => [['departure_airport_id' => 1]]])), '/activities/slotted-events' => $list(), '/activities/community-goals' => $list($activity(104, 'CommunityGoal', ['count_type' => 'distance', 'filters' => [['type' => 'ranks', 'data' => ['rank_ids' => [5]]], ['type' => 'networks']]])), '/activities/community-challenges' => $list(),
     ]);
 };
 $checkOperations = static fn (FakeHttp $http, ?Debrief\Store\Store $store = null): array => (new ApiCheck($store ?? temporaryStore(), '2027-01-05', 2026))->operations(Download::client($http, static function (): void {}), 57, 'THE-SECRET');
@@ -80,10 +96,13 @@ test('the check of the Operations API: a text report without a value, a secret o
     yes(count($http->asked) <= 20, count($http->asked) . ' requests');
     same([], array_filter($http->asked, static fn ($r): bool => str_contains($r->path, 'registrations') || str_contains($r->path, 'logbooks') || str_contains($r->path, 'pilots')));
 });
-test('personal rosters of other pilots are never tried', function () use ($operations, $checkOperations): void {
+test('the general list, which has the personal rosters of other pilots, is never loaded', function () use ($operations, $checkOperations): void {
     $store = temporaryStore();
-    $checkOperations($operations(), $store);
-    same([101 => 'Event', 102 => 'Tour'], $store->read('api-shape')['activities']);
+    $report = $checkOperations($http = $operations(), $store)['report'];
+    same([], array_values(array_filter($http->asked, static fn ($r): bool => str_ends_with($r->path, '/activities'))));
+    yes(!str_contains($report, 'PersonalRoster'), $report);
+    yes(!Debrief\Vamsys\Address::isAllowed('/api/v3/operations/activities'), 'nothing in Debrief may ask for it');
+    same([101 => 'Event', 102 => 'Tour', 104 => 'CommunityGoal'], $store->read('api-shape')['activities']);
 });
 test('the check notices what changed, and says it first', function () use ($operations, $checkOperations, $has): void {
     $store = temporaryStore();
@@ -93,7 +112,8 @@ test('the check notices what changed, and says it first', function () use ($oper
     $has($again['report'], 'Nothing has changed since');
     $new = $checkOperations($operations(['/fleet' => ['data' => [['id' => 3, 'name' => 'x', 'code' => 'B738', 'wingspan' => 35]], 'meta' => ['next_cursor' => null]]]), $store);
     same('changed', $new['state']);
-    $has($new['report'], 'GET /fleet: "wingspan" is new (int).');
+    $has($new['report'], 'GET /fleet: "(unknown name)" is new (int).');
+    yes(!str_contains($new['report'] . json_encode($store->read('api-shape')), 'wingspan'), 'a name that vAMSYS never documented could be anything');
     same('fine', $checkOperations($operations(['/fleet' => ['data' => [['id' => 3, 'name' => 'x', 'code' => 'B738', 'wingspan' => 35]], 'meta' => ['next_cursor' => null]]]), $store)['state'], 'reported once');
     $broken = $checkOperations($operations(['/airports' => ['data' => [['id' => 1, 'name' => 'x', 'code' => 'XAAA']], 'meta' => []]]), $store);
     same('problem', $broken['state']);
@@ -102,7 +122,7 @@ test('the check notices what changed, and says it first', function () use ($oper
     yes(!preg_match('/SECRET|THE-|TOKEN|XAAA|B738/', json_encode($store->read('api-shape'))), 'the saved shape has values');
     // A new kind of activity is news, too.
     $http = $operations();
-    $http->answers['/activities']['data'][] = ['type' => 'AirRace'] + $http->answers['/activities']['data'][0];
+    $http->answers['/activities/events']['data'][] = ['type' => 'AirRace'] + $http->answers['/activities/events']['data'][0];
     $has($checkOperations($http, $store)['report'], '"type" has a new value: AirRace');
 });
 test('calls that fail are in the report, and the others go on', function () use ($operations, $checkOperations, $has): void {
@@ -125,10 +145,10 @@ test('the console gets every finding with its list, and the day of the last chec
     $store = temporaryStore();
     same(null, ApiCheck::last($store));
     $first = $checkOperations($operations(), $store);
-    same([13, null, [], []], [$first['lists'], $first['since'], $first['problems'], $first['changes']]);
+    same([12, null, [], []], [$first['lists'], $first['since'], $first['problems'], $first['changes']]);
     same('2027-01-05', ApiCheck::last($store));
     $new = $checkOperations($operations(['/airports' => new Response(500), '/fleet' => ['data' => [['id' => 3, 'name' => 'x', 'code' => 'B738', 'wingspan' => 35]], 'meta' => []]]), $store);
-    same([13, '2027-01-05', [['/airports', 'HTTP 500']], [['/fleet', '"wingspan" is new (int).']]], [$new['lists'], $new['since'], $new['problems'], $new['changes']]);
+    same([12, '2027-01-05', [['/airports', 'HTTP 500']], [['/fleet', '"(unknown name)" is new (int).']]], [$new['lists'], $new['since'], $new['problems'], $new['changes']]);
     yes($store->read('api-shape')['operations']['/airports'] !== [], 'a list that failed keeps what is known about it');
 });
 test('nothing is loaded for somebody who is not on the staff list', function (): void {

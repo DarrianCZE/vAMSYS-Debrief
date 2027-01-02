@@ -6,11 +6,12 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 Phases 1 to 3 (plan, demo mode, real setup, login, queue, live data, console and airline data) are built. Phase 4 (updates and hardening) is nearly done. Development follows `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
-- **Published:** 0.13.1, on 2 January 2027. The owner updates a live copy in the console. **Collecting:** 0.13.2, with a sharper picture for links, the way from an address with "public" in it to the real one, and whatever the remaining live checks show.
+- **Published:** 0.13.1, on 2 January 2027. The owner updates a live copy in the console. **Ready, but not released:** 0.13.2, with the fixes of the security review. Push these fixes only right before the release, because the repository is public and they show the holes.
 - **Checked with the owner's real flights** (2 January 2027): "All activities", "You and the airline" and all other numbers. Distance and passengers could only be checked for being plausible, because vAMSYS shows no yearly totals.
 - **Owner's decisions to remember:** no tail fins any more (2 January 2027).
 - **Open live tests:** the checklist at the end of `docs/TESTING.md`.
-- **Then:** the separate security review, and version 1.0.0. Remove the note about it from `README.md` with that version.
+- **Security review:** done on 2 January 2027. All findings are fixed in 0.13.2.
+- **Then:** version 1.0.0. Remove the note about it from `README.md` with that version.
 
 ## Read before changing anything
 

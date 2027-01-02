@@ -15,12 +15,15 @@ final readonly class Checks
     /** Until when each PHP version gets security fixes. */
     private const PHP_UNTIL = ['8.3' => '2027-12-31', '8.4' => '2028-12-31', '8.5' => '2029-12-31'];
     private const FRESH = 600;
+    /** So many test files of visitors may wait for an answer. */
+    private const WAITING = 50;
     private const PRIVATE_FILES = 'Your private files can be opened from the web. Point your domain to the folder “public” inside the Debrief folder.';
 
     /** @param \Closure(string, string): ?array $get asks our own server for a page, see OwnSite */
     private \Closure $get;
 
-    public function __construct(private Store $store, ?\Closure $get = null)
+    /** @param string $own our address in the settings, or '' before there is one */
+    public function __construct(private Store $store, ?\Closure $get = null, private string $own = '')
     {
         $this->get = $get ?? OwnSite::get(...);
     }
@@ -30,22 +33,30 @@ final readonly class Checks
     /**
      * Writes a harmless test file and tries to open it like a visitor.
      *
+     * Everybody may ask for this, because the owner needs it before they have a setup code. But what a visitor finds
+     * out is kept apart and is good for one thing only: writing that code. Otherwise a stranger could say that private
+     * files are open and so stop every update, or that they are closed.
+     *
+     * @param bool $known with a session of the console or the setup, and its request token
      * @return array<string, mixed> result: fine, open, or ask. With "ask", the browser has to try these addresses itself
      */
-    public function privateFiles(int $now): array
+    public function privateFiles(int $now, bool $known): array
     {
         foreach (glob($this->store->folder . '/probe-*.txt') ?: [] as $old) {
             if ($now - (int) @filemtime($old) > self::FRESH) {
                 @unlink($old);
             }
         }
-        if (count(glob($this->store->folder . '/probe-*.txt') ?: []) > 50) {
-            return ['result' => 'busy']; // nobody can fill the disk this way
+        if (!$known) {
+            // Nobody can fill the disk, or keep others from checking: the oldest ones of visitors go first.
+            $waiting = glob($this->store->folder . '/probe-visitor-*.txt') ?: [];
+            usort($waiting, static fn (string $a, string $b): int => (int) @filemtime($a) <=> (int) @filemtime($b));
+            array_map(static fn (string $old): bool => @unlink($old), array_slice($waiting, 0, max(0, count($waiting) - self::WAITING + 1)));
         }
         $secret = bin2hex(random_bytes(16));
         // Several people may check at the same time, so each check has its own file.
         $id = substr(hash('sha256', $secret), 0, 16);
-        $name = "probe-$id.txt";
+        $name = self::probe($id, $known);
         $file = $this->store->folder . "/$name";
         if (@file_put_contents($file, "Debrief test file $secret") === false) {
             return ['result' => 'open'];
@@ -53,42 +64,63 @@ final readonly class Checks
         $paths = [Address::folder() . "../var/$name", Address::folder() . "var/$name"];
         // A firewall of the host may turn our own request away. "Not found" would then mean nothing,
         // so a file that everybody can open has to arrive first.
-        $known = ($this->get)(Address::origin(), Address::folder() . DEBRIEF_ASSETS . '/icon.svg');
-        $works = $known !== null && $known[0] === 200 && str_contains($known[2], '<svg');
+        $origin = $this->origin();
+        $icon = $origin === null ? null : ($this->get)($origin, Address::folder() . DEBRIEF_ASSETS . '/icon.svg');
+        $works = $icon !== null && $icon[0] === 200 && str_contains($icon[2], '<svg');
         foreach ($paths as $path) {
-            $answer = $works ? ($this->get)(Address::origin(), self::tidy($path)) : null;
+            $answer = $works ? ($this->get)($origin, self::tidy($path)) : null;
             if ($answer === null) {
                 return ['result' => 'ask', 'id' => $id, 'addresses' => array_map(self::tidy(...), $paths)];
             }
             if (str_contains($answer[2], $secret)) {
                 @unlink($file);
-                $this->store->write('checks', ['time' => $now, 'fine' => false]);
+                $this->note($now, false, $known);
                 return ['result' => 'open'];
             }
         }
         @unlink($file);
-        $this->store->write('checks', ['time' => $now, 'fine' => true]);
+        $this->note($now, true, $known);
         return ['result' => 'fine'];
     }
 
-    /** What the browser found at the addresses. Without the text of the test file, they are closed. */
-    public function browserSaw(string $id, string $text, int $now): string
+    /**
+     * The address in the settings, never the one in the request. Before there is one, only an address without a
+     * port: on some servers, a request can also choose what the server says about its own port.
+     */
+    private function origin(): ?string
     {
-        $file = $this->store->folder . "/probe-$id.txt";
-        // Only an answer to a question that was really asked counts.
-        $known = preg_match('/^[0-9a-f]{16}$/', $id) === 1 && is_file($file);
-        $open = !$known || (preg_match('/Debrief test file ([0-9a-f]{32})/', $text, $m) && str_starts_with(hash('sha256', $m[1]), $id));
-        if ($known) {
-            @unlink($file);
+        $asked = Address::origin();
+        return $this->own !== '' ? $this->own : (preg_match('/:\d+$/', $asked) === 1 ? null : $asked);
+    }
+
+    private static function probe(string $id, bool $known): string
+    {
+        return ($known ? 'probe-' : 'probe-visitor-') . "$id.txt";
+    }
+
+    private function note(int $now, bool $fine, bool $known): void
+    {
+        $this->store->write($known ? 'checks' : 'checks-visitor', ['time' => $now, 'fine' => $fine]);
+    }
+
+    /** What the browser found at the addresses. Without the text of the test file, they are closed. */
+    public function browserSaw(string $id, string $text, int $now, bool $known): string
+    {
+        $file = $this->store->folder . '/' . self::probe($id, $known);
+        // Only an answer to a question that was really asked counts. Any other changes nothing.
+        if (preg_match('/^[0-9a-f]{16}$/D', $id) !== 1 || !is_file($file)) {
+            return 'open';
         }
-        $this->store->write('checks', ['time' => $now, 'fine' => !$open]);
+        @unlink($file);
+        $open = preg_match('/Debrief test file ([0-9a-f]{32})/', $text, $m) === 1 && str_starts_with(hash('sha256', $m[1]), $id);
+        $this->note($now, !$open, $known);
         return $open ? 'open' : 'fine';
     }
 
-    /** Whether the last check was a short time ago and found nothing. */
-    public function privateFilesFine(int $now): bool
+    /** Whether the last check was a short time ago and found nothing. @param bool $known false: one by any visitor, which is enough only for writing a setup code */
+    public function privateFilesFine(int $now, bool $known = true): bool
     {
-        $last = $this->store->read('checks') ?? [];
+        $last = $this->store->read($known ? 'checks' : 'checks-visitor') ?? [];
         return ($last['fine'] ?? false) === true && is_int($last['time'] ?? null) && $now - $last['time'] < self::FRESH;
     }
 

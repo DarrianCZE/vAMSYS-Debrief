@@ -34,7 +34,6 @@ final class Expected
             '/statistics/airline' => ['period.from' => 'text time', 'period.to' => 'text time', 'pireps.accepted' => 'int', 'pireps.averageLandingRate' => 'num',
                 'flightTime.seconds' => 'int', 'transport.distanceFlown' => 'int', 'transport.passengers' => 'int', 'transport.cargo' => 'int'],
             '/statistics/general' => ['pilots.current' => 'int'],
-            '/activities' => self::ACTIVITY,
             '/activities/events' => self::ACTIVITY,
             '/activities/focus-airports' => self::ACTIVITY,
             '/activities/rosters' => self::ACTIVITY,
@@ -45,6 +44,7 @@ final class Expected
         ],
     ];
 
+    private const AREAS = ['airports', 'routes'];
     private const FILTERS = [
         'airport_groups', 'distance_range', 'night_takeoff', 'night_landing', 'landing_rate_range', 'landing_g_range', 'no_violations', 'max_violations', 'fleets', 'callsign_prefixes', 'ranks', 'networks', 'route_tags', 'route_types',
     ];
@@ -53,8 +53,13 @@ final class Expected
     public const WORDS = [
         '/pireps' => ['status' => ['accepted', 'complete', 'rejected', 'invalidated', 'failed'], 'type' => ['scheduled', 'regular', 'claim', 'transfer', 'invite'], 'network' => ['VATSIM', 'IVAO', 'POSCON', 'APOC', 'PilotEdge', 'FSCloud', 'SayIntentions', 'Offline', 'Other']],
         '/activities/{id}/progress' => ['status' => ['Complete', 'completed', 'complete', 'in_progress', 'pending']],
-        '/activities/community-goals' => ['count_type' => ['passengers', 'freight', 'flights', 'distance', 'flight_time'], 'filters[].type' => self::FILTERS],
-        '/activities' => ['type' => ['Event', 'FocusAirport', 'Tour', 'Roster', 'CuratedRoster', 'CommunityGoal', 'CommunityChallenge', 'SlottedEvent', 'PersonalRoster'], 'subtype' => ['airports', 'routes']],
+        '/activities/events' => ['type' => ['Event'], 'subtype' => self::AREAS],
+        '/activities/focus-airports' => ['type' => ['FocusAirport']],
+        '/activities/rosters' => ['type' => ['Roster', 'CuratedRoster'], 'subtype' => self::AREAS],
+        '/activities/tours' => ['type' => ['Tour'], 'subtype' => self::AREAS],
+        '/activities/slotted-events' => ['type' => ['SlottedEvent'], 'subtype' => self::AREAS],
+        '/activities/community-challenges' => ['type' => ['CommunityChallenge']],
+        '/activities/community-goals' => ['type' => ['CommunityGoal'], 'count_type' => ['passengers', 'freight', 'flights', 'distance', 'flight_time'], 'filters[].type' => self::FILTERS],
     ];
 
     /**

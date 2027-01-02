@@ -25,7 +25,13 @@ describe('the setup', () => {
     assert.ok(!(await page.run('document.documentElement.outerHTML')).includes(code.slice(0, 9)), 'the code is only in its file');
     await page.run(fill('Setup code', 'ABCD-EFGH')); await page.run(press('Start setup'));
     await page.until(`${text('.code-field')}.includes('This code isn’t right')`);
-    await page.run(fill('Setup code', ` ${code.toLowerCase().replaceAll('-', ' ')} `)); await page.run(press('Start setup'));
+    // An old code is replaced, and the page says so.
+    s.store('setup-code', { ...s.stored('setup-code'), until: 1 });
+    await page.run(fill('Setup code', code)); await page.run(press('Start setup'));
+    await page.until(`${text('.code-field')}.includes('This code has expired.')`);
+    const fresh = s.stored('setup-code').setup_code;
+    assert.notEqual(fresh, code);
+    await page.run(fill('Setup code', ` ${fresh.toLowerCase().replaceAll('-', ' ')} `)); await page.run(press('Start setup'));
     await page.until(`${heading} === 'Is your server ready?' && document.querySelectorAll('.check-rows li').length === 7 && !document.querySelector('.is-waiting')`);
     assert.ok(!(await page.run(text('.check-rows'))).includes('can be opened from the web.'));
     await page.run(press('Continue')); await page.until(`${heading} === 'Connect Debrief to vAMSYS'`);
@@ -113,6 +119,7 @@ describe('without the code', () => {
   test('nothing can be read or saved', async () => {
     const s = servers.setup2;
     for (const body of ACTIONS) for (const token of [undefined, 'x', null]) assert.equal((await post('setup2', { ...body, token }))[0], 401, body.action);
+    assert.deepEqual((await post('setup2', { action: 'code', code: 'x' }))[1], { error: 'wrong' });
     for (const headers of [{ Origin: 'https://evil.example' }, { 'Sec-Fetch-Site': 'cross-site' }]) assert.equal((await post('setup2', { action: 'blocked' }, headers))[0], 403);
     assert.equal(s.stored('settings'), null);
     assert.equal(s.stored('setup-code'), null, 'no code before private files were checked');
@@ -121,7 +128,7 @@ describe('without the code', () => {
   test('no code is written while private files can be opened', async () => {
     const s = servers.setup2;
     const [, { ask, id }] = await post('setup2', { action: 'blocked' });
-    assert.ok(ask.every((address) => /^\/var\/probe-[0-9a-f]{16}\.txt$/.test(address)), ask.join());
+    assert.ok(ask.every((address) => /^\/var\/probe-visitor-[0-9a-f]{16}\.txt$/.test(address)), ask.join());
     assert.ok(existsSync(join(s.app, ask[0])));
     const { readFileSync } = await import('node:fs');
     assert.deepEqual(await post('setup2', { action: 'blocked-seen', id, text: readFileSync(join(s.app, ask[0]), 'utf8') }), [200, { blocked: 'private' }]);
@@ -129,5 +136,21 @@ describe('without the code', () => {
     assert.equal(s.stored('setup-code'), null);
     for (const wrong of [id, 'x', '../../custom/config']) assert.deepEqual((await post('setup2', { action: 'blocked-seen', id: wrong, text: '' }))[1], { blocked: 'private' }, 'an answer nobody asked for');
     assert.equal(s.stored('setup-code'), null);
+  });
+  test('only the person with the code decides whether private files are closed', async () => {
+    const s = servers.setup2;
+    const [, { id }] = await post('setup2', { action: 'blocked' });
+    assert.deepEqual((await post('setup2', { action: 'blocked-seen', id, text: '' }))[1], { blocked: null });
+    assert.equal(s.stored('checks'), null, 'somebody said so, without the code');
+    const answer = await fetch(`${s.url}api/setup.php`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: s.url.slice(0, -1) }, body: JSON.stringify({ action: 'code', code: s.stored('setup-code').setup_code }) });
+    const { token } = await answer.json();
+    const Cookie = answer.headers.get('set-cookie').split(';')[0];
+    const rows = async () => (await post('setup2', { action: 'checks', token }, { Cookie }))[1].rows.find(({ name }) => name === 'Private files').kind;
+    assert.equal(await rows(), 'problem');
+    const [, asked] = await post('setup2', { action: 'blocked', token }, { Cookie });
+    assert.deepEqual((await post('setup2', { action: 'blocked-seen', token, id: asked.id, text: '' }, { Cookie }))[1], { blocked: null });
+    assert.equal(await rows(), 'fine');
+    await post('setup2', { action: 'blocked-seen', id: 'x', text: '' });
+    assert.equal(await rows(), 'fine', 'a stranger can’t stop the setup either');
   });
 });
