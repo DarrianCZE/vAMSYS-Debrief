@@ -334,7 +334,8 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn and zoom the globe on an old phone: it stays smooth, and taps and swipes still change the slide
 - [x] Zoom the map with two fingers on a real phone (2 January 2027, in the live version)
-- [ ] Share the summary and the picture of all slides on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari. Does the phone's share menu open for both?
+- [x] Share pictures on iPhone and on desktop (2 January 2027: it works well)
+- [ ] Share the summary and the picture of all slides on Android, with and without the name. Does the phone's share menu open for both? If possible, also try the browsers that weren't used on iPhone and desktop: Chrome, Edge, Firefox and Safari
 - [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
 - [ ] On the real hosting: repair an interrupted update by hand
 - [ ] On the real hosting: go back after a release was withdrawn. Possible only from the release after 0.13.2 on, because 0.13.2 is the oldest safe version
