@@ -77,15 +77,17 @@ describe('files', () => {
     await page.until('saved.length === 2 && saved[1].name');
     await page.run(click('Save all as PDF'));
     await page.until('window.printed');
-    assert.deepEqual(await page.run('saved.map((f) => [f.name, f.blob.type])'), [['Debrief 2026.png', 'image/png'], ['Debrief 2026.zip', 'application/zip']]);
+    assert.deepEqual(await page.run('saved.map((f) => [f.name, f.blob.type])'), [['Example Virtual Debrief 2026.png', 'image/png'], ['Example Virtual Debrief 2026.zip', 'application/zip']]);
     const png = Buffer.from(await page.run(bytes(0)), 'base64');
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 2337]);
     const files = unzip(Buffer.from(await page.run(bytes(1)), 'base64'));
     assert.equal(files.length, 15);
-    assert.deepEqual([files[0].name, files[4].name, files[14].name], ['01 Welcome.png', '05 Map of the year.png', '15 Summary.png']);
+    assert.deepEqual([files[0].name, files[4].name, files[14].name], ['01 Welcome', '05 Map of the year', '15 Summary'].map((name) => `Example Virtual Debrief 2026 - ${name}.png`));
     for (const { name, data } of files) assert.equal(data.toString('latin1', 1, 4) + data.readUInt32BE(16), 'PNG1080', name);
-    assert.equal(await page.run('printed.title'), 'Debrief 2026');
-    assert.match(await page.run('printed.text'), /It was the A320neo\./, 'the guess shows its answer');
+    assert.equal(await page.run('printed.title'), 'Example Virtual Debrief 2026');
+    // A missing part must be left out, not written as a word.
+    assert.deepEqual(await page.run(`(() => { const walk = document.createTreeWalker(document.querySelector('.print-pages'), NodeFilter.SHOW_TEXT); const all = []; while (walk.nextNode()) all.push(walk.currentNode.data.trim()); return [all.length > 50, all.filter((text) => /^(false|null|undefined|NaN)$/.test(text))]; })()`), [true, []]);
+    assert.match(await page.run('printed.text'), /It was the A20N\./, 'the guess shows its answer');
     assert.doesNotMatch(await page.run('printed.text'), /Save and share|Join our Discord|Take a guess/);
     assert.deepEqual(page.requests.slice(requests).filter((url) => !/^(blob|data):/.test(url)), []);
     clean(page);

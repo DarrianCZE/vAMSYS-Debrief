@@ -144,6 +144,7 @@ final class DemoPilots
             }
             foreach (self::LONG_NAMES['fleets'] as $fleet => $name) {
                 $fleets[$fleet]['name'] = $name;
+                $fleets[$fleet]['code'] = ''; // only then is the name of a fleet shown
             }
         }
         return new Names($airports, $fleets, $aircraft);

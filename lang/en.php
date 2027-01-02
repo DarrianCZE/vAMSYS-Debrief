@@ -171,7 +171,7 @@ return [
     'keep.saved' => 'Saved. Look in your downloads.',
     'keep.printed' => 'Choose “Save as PDF” in the print window.',
     'keep.failed' => 'That didn’t work in this browser. Try a screenshot instead.',
-    'file.name' => 'Debrief {year}',
+    'file.name' => '{va_name} Debrief {year}',
     'slide.welcome' => 'Welcome',
     'slide.flights' => 'Flights',
     'slide.distance' => 'Distance',

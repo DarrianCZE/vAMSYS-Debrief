@@ -40,6 +40,26 @@ describe('layout', () => {
       }
     });
   }
+  test('big numbers fit, whichever digits they have', async () => {
+    const page = await open('demo', '#screen=story&still=1', { width: 390, height: 844 });
+    await page.until(`${slideId} === 'welcome'`);
+    const wide = await page.run(`(async () => {
+      const { bigNumber } = await import('/assets/js/shapes.js');
+      const host = document.querySelector('.slide .body');
+      const out = [];
+      for (const [max, space] of [[168, 342], [168, 290], [130, 342], [112, 342], [104, 342], [104, 190], [220, 342]]) {
+        for (const text of ['1', '11', '77', '111', '148', '888', '\u2212111', '\u2212104', '\u2212444', '1,111', '4,444', '11,214', '11,111', '65,432', '88,888', '111,111', '444,444', '1,111,111', '4,444,444']) {
+          const element = bigNumber(text, max, space);
+          host.replaceChildren(element);
+          const range = document.createRange(); range.selectNodeContents(element);
+          const width = range.getBoundingClientRect().width;
+          if (width > space + 1) out.push(text + ' is ' + Math.round(width) + ' wide, with room for ' + space);
+        }
+      }
+      return out;
+    })()`);
+    assert.deepEqual(wide, []);
+  });
   test('everything to click has a name, and pictures a description', async () => {
     for (const path of ['#screen=story', '#screen=screens', 'staff/', 'setup/']) {
       const page = await open('demo', path);

@@ -102,13 +102,13 @@ test('ties are broken by flight time, then by the lower ID', function () use ($s
     $b = pirep(['id' => 10, 'flight_time' => 300, 'landing_rate' => -80, 'departure_time' => '2026-02-02T10:00:00+00:00', 'aircraft_id' => 100]);
     $s = $stats([$a, $b]);
     same([10, 10, 2], [$s->longestFlight()->id, $s->smoothestLanding()->id, $s->busiestMonth()['month']]);
-    same('J1', $s->aircraftTypes()[0]['code']);
+    same('J1', $s->aircraftTypes()[0]['name']);
     same('EX-AAA', $s->registrations(1)[0]['registration']);
     same('2026-02-02', $s->busiestDay()['day']);
 });
 test('fleets with the same type code are one type, named after the one flown most', function () use ($stats): void {
     $types = $stats([pirep(['aircraft_id' => 101]), pirep(['aircraft_id' => 101]), pirep(['aircraft_id' => 100]), pirep(['aircraft_id' => 102])])->aircraftTypes();
-    same([['code' => 'J1', 'name' => 'Jet One Cargo', 'count' => 3], ['code' => 'P1', 'name' => 'Prop', 'count' => 1]], $types);
+    same([['name' => 'J1', 'count' => 3], ['name' => 'P1', 'count' => 1]], $types, 'two fleets of one type count together, under its code');
 });
 test('names missing for too many flights skip the statistic', function () use ($stats): void {
     $with = static fn (int $known, int $unknown): array => [...array_map(static fn (): array => pirep(), range(1, $known)), ...array_map(static fn (): array => pirep(['aircraft_id' => 999]), range(1, $unknown))];

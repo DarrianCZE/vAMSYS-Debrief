@@ -129,7 +129,7 @@ test('without airline data, slides are skipped or show less', function () use ($
 });
 test('the guess has the right answer, and no tie', function () use ($story): void {
     $slides = $story('alex');
-    same($slides['aircraft']['types'][0]['name'], $slides['guess']['options'][$slides['guess']['answer']]);
+    same(['A20N', 'A20N', 'A20N'], [$slides['aircraft']['types'][0]['name'], $slides['guess']['options'][$slides['guess']['answer']], $slides['summary']['aircraft']], 'all three agree');
 });
 test('no thank-you message, no slide; no button, no button', function () use ($story): void {
     $slides = $story('alex', ['thanks' => ['message' => ' ', 'signed' => 'x'], 'button' => ['label' => 'x', 'url' => '']]);
@@ -195,8 +195,13 @@ test('aircraft names always come from the VA\'s own fleets, in the guess too', f
     $pireps = array_map(static fn (int $i): array => ['id' => $i, 'aircraft_id' => $i < 4 ? 10 : 20, 'departure_id' => 1, 'arrival_id' => 2, 'departure_time' => '2026-05-05T10:00:00Z', 'flight_time' => 60, 'status' => 'accepted'], range(1, 5));
     $stats = new YearStats($pireps, 2026, $names, new DateTimeZone('UTC'), $settings);
     $context = new SlideContext('Alex', 2026, $settings, $names, static fn (array $x): array => $x);
-    same(['Zeppelin NT', 'Flying Boat'], $registry->get('guess')->data($stats, $context)['options'], 'only types the pilot flew');
-    same(['Zeppelin NT', 'Flying Boat'], array_column($registry->get('aircraft')->data($stats, $context)['types'], 'name'));
+    same(['ZEPP', 'BOAT'], $registry->get('guess')->data($stats, $context)['options'], 'only types the pilot flew, as ICAO codes');
+    same(['ZEPP', 'BOAT'], array_column($registry->get('aircraft')->data($stats, $context)['types'], 'name'));
+    // Without codes, two fleets are still two types, and are shown by their names.
+    $fleets[1]['code'] = $fleets[2]['code'] = '';
+    $names = new Names([], $fleets, [10 => ['fleet_id' => 1, 'registration' => 'EX-AAA'], 20 => ['fleet_id' => 2, 'registration' => 'EX-BBB']]);
+    $data = $registry->get('guess')->data(new YearStats($pireps, 2026, $names, new DateTimeZone('UTC'), $settings), $context);
+    same([['Zeppelin NT', 'Flying Boat'], 0, 3], [$data['options'], $data['answer'], $data['count']]);
     foreach (['lang/en.php', 'slides/guess/Slide.php', 'slides/aircraft/Slide.php', 'public/assets/slides/guess.js', 'public/assets/slides/aircraft.js'] as $file) {
         yes(!preg_match('/A3\d0|A2\d0|7\d7-|Boeing|Airbus/', (string) file_get_contents(DEBRIEF_ROOT . "/$file")), "$file contains a fixed aircraft name");
     }

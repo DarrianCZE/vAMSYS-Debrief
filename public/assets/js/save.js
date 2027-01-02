@@ -5,8 +5,9 @@ import { drawStage } from './draw.js';
 import { brand } from './shapes.js';
 import { createZip } from './zip.js';
 
-const fileName = (ctx) => ctx.t('file.name', { year: ctx.year });
+/** A VA can have any name, but a file can't. */
 const safe = (name) => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+const fileName = (ctx) => safe(ctx.t('file.name', { va_name: ctx.va.name, year: ctx.year }));
 
 /** One slide in its final state. @param still leaves out what only makes sense on screen, such as buttons */
 export function stillPage({ data, module }, tone, ctx, still = true) {
@@ -73,7 +74,7 @@ export async function saveImages(story, ctx, withName, onProgress) {
       await new Promise((resolve) => setTimeout(resolve)); // lets the page show the progress
       const key = `slide.${slides[i].slide.id}`;
       const name = safe(ctx.t(key) === key ? slides[i].slide.id : ctx.t(key));
-      files.push({ name: `${String(i + 1).padStart(2, '0')} ${name}.png`, bytes: new Uint8Array(await (await png(drawStage(stage, canvas))).arrayBuffer()) });
+      files.push({ name: `${fileName(ctx)} - ${String(i + 1).padStart(2, '0')} ${name}.png`, bytes: new Uint8Array(await (await png(drawStage(stage, canvas))).arrayBuffer()) });
     }
   } finally {
     host.remove();

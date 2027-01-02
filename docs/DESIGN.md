@@ -226,7 +226,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Routes | Distinct pairs of two different airports, both directions together. A flight that starts and lands at the same airport is no route |
 | Most flown route | The pair with the most flights |
 | Registration | PIREP `aircraft_id` → names file → registration |
-| Aircraft type | PIREP `aircraft_id` → names file → fleet name and type code. Fleets with the same type code count as one type |
+| Aircraft type | PIREP `aircraft_id` → names file → ICAO type code of the fleet. All fleets with the same code count as one type and are shown by the code, never by the name of one fleet. Only a fleet without a code is shown by its name |
 | Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
@@ -275,7 +275,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 - **Length:** about 6 seconds per slide, roughly 90 seconds in total. The guess slide waits for a tap and can be skipped.
 - **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone. Everywhere, show the IATA code, and the ICAO code only for airports that have no other.
 - **Long names:** VAs choose the names of airports and aircraft themselves, and some are long. The IATA code is the large text, and the airport's name is small below it. Names of airports and aircraft can use two lines, then end with an ellipsis. Never break a word in the middle.
-- **Guess first:** the answers are the pilot's own top types in random order, with the names the VA gave its fleets. No aircraft name is built into the app. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
+- **Guess first:** the answers are the pilot's own top types in random order, as ICAO type codes, such as "B738", like on the aircraft slide and in the summary. No aircraft name or code is built into the app. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
 - **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name, because vAMSYS offers no list of a pilot's activities with names. Skip the slide if the pilot took part in none.
 - **Thank you:** skipped if the VA hasn't written a message.
 - **Summary:** "Save and share" opens the panel for the images and the PDF (section 9). The VA's own button, for example to its Discord or website, is an optional setting with its own switch. Without it, the last slide has only "Save and share".
@@ -585,11 +585,11 @@ The look is approved. Exact shapes are in [design/source/](design/source/README.
 - **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so that button and the messages about progress have no drawn design yet. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there. The globe is already a canvas and is copied as it is.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
 - **Image:** the summary as a PNG, in the proportions of a slide. Use the phone's share menu where available, and a download otherwise.
-- **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Debrief 2026.zip`, with numbered names such as `01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
+- **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Example Virtual Debrief 2026.zip`. Every picture has the VA's name, too, and a number, such as `Example Virtual Debrief 2026 - 01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
 - **PDF:** the browser's print window with a print stylesheet. Every slide of this pilot's story, one per page, in order and in its final state, with background colours and our font. Without progress bars, buttons and other things that only make sense on screen. The guess slide shows its answer.
 - PDF pages are 291 × 630 points, a little smaller than a slide, so that no white line shows at the edges. Firefox needs its own rule for the height of a page; the reason is in `save.css`. If the browser ignores that size, centre each slide on A4 without cutting anything off. If a browser can't print, hide the PDF button.
 - **Without the name:** with "Show my name" off, the name is nowhere in the file, its title or its file name. Every text with a name has a version without it (`.no_name` in the language file). A translation that lacks one falls back to the English version, never to the one with the name.
-- File name and page title are neutral, such as "Debrief 2026", because browsers can print them on the page.
+- File name and page title contain the VA and the year, such as "Example Virtual Debrief 2026", but never the pilot's name, because browsers can print them on the page.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
 ### Setup page, console settings and "Version" row

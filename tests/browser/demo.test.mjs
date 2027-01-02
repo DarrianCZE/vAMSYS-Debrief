@@ -47,7 +47,7 @@ describe('demo', () => {
     assert.equal(await page.run(slideId), 'guess');
     await page.run(`document.querySelector('.choice').focus()`);
     await page.key('Enter');
-    await page.until(`${text('.answer')}.includes('A320neo')`);
+    await page.until(`${text('.answer')}.includes('A20N')`);
     await page.until(`${slideId} === 'aircraft'`);
     for (let i = 0; i < 20; i++) await page.key('ArrowRight');
     assert.equal(await page.run(slideId), 'summary', 'nothing after the last slide');

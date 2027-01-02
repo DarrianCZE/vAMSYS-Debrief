@@ -43,7 +43,8 @@ export default {
         h('div', { class: 'map-facts on-secondary' },
           bigNumber(number(data.number), 104, 190),
           h('div', null, h('p', { class: 'map-routes' }, text.routes), h('p', { class: 'map-best' }, text.best), h('p', { class: 'map-best' }, text.flights)))),
-      hint, !still && reset);
+      hint);
+    if (!still) root.append(reset);
 
     const globe = createGlobe(canvas, {
       land: LAND, airports: data.airports, routes: data.routes, still,

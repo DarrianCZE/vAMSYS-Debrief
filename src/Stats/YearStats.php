@@ -136,30 +136,27 @@ final class YearStats
         return $this->enough($this->count($known));
     }
 
-    /** @return list<array{code: string, name: string, count: int}>|null null if too many names are missing */
+    /**
+     * By ICAO type code. A VA can have several fleets of one type, for example one for each livery or
+     * airline, and they all count together. So the name of a single fleet would be wrong here.
+     *
+     * @return list<array{name: string, count: int}>|null null if too many names are missing
+     */
     public function aircraftTypes(): ?array
     {
         $types = [];
-        $fleetNames = [];
         foreach ($this->flights as $f) {
             $type = $f->aircraftId === null ? null : $this->names->type($f->aircraftId);
             if ($type === null) {
                 continue;
             }
-            $code = strtoupper($type['code']);
-            self::add($types, $code, $f);
-            $fleetNames[$code][$type['name']] = ($fleetNames[$code][$type['name']] ?? 0) + 1;
+            // Without a code, only the name of the fleet says what it is.
+            self::add($types, strtoupper(trim($type['code'])) ?: $type['name'], $f);
         }
         if (!$this->covers($types)) {
             return null;
         }
-        return array_map(static function (array $type) use ($fleetNames): array {
-            // Several fleets can share a type. Show the name of the one flown most.
-            $names = $fleetNames[$type['id']];
-            ksort($names);
-            arsort($names);
-            return ['code' => (string) $type['id'], 'name' => (string) array_key_first($names), 'count' => $type['count']];
-        }, self::ranked($types));
+        return array_map(static fn (array $type): array => ['name' => (string) $type['id'], 'count' => $type['count']], self::ranked($types));
     }
 
     /** @return list<array{registration: string, count: int}>|null */
