@@ -14,4 +14,6 @@ enum Need
     case Badges;
     case AirportNames;
     case AircraftNames;
+    /** The airline's totals. They are loaded by staff and not during a visit, but the pilot is compared with them. */
+    case AirlineTotals;
 }

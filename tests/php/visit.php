@@ -10,43 +10,11 @@ use Debrief\Demo\DemoPilots;
 use Debrief\Names\{Download, FiguresFile, NamesFile};
 use Debrief\Slides\Need;
 use Debrief\Stats\AirlineYear;
-use Debrief\Vamsys\{Client, Failure, Http, PilotApi, Request, Response};
+use Debrief\Vamsys\{Client, Failure, PilotApi, Request, Response};
 use Debrief\Visit\Loader;
 
-/** Answers from a list of functions by path, and remembers every request. */
-final class FakeHttp implements Http
-{
-    /** @var list<Request> */
-    public array $asked = [];
+require_once dirname(__DIR__) . '/FakeHttp.php';
 
-    /** @param array<string, mixed> $answers path => data, a Response, or a function that gets the request */
-    public function __construct(public array $answers, public int $remaining = 90)
-    {
-    }
-
-    public function send(array $requests): array
-    {
-        $responses = [];
-        foreach ($requests as $key => $request) {
-            $this->asked[] = $request;
-            $answer = $this->answers[preg_replace('~^/api/v3/(pilot|operations)~', '', $request->path)] ?? new Response(404, self::json());
-            $answer = $answer instanceof Closure ? $answer($request) : $answer;
-            $responses[$key] = $answer instanceof Response ? $answer : new Response(200, self::json() + ['x-ratelimit-remaining' => (string) $this->remaining], json_encode($answer));
-        }
-        return $responses;
-    }
-
-    /** @return array<string, string> */
-    public static function json(): array
-    {
-        return ['content-type' => 'application/json; charset=utf-8'];
-    }
-
-    public function count(string $path): int
-    {
-        return count(array_filter($this->asked, static fn (Request $r): bool => str_ends_with($r->path, $path)));
-    }
-}
 /** Pages of a list. The cursor is the number of the first entry. */
 $pages = static fn (array $list, int $most = 100): Closure => static function (Request $r) use ($list, $most): array {
     $size = min($most, (int) $r->query['page[size]']);
@@ -375,9 +343,9 @@ test('no other call of vAMSYS is possible, above all none that reads single pilo
         return true;
     };
     $all = json_decode((string) @file_get_contents(DEBRIEF_ROOT . '/docs/vendor/operations-api.json'), true)['paths'] ?? [];
-    $allowed = ['/airports', '/fleet', '/fleet/7/aircraft', '/statistics/airline', '/statistics/general'];
+    $allowed = ['/airports', '/fleet', '/fleet/7/aircraft', '/statistics/airline', '/statistics/general', '/activities', '/activities/events', '/activities/focus-airports', '/activities/rosters', '/activities/tours', '/activities/slotted-events', '/activities/community-goals', '/activities/community-challenges'];
     // With the vAMSYS files in docs/vendor, this tries every path there is. They aren't in the repository.
-    foreach ([...array_keys($all), '/pilots', '/pilots/5', '/pireps', '/pireps/5', '/bookings', '/statistics/pilot', '/statistics/pilot/5', '/statistics/route/5', '/statistics/aircraft/5', '/statistics/fleet/5', '/statistics', '/transfers', ''] as $path) {
+    foreach ([...array_keys($all), '/pilots', '/pilots/5', '/pireps', '/pireps/5', '/bookings', '/statistics/pilot', '/statistics/pilot/5', '/statistics/route/5', '/statistics/aircraft/5', '/statistics/fleet/5', '/statistics', '/transfers', '/activities/registrations/5', '/activities/logbooks/5', '/activities/5', ''] as $path) {
         $path = preg_replace('/\{\w+\}/', '7', $path);
         same(in_array($path, $allowed, true), $ask("/api/v3/operations$path"), $path);
     }
@@ -387,7 +355,7 @@ test('no other call of vAMSYS is possible, above all none that reads single pilo
     foreach (['/api/v3/pilot/../operations/pilots', '/api/v3//operations/pilots', '/api/v3/Operations/pilots', '/api/v3/pilot/statistics', '/api/v3/pilot/pireps/5', '/', 'x', '@evil.example/'] as $path) {
         same(false, $ask($path), $path);
     }
-    foreach (['/oauth/token', '/api/v3/pilot/user', '/api/v3/pilot/profile', '/api/v3/pilot/pireps', '/api/v3/pilot/bookings', '/api/v3/pilot/badges', '/api/v3/pilot/activities/101/progress'] as $path) {
+    foreach (['/oauth/token', '/api/v3/pilot/user', '/api/v3/pilot/profile', '/api/v3/pilot/pireps', '/api/v3/pilot/bookings', '/api/v3/pilot/badges', '/api/v3/pilot/activities/101/progress', '/api/v3/pilot/activities/registrations', '/api/v3/pilot/rosters/personal'] as $path) {
         same(true, $ask($path), $path);
     }
 });

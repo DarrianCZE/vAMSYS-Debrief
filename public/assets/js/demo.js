@@ -1,4 +1,5 @@
 // Demo mode: made-up pilots, colour pairs and every screen, without vAMSYS.
+import { matchBrowser } from './browser-bar.js';
 import { createContext } from './context.js';
 import { h, pageData } from './dom.js';
 import { applyPalette } from './palette.js';
@@ -77,6 +78,7 @@ function show(screen) {
   current?.destroy?.();
   current = screen;
   app.replaceChildren(screen.element);
+  matchBrowser();
   return screen;
 }
 

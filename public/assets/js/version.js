@@ -1,5 +1,6 @@
 // The "Version" row of the staff console, the band for a withdrawn version, and the dialogs for
 // installing a version and going back. What really happens is up to "server", see console-demo.js.
+import { matchBrowser } from './browser-bar.js';
 import { h, reducedMotion } from './dom.js';
 import { ask, box, button, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
 
@@ -140,6 +141,7 @@ export function createVersion({ server, data, onClosed }) {
     asking = false;
     Object.assign(data.version, found);
     draw();
+    matchBrowser(); // a band can be new at the top
   }
 
   // --- Dialogs ------------------------------------------------------------------------------------

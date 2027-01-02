@@ -1,4 +1,5 @@
 // Plays the slides: progress bars, tapping, holding, swiping, keys and the pause button.
+import { matchBrowser } from './browser-bar.js';
 import { h, s, reducedMotion } from './dom.js';
 import { brand } from './shapes.js';
 
@@ -112,6 +113,7 @@ export function createStory(slides, ctx, { autoplay = true, onChange = () => {} 
       if (!first) slide.animate([{ transform: `translateX(${forward ? 12 : -12}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
     }
     updatePlayback();
+    if (element.isConnected) matchBrowser();
     onChange(index);
   }
 

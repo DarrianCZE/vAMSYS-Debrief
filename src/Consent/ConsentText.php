@@ -37,7 +37,7 @@ final readonly class ConsentText
 
         $heading = $texts->get('consent.heading', ['year' => $year]);
         $paragraphs = [
-            $texts->get('consent.load', ['va_name' => $vaName, 'data' => $list]),
+            $texts->get('consent.load', ['va_name' => $vaName, 'data' => $list]) . (in_array(Need::AirlineTotals, $needs, true) ? ' ' . $texts->get('consent.compare') : ''),
             $texts->get('consent.discard'),
             $texts->get('consent.use'),
             $texts->get('consent.withdraw'),

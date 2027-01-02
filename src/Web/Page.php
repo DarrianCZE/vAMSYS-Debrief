@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Debrief\Web;
 
+use Debrief\Look\Look;
+
 /** Headers, escaping and the frame of every page. */
 final class Page
 {
@@ -44,10 +46,13 @@ final class Page
     {
         $e = self::e(...);
         $assets = $root . DEBRIEF_ASSETS;
+        // The bar with the time on a phone has the right colour at once. From then on, browser-bar.js looks after it.
+        $primary = is_array($data['va'] ?? null) ? ($data['va']['primary'] ?? null) : null;
+        $bar = Look::isColour($primary) ? "<meta name=\"theme-color\" content=\"{$e($primary)}\">\n" : '';
         header('Content-Type: text/html; charset=utf-8');
         echo "<!doctype html>\n<html lang=\"{$e($language)}\">\n<head>\n<meta charset=\"utf-8\">\n"
             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
-            . "<meta name=\"robots\" content=\"noindex\">\n<title>{$e($title)}</title>\n"
+            . "$bar<meta name=\"robots\" content=\"noindex\">\n<title>{$e($title)}</title>\n"
             . "<link rel=\"icon\" href=\"{$e($assets)}/icon.svg\" type=\"image/svg+xml\">\n";
         foreach ($styles as $style) {
             echo "<link rel=\"stylesheet\" href=\"{$e($assets)}/css/{$e($style)}.css\">\n";

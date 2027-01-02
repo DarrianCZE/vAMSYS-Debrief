@@ -82,6 +82,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Names file: airports with their positions, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
 | Figures of the airline for one year: the year, accepted PIREPs, average landing rate, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
+| Shape of the vAMSYS API: names and types of fields, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
 | Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
@@ -168,6 +169,15 @@ Only these may be called, and nothing else on the internet.
 | `POST /oauth/token` (client credentials) | 1 |
 | `GET /airports` with one entry | 1 |
 
+**When somebody checks the vAMSYS API** (see "Check of the vAMSYS API" below). Never because of a pilot's visit.
+
+| Call | Count |
+|---|---|
+| With the Operations API client: a token, one page each of airports, fleets and aircraft, and the two totals | 6 |
+| `GET /activities` and the lists of its seven types, with past ones | 8, and up to 4 more pages |
+| With the staff member's own login: a token, name, profile, and one page each of PIREPs, bookings, badges, `GET /activities/registrations` and `GET /rosters/personal` | 8 |
+| `GET /activities/{id}/progress` | up to 12 |
+
 **When the owner runs `php tools/airline-check.php`** on their own computer, to answer the open questions in VAMSYS-API.md. It isn't part of a release.
 
 | Call | Count |
@@ -204,6 +214,18 @@ The limit is 100 requests per minute per airline, shared with all the VA's other
 - On `429`, or if required calls can't finish, show "It's busy, please try again in a minute". Never show partial numbers as if they were complete.
 - Set timeouts per call as well. Measure how long a heavy flyer takes, because shared hosts often stop requests after 30 to 60 seconds.
 - Advise VAs to announce Debrief to pilots in groups.
+
+### Check of the vAMSYS API
+
+vAMSYS marks most of its API as experimental, so it can change at any time. Three things notice that:
+
+- **A live check** (`src/Check/`) compares real answers with what Debrief needs (`Expected.php`) and with the last check on the same installation. It finds missing and new fields, other types, and new words, such as another status or kind of activity.
+- **Its report** is plain text that can be given to others, for example to fix Debrief. It has names and types of fields, numbers of entries and a few fixed words, but never a value, a name, an ID, a flight or a secret.
+- **An automated test** compares `Expected.php` with the vAMSYS files in `docs/vendor/`, if they are there. Whoever downloads newer files sees at once what matters to us.
+
+For the next comparison, `var/api-shape.php` keeps the names and types of the fields, the day, and the IDs and kinds of up to 12 past activities.
+
+The part for the Operations API can be run with `php tools/api-check.php`. The part with a staff member's login is built, too, but can't be started yet: both will be in the console under "Debug tools", which waits for its design.
 
 ### Queue
 
@@ -340,6 +362,16 @@ Needs at least 5 flights; otherwise skip the slide.
 - **Missing data:** the rule is skipped and the next one is tried. For aircraft types and single aircraft, this is the coverage limit in section 6.
 - **Shuttle Star:** a flight back to its departure airport is no route, but stays in the total.
 - **Feather Touch:** the share is of the landings that count, not of all flights. Negative rates harder than `landing_above_fpm` count. −149 is softer than −150, and −150 isn't.
+
+### All activities (planned)
+
+Requested by the owner: besides the featured activities, a slide with every kind of vAMSYS activity and how many the pilot took part in: events, focus airports, tours, rosters, curated rosters, personal rosters, community goals, community challenges and slotted events. Kinds without one aren't shown. The top activity appears with its banner, if it has one. Not built yet, because of these facts:
+
+- **Nothing in a flight says which activity it belonged to,** and the Pilot API has no list of what a pilot took part in. It has to be asked for each activity, with one request. A busy VA can have more than 100 activities in a year, but all VA tools together have 100 requests a minute.
+- **The plan:** staff download the list of activities with the airline data. During a visit, only activities are asked for that fit the pilot's flights by date and airports, and never more than a fixed number.
+- It is unverified whether progress stays available after an activity has ended, and how the lists look in reality. The check above answers both. Build the slide only after that.
+- Banners are on another server. The browser must not load them from there, because that server would learn who opens Debrief. So our server would download them together with the list.
+- Personal rosters are new pilot data, so the consent text has to change.
 
 ### You and the airline
 
@@ -762,6 +794,7 @@ Also approved as built:
 ### Behaviour
 
 - Mobile first. On desktop, a centred portrait card.
+- **The bars of the browser,** such as the one with the time and battery on a phone, have the colour at the top of the slide or page (owner's decision). Older versions of Safari and most other browsers use `theme-color`. Safari since iOS 26 uses the background of the page, so `browser-bar.js` sets both.
 - Progress bars, auto-advance, tap left/right, hold to pause, swipe, arrow keys, and a visible pause button.
 - Original design: no Spotify branding or copied layouts, and don't use the word "Wrapped".
 - Respect `prefers-reduced-motion`. Target WCAG 2.2 AA, with keyboard and screen-reader support.

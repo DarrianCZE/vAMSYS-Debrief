@@ -33,7 +33,7 @@ use Debrief\\Slides\\{Need, Slide, SlideContext};
 use Debrief\\Stats\\YearStats;
 defined('DEBRIEF_ROOT') || exit;
 return new class implements Slide {
-    public function needs(): array { return [Need::Pireps]; }
+    public function needs(): array { return [Need::Pireps, Need::AirlineTotals]; }
     public function data(YearStats $stats, SlideContext $context): ?array { return $stats->comparison($context->airline); }
 };`,
   'custom/slides/airline/slide.js': `const say = (d, { t, percent }) => [d.softer && t('airline.landings', { percent: percent(d.softer) }), d.one_in && t('airline.share', { count: d.one_in })].filter(Boolean).join(' ');

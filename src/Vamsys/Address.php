@@ -17,8 +17,9 @@ final class Address
      * could read the data of every pilot, so a path that isn't here is never sent, whoever asks for it.
      */
     private const ALLOWED = '~^(/oauth/token'
-        . '|' . self::PILOT . '/(user|profile|pireps|bookings|badges|activities/-?\d+/progress)'
-        . '|' . self::OPERATIONS . '/(airports|fleet|fleet/\d+/aircraft|statistics/airline|statistics/general))$~D';
+        . '|' . self::PILOT . '/(user|profile|pireps|bookings|badges|activities/-?\d+/progress|activities/registrations|rosters/personal)'
+        . '|' . self::OPERATIONS . '/(airports|fleet|fleet/\d+/aircraft|statistics/airline|statistics/general|activities'
+        . '|activities/(events|focus-airports|rosters|tours|slotted-events|community-goals|community-challenges)))$~D';
 
     public static function isAllowed(string $path): bool
     {

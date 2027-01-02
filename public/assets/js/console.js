@@ -1,6 +1,7 @@
 // The staff console: the main switch, the first page, the settings sections, and the login.
 // Everything that needs the server goes through "server", so the demo can use a made-up one.
 import { createAppearance } from './appearance.js';
+import { matchBrowser } from './browser-bar.js';
 import { SECTIONS, WHILE_ON, fileBox } from './console-sections.js';
 import { h } from './dom.js';
 import { applyPalette, palette } from './palette.js';
@@ -47,6 +48,7 @@ export function createConsole(root, { server, data }) {
   function place(element, focus = true) {
     root.replaceChildren(element);
     scrollTo(0, 0);
+    matchBrowser();
     if (focus) [...element.querySelectorAll('[data-heading]')].find((entry) => entry.offsetParent !== null)?.focus();
   }
   /** A withdrawn version is the first thing on every page. */

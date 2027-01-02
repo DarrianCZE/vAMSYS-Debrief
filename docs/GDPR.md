@@ -44,9 +44,15 @@ Staff can download airports, fleets, aircraft and two totals of the airline. The
 
 **An average of few people can reveal one of them.** In an airline with two pilots, each could work out the other's figures. So nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. VAs can't change these limits. Rankings, percentiles and positions stay out: they would need the data of pilots who never agreed.
 
-The comparison loads no new data about the pilot, but it is a new use of their landing rates and number of flights. So the consent text and the VA's privacy policy must mention it before the slide can be switched on.
+The comparison loads no new data about the pilot, but it is a new use of their landing rates and number of flights. So the consent text mentions it while the slide is on, and the VA's privacy policy must, too.
 
 The map of the year needs nothing more. It is drawn from the flights the pilot has agreed to, already loaded for the other slides, and the airports' positions. The browser gets each route only once, with its number of flights and without dates. The recorded path of a flight is never requested, and turning the globe sends nothing.
+
+## Check of the vAMSYS API
+
+The check notices when vAMSYS changes its API. One part uses the airline's client and sees nothing about pilots. The other part uses the login of the staff member who starts it, and loads only their own data: profile, flights, bookings, badges, registrations, rosters and activity progress. That data is in memory for a few seconds, only to look at its form. The report and the file for the next check have names and types of fields, but no value, name or ID of a person.
+
+The staff member must be told what is loaded and agree before the second part starts. It must never be started with a pilot's login.
 
 ## Saved and shared Debriefs
 
@@ -92,6 +98,8 @@ Default text:
 
 > **Your {year} Debrief**
 > To create it, {va_name} will load your first name, flights and activity progress from vAMSYS, and use your browser's time zone. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page ends our use of it. If you save or share your Debrief, that copy is yours and stays wherever you put it. You can also withdraw access in vAMSYS at any time.
+
+With "You and the airline", one more sentence says that the pilot's average landing rate and number of flights are compared with the airline's totals.
 
 List only the data the chosen slides really use. The text is put together from the active slides: bookings appear only with the passenger or cargo slide, and the pilot profile and badges only with the badge slide.
 

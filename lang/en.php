@@ -6,6 +6,8 @@ return [
 
     'consent.heading' => 'Your {year} Debrief',
     'consent.load' => 'To create it, {va_name} will load {data} from vAMSYS, and use your browser’s time zone.',
+    // Right after the sentence before, and only with the slide "You and the airline".
+    'consent.compare' => 'It also compares your average landing rate and your number of flights with the totals of the whole airline.',
     'consent.discard' => 'vAMSYS also sends your surname and email address with the login; we discard them immediately.',
     'consent.use' => 'We use the data only for this presentation and don’t store it. Closing the page ends our use of it. If you save or share your Debrief, that copy is yours and stays wherever you put it.',
     'consent.withdraw' => 'You can also withdraw access in vAMSYS at any time.',

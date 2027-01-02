@@ -47,6 +47,17 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Until the slide is built, neither the story nor the console shows it or its texts
 - The owner's check shows only the airline's figures, and never the secret or token
 
+**Check of the vAMSYS API**
+- A missing field, another type, a new field and a new word are found, and reported once; a small or empty sample is no change
+- The report and the saved shape never contain a value, a name, an ID, the secret, a token or the text of an error
+- Calls that fail are in the report, and the others go on
+- The fields Debrief needs are compared with the files in `docs/vendor/`. Without these files, the test is listed as skipped
+- Registrations and logbooks, which name pilots, can't be asked for
+
+**The bars of the browser**
+- On a phone, they have the colour of the first row of pixels on every slide, screen, and page of the console and the setup, in several colour pairs; around the card on a large screen, they are grey
+- By hand, because only a real phone shows it: Safari and Brave on iOS, Chrome and Firefox on Android
+
 **Names refresh**
 - Only the allowed fields are written
 - An interrupted or failed refresh leaves the old file unchanged
@@ -244,6 +255,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot who has many flights; note the time and number of requests
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
+- [ ] Look at the bar with the time and battery on iPhone and Android, in Safari, Brave, Chrome and Firefox, while the slides change
+- [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
 - [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, and answer question 16 in VAMSYS-API.md
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background

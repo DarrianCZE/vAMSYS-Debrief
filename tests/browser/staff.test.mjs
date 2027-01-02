@@ -235,6 +235,7 @@ describe('inside', () => {
       s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` }); s.asked();
       const pilot = await open('compared', '');
       await pilot.until(`document.querySelector('[data-screen=consent]') !== null`);
+      assert.match(await pilot.run(text('main')), /It also compares your average landing rate and your number of flights with the totals of the whole airline\./);
       await pilot.run(press('Agree and continue'));
       await pilot.until(`document.querySelector('#yes') !== null`);
       await pilot.run(`document.querySelector('#yes').click()`);

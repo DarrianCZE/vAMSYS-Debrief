@@ -135,6 +135,13 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 
 The three lists use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
 
+**Activities.** So far only used by the check of the API (DESIGN.md, section 5).
+
+- `GET /activities` lists every kind together: `id`, `type`, `subtype`, `name`, `description`, `image`, `image_dark`, `start`, `end`, `detail_url`. Past ones are left out unless `filter[include_past]` is set.
+- Each kind has its own list with more details, such as the airports: `/activities/events`, `focus-airports`, `rosters` (also curated ones), `tours`, `slotted-events`, `community-goals` and `community-challenges`.
+- The documented types are `Event`, `FocusAirport`, `Tour`, `Roster`, `CuratedRoster`, `CommunityGoal`, `CommunityChallenge` and `SlottedEvent`. Personal rosters aren't activities. They are in the Pilot API, `GET /rosters/personal`, with their legs and the day they were made.
+- **Never used:** `/activities/registrations/{id}` and `/activities/logbooks/{id}`, which name pilots.
+
 **The two statistics** return one object in `data`, without pages.
 
 - `/statistics/airline` needs `from` and `to`. The documentation calls both days inclusive and gives `2025-01-01` as an example, although it names the format "date-time". We send plain dates. The answer repeats the period in `period.from` and `period.to`.
@@ -174,6 +181,12 @@ Confirm these in a live test. Until then, the app must handle either answer.
     - in which form `period` comes back, and whether both days are included, in UTC
     - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count
     - whether `accepted` also includes PIREPs with the status `complete`
+
+17. For the slide with all activities. `php tools/api-check.php` answers the first two, and the check with a staff login the others:
+    - whether `GET /activities` with `filter[include_past]=true` returns all activities of a year, and how many that are
+    - how `criteria` and `legs` are built, and where the banners are
+    - whether `GET /activities/{id}/progress` still answers for activities that have ended, and with which `status`
+    - whether personal rosters stay after they were flown, or after a year
 
 **Measured in the live test on 1 January 2027:** one page of 100 PIREPs took 0.5 seconds.
 

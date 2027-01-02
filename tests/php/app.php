@@ -154,6 +154,17 @@ test('"You and the airline" has its place and texts, but nobody sees it before i
     same(false, str_contains(json_encode([$page['settings'], array_keys($page['texts'])]), 'airline'));
     yes(isset($page['texts']['landing.heading'], $page['texts']['slide.landing'], $page['texts']['consent.load']), 'all other texts are there');
 });
+test('the consent text mentions the comparison only while its slide is on', function (): void {
+    $sentence = 'It also compares your average landing rate and your number of flights with the totals of the whole airline.';
+    $build = static fn (array $needs, array $own = []): ConsentText => ConsentText::build(Texts::load('en', $own), $needs, 'Example Virtual', 2026, 'https://example.com/privacy');
+    [$without, $with] = [$build([Need::Pireps]), $build([Need::Pireps, Need::AirlineTotals])];
+    same("{$without->paragraphs[0]} $sentence", $with->paragraphs[0], 'right after the first sentence');
+    same(array_slice($without->paragraphs, 1), array_slice($with->paragraphs, 1));
+    yes($without->version !== $with->version, 'pilots must agree again');
+    yes(!str_contains(implode(' ', $build([Need::Pireps, Need::Bookings, Need::Activities, Need::Badges])->paragraphs), 'compares'), 'not for other slides');
+    // VAs who don't use the slide keep the version their pilots know.
+    same($without->version, $build([Need::Pireps], ['consent.compare' => 'x'])->version);
+});
 test('the comparison says "average" and never ranks anybody', function (): void {
     $texts = Texts::load('en')->all();
     yes(str_contains($texts['airline.landings'], 'average'), $texts['airline.landings']);
@@ -249,7 +260,7 @@ test('the guess has the right answer, and no tie', function () use ($story): voi
 test('the privacy policy guide covers everything a slide can load', function () use ($registry): void {
     $guide = (string) file_get_contents(DEBRIEF_ROOT . '/docs/PRIVACY-POLICY.md');
     // Names come from the airline data and aren't about people.
-    $lines = ['FirstName' => 'first name', 'Pireps' => 'flights (PIREPs)', 'Bookings' => '**Bookings:**', 'Activities' => '**Activities:**', 'Badges' => '**Badges:**', 'AirportNames' => '', 'AircraftNames' => ''];
+    $lines = ['FirstName' => 'first name', 'Pireps' => 'flights (PIREPs)', 'Bookings' => '**Bookings:**', 'Activities' => '**Activities:**', 'Badges' => '**Badges:**', 'AirlineTotals' => '**Comparison:**', 'AirportNames' => '', 'AircraftNames' => ''];
     foreach (Need::cases() as $need) {
         yes(isset($lines[$need->name]) && ($lines[$need->name] === '' || str_contains($guide, $lines[$need->name])), "$need->name is missing in docs/PRIVACY-POLICY.md");
     }

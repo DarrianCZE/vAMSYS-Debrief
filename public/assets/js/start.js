@@ -1,6 +1,7 @@
 // What pilots see: closed, consent, queue, login, loading and the slides. Nothing is asked of any
 // server before the pilot agrees, and the slides exist only in this page's memory.
 import { ask, askLines } from './api.js';
+import { matchBrowser } from './browser-bar.js';
 import { createContext } from './context.js';
 import { pageData } from './dom.js';
 import { forget, goToLogin, recall, remember, returnedLogin } from './login.js';
@@ -24,6 +25,7 @@ function show(view) {
   current?.destroy?.();
   current = view;
   app.replaceChildren(view.element);
+  matchBrowser();
   // Screen readers start at the new heading.
   const heading = view.element.querySelector('h1');
   heading?.setAttribute('tabindex', '-1');

@@ -2,6 +2,7 @@
 // the server goes through "server", so the demo can use a made-up one.
 import { createAppearance } from './appearance.js';
 import { h, s, reducedMotion } from './dom.js';
+import { matchBrowser } from './browser-bar.js';
 import { applyPalette, palette } from './palette.js';
 import { FULL_ADDRESS, NO_STAFF, PRIVACY_ERROR, clientError, createCodeEntry, createSecretForm, createStaffList, fullStands, sideStand } from './setup-parts.js';
 import { box, button, code, field, isUrl, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
@@ -40,6 +41,7 @@ export function createSetup(root, { server, preview, colours }) {
   function show(page, focus = true) {
     root.replaceChildren(page);
     scrollTo(0, 0);
+    matchBrowser();
     if (!focus) return;
     const heading = [...page.querySelectorAll('[data-heading]')].find((element) => element.offsetParent !== null);
     heading?.focus();
