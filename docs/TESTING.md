@@ -234,6 +234,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn the globe on an old phone: it stays smooth, and taps and swipes still change the slide
 - [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
-- [ ] On the real hosting: update, go back, and repair an interrupted update by hand
+- [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
+- [ ] On the real hosting: go back after a release was withdrawn, and repair an interrupted update by hand
 
 - [ ] Answer the unverified list in VAMSYS-API.md and update the documents. Use no real pilot data in the repository
