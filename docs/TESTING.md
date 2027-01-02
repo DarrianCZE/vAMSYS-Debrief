@@ -300,8 +300,8 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 ## Live test checklist (owner only)
 
 - [x] Before anything else: the privacy policy is updated and online, as described in PRIVACY-POLICY.md (2 January 2027)
-- [ ] After updating to 0.13.2: run the security check, turn Debrief on and off, and use "I can't log in any more" up to the point where the setup code is accepted
-- [ ] Run the check under "Debug tools" again with 0.13.2. Does the report have "(unknown name)"? Then compare our list in `src/Check/Fields.php` with the documentation of vAMSYS
+- [x] After updating to 0.13.2: run the security check, turn Debrief on and off, and use "I can't log in any more" up to the point where the setup code is accepted (2 January 2027: all three work, and the files in `var/` are readable only for the owner of the hosting account)
+- [x] Run the check under "Debug tools" again with 0.13.2. Does the report have "(unknown name)"? Then compare our list in `src/Check/Fields.php` with the documentation of vAMSYS (2 January 2027: nothing is missing. Only the formatting inside one airport's information text has unknown names. The documentation doesn't list them, and Debrief doesn't need them, so the list stays as it is)
 - [x] Run the security check, and try to open the private files in a browser yourself (2 January 2027: they can't be opened)
 - [ ] Log in to the console with a staff and a non-staff account
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
