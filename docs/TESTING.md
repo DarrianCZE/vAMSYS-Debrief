@@ -303,8 +303,9 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] After updating to 0.13.2: run the security check, turn Debrief on and off, and use "I can't log in any more" up to the point where the setup code is accepted (2 January 2027: all three work, and the files in `var/` are readable only for the owner of the hosting account)
 - [x] Run the check under "Debug tools" again with 0.13.2. Does the report have "(unknown name)"? Then compare our list in `src/Check/Fields.php` with the documentation of vAMSYS (2 January 2027: nothing is missing. Only the formatting inside one airport's information text has unknown names. The documentation doesn't list them, and Debrief doesn't need them, so the list stays as it is)
 - [x] Run the security check, and try to open the private files in a browser yourself (2 January 2027: they can't be opened)
-- [ ] Log in to the console with a staff and a non-staff account
-- [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
+- [x] Log in to the console with a staff and a non-staff account (2 January 2027: the second one only sees that they aren't on the staff list)
+- [x] With the switch off, check that a normal pilot sees only the closed screen (2 January 2027)
+- [ ] With the switch off, test as staff with "View my Debrief"
 - [x] Turn it off while another person is in the queue or loading (2 January 2027: the page says that Debrief has just closed and that nothing was kept)
 - [x] Log in and check that the consent page shows the right scopes and privacy policy (2 January 2027)
 - [x] Compare flights and hours with Phoenix. Until 0.11.0, the hours were too low in airlines that credit taxiing (2 January 2027: a whole year was compared flight by flight, and both are right)
