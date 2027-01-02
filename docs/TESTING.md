@@ -67,6 +67,11 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - On a phone, they have the colour of the first row of pixels on every slide, screen, and page of the console and the setup, in several colour pairs; around the card on a large screen, they are grey
 - By hand, because only a real phone shows it: Safari and Brave on iOS, Chrome and Firefox on Android
 
+**Aircraft, focus frame and tab title**
+- Nose, middle and tail of each aircraft are on its line or band, on phones, low windows, large screens, and in saved pictures
+- Headings that get the focus show no frame, and controls do
+- The tab has the VA's name once, also if the page title contains it
+
 **Names refresh**
 - Only the allowed fields are written
 - An interrupted or failed refresh leaves the old file unchanged
@@ -264,7 +269,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot who has many flights; note the time and number of requests
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
-- [ ] Look at the bar with the time and battery on iPhone and Android, in Safari, Brave, Chrome and Firefox, while the slides change
+- [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
+- [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
 - [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, and answer question 16 in VAMSYS-API.md
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit

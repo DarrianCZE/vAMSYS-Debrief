@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { clean, open, servers, slideId, start } from './helpers.mjs';
 
-start('demo', 'long');
+start('demo', 'long', 'closed');
 
 describe('layout', () => {
   // Text that leaves the screen on the left or right, or is cut off at the bottom without a way to scroll.
@@ -59,6 +59,22 @@ describe('layout', () => {
       return out;
     })()`);
     assert.deepEqual(wide, []);
+  });
+  test('headings that get the focus for screen readers show no frame, and controls still do', async () => {
+    const frame = `(() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.tagName, s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, s.boxShadow !== 'none']; })()`;
+    for (const [server, path] of [['closed', ''], ['demo', 'staff/#state=login'], ['demo', 'staff/#state=titles'], ['demo', 'setup/#state=code'], ['demo', '#screen=panel']]) {
+      const page = await open(server, path, { width: 390, height: 844 });
+      await page.until(`document.querySelectorAll('h1, h2').length > 0`);
+      // Like Safari, which shows the frame although nobody used a key: here, one key first.
+      await page.key('Shift');
+      await page.run(`[...document.querySelectorAll('[tabindex="-1"]')].filter((e) => e.offsetParent && e.matches('h1, h2, p')).at(-1).focus()`);
+      assert.deepEqual(await page.run(frame), [await page.run('document.activeElement.tagName'), false, false], path);
+      assert.match(await page.run('document.activeElement.tagName'), /^(H1|H2|P)$/);
+    }
+    const page = await open('demo', '#screen=consent', { width: 390, height: 844 });
+    await page.until(`document.querySelector('[data-screen=consent]') !== null`);
+    await page.key('Tab');
+    assert.deepEqual((await page.run(frame)).slice(1), [true, true]);
   });
   test('everything to click has a name, and pictures a description', async () => {
     for (const path of ['#screen=story', '#screen=screens', 'staff/', 'setup/']) {

@@ -1,7 +1,6 @@
 /* The setup page. First the phone, then wide windows from 1000 pixels. */
 .setup-page { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 100dvh; background: #ffffff; color: var(--ink); }
 .setup-page h1, .setup-page h2 { text-wrap: balance; }
-.setup-page h1:focus, .setup-page h2:focus { outline: none; box-shadow: none; }
 .only-wide { display: none; }
 
 /* Setup code, and what blocks it */
@@ -111,7 +110,6 @@
 .is-done-page .full-name { color: var(--on-secondary); }
 .full-page main { position: relative; margin-top: auto; padding-top: 400px; }
 .full-page h1 { font-size: 46px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; text-wrap: balance; }
-.full-page h1:focus { outline: none; box-shadow: none; }
 .full-page main > .symbol { --sym: var(--on-primary); --cut: var(--primary); width: 40px; height: 40px; }
 .full-page .symbol + h1 { margin-top: 16px; font-size: 40px; }
 .full-page p { max-width: 520px; margin-top: 14px; font-size: 18px; line-height: 1.45; font-weight: 600; }

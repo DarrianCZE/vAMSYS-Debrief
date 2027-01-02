@@ -19,6 +19,62 @@ export const path = (d, className, props) => s('path', { d, class: className, ..
 
 export const plane = (className, transform) => path(PLANE, className, { transform });
 
+// Curves have four points [x, y], like C in a path: start, two handles and end.
+const between = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** The part of a curve from a to b, which are between 0 and 1. */
+function part(curve, a, b) {
+  const cut = ([p, q, r, s], t) => {
+    const [pq, qr, rs] = [between(p, q, t), between(q, r, t), between(r, s, t)];
+    const [left, right] = [between(pq, qr, t), between(qr, rs, t)];
+    const middle = between(left, right, t);
+    return [[p, pq, left, middle], [middle, right, rs, s]];
+  };
+  return cut(cut(curve, b)[0], a / b)[1];
+}
+const draw = ([p, q, r, s]) => `M${p} C${q} ${r} ${s}`;
+/** Two places on a curve, before and after a point, with this distance between them. */
+function around(curve, at, distance) {
+  let [near, far] = [0, Math.min(at, 1 - at)];
+  const ends = (d) => { const [a, , , b] = part(curve, at - d, at + d); return [a, b]; };
+  for (let i = 0; i < 30; i++) {
+    const middle = (near + far) / 2;
+    const [a, b] = ends(middle);
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < distance) near = middle;
+    else far = middle;
+  }
+  return { a: at - near, b: at + near, ends: ends(near) };
+}
+
+/**
+ * A plane that flies along a thin line, with its nose and tail exactly on it. The line has a gap there.
+ * @param at where on the curve, from 0 to 1, in the direction of flight
+ */
+export function planeOnLine(curve, at, scale, lineClass, planeClass) {
+  const { ends: [back, front] } = around(curve, at, 33 * scale);
+  const gap = around(curve, at, 33 * scale + 12);
+  const angle = (Math.atan2(front[1] - back[1], front[0] - back[0]) * 180) / Math.PI + 90;
+  const [x, y] = between(back, front, 0.5).map((v) => v.toFixed(2));
+  return [
+    path(draw(part(curve, 1e-6, gap.a)), lineClass, { 'data-line': 'behind' }), path(draw(part(curve, gap.b, 1)), lineClass, { 'data-line': 'ahead' }),
+    // The plane is drawn from -17 (nose) to 16 (tail).
+    plane(planeClass, `translate(${x} ${y}) rotate(${angle.toFixed(2)}) scale(${scale}) translate(0 0.5)`),
+  ];
+}
+
+/**
+ * A plane that flies along a band of a backdrop. The backdrop stretches with the screen, so the place
+ * and the angle are worked out by the browser, see .band-plane.
+ * @param curve the middle of the band, in the 390 x 844 pixels of the backdrop, in the direction of flight
+ * @param size  how wide the drawing is, in design pixels
+ */
+export function planeOnBand(curve, at, size, planeClass, className = '') {
+  const [, , before, [x, y]] = part(curve, 1e-6, at);
+  const [dx, dy] = [x - before[0], y - before[1]];
+  const drawn = drawing(`band-plane ${className}`, '-20 -20 40 40', plane(planeClass, `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI + 90).toFixed(2)})`));
+  for (const [name, value] of Object.entries({ x: x / 3.9, y: y / 8.44, dx: dx / 3.9, dy: dy / 8.44, size })) drawn.style.setProperty(`--${name}`, value.toFixed(4));
+  return drawn;
+}
+
 export const tail = (className, mirrored = false) =>
   drawing(className, '6 4 94 92', s('g', { transform: mirrored ? 'translate(106 0) scale(-1 1)' : null }, path(TAIL, 'fill-accent'), path(TAIL_STRIPE, 'fill-on-accent')));
 

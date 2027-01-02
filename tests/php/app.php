@@ -182,6 +182,13 @@ test('the comparison says "average" and never ranks anybody', function (): void 
         yes(preg_match('/better than|top \d|\{percent\} of (all )?(the )?(other )?pilots|percentile|\brank/i', implode(' ', (array) $text)) === 0, $key);
     }
 });
+test('the name of the airline is in the title of the tab', function (): void {
+    same('Your 2026 Debrief – Example Virtual', Page::title('Your {year} Debrief', 2026, 'Example Virtual'));
+    same('EXAMPLE VIRTUAL 2026', Page::title('EXAMPLE VIRTUAL {year}', 2026, 'Example Virtual'), 'not twice');
+    same('Example Virtual: 2026', Page::title('{va_name}: {year}', 2026, 'Example Virtual'), 'staff can choose the place');
+    same('Your 2026 Debrief', Page::title('Your {year} Debrief', 2026, ''), 'before the airline has a name');
+    same('Example Virtual', Page::title(' ', 2026, 'Example Virtual'));
+});
 test('a text with a plural can be replaced, with both forms', function () use ($valid): void {
     $errors = static fn (mixed $text): array => Config::fromArray(['texts' => ['flights.hours' => $text]] + $valid)->errors();
     same([], $errors(['one' => 'hour', 'other' => 'hours']));

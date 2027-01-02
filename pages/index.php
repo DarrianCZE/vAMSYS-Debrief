@@ -34,7 +34,7 @@ if (!$setup->demo) {
     $data = ($broken ? ['year' => $app->year(), 'language' => 'en', 'texts' => Texts::load('en')->all(), 'distance' => 'nm', 'weight' => 'kg', 'va' => $app->look->forBrowser('')] : PilotPage::data($app))
         + ['phase' => $phase, 'opens' => $broken ? null : $app->opening()->opens]
         + ($phase === 'open' ? PilotPage::consent($app) : []);
-    $title = strtr($broken ? 'Debrief' : $app->get('app.title'), ['{year}' => (string) $data['year']]);
+    $title = Page::title($broken ? 'Debrief' : $app->get('app.title'), $data['year'], $app->look->name);
     $styles = ['base', 'stage', 'save', ...($returning ? ['ui', 'setup-page', 'console'] : [])];
     Page::render($title, $data['language'], '', $styles, 'start', $data, '<div class="app" id="app"></div>');
     exit;
@@ -55,5 +55,5 @@ $data = [
     'button' => $settings['button'],
     'pilots' => array_map(static fn (array $p): string => "$p[0] – $p[1]", DemoPilots::PILOTS) + array_map(static fn (string $rule): string => 'Title: ' . $texts->get("title.$rule"), DemoPilots::forTitles()),
 ];
-$title = strtr($settings['app']['title'], ['{year}' => (string) $setup->year]) ?: $texts->get('consent.heading', ['year' => $setup->year]);
+$title = Page::title($settings['app']['title'] ?: $texts->get('consent.heading', ['year' => $setup->year]), $setup->year, DemoPilots::VA);
 Page::render($title, $settings['app']['language'], '', ['base', 'stage', 'save', 'demo'], 'demo', $data, '<div class="app" id="app"></div>');

@@ -813,6 +813,9 @@ Also approved as built:
 ### Behaviour
 
 - Mobile first. On desktop, a centred portrait card.
+- **Aircraft on lines and bands** are placed by calculation, from the curve they follow (`planeOnLine` and `planeOnBand` in `shapes.js`). Never place one by eye: the backdrop stretches with the screen, so it would fit only one phone. A thin line has a gap for the aircraft.
+- **The title of the tab** is the page title from the settings and the VA's name, such as "Your 2026 Debrief – Example Virtual". If the page title has the name already, or `{va_name}`, it isn't added again.
+- **Focus frame:** everything that can be used has one. Headings that get the focus only for screen readers have none.
 - **The bars of the browser,** such as the one with the time and battery on a phone, have the colour at the top of the slide or page (owner's decision). Older versions of Safari and most other browsers use `theme-color`. Safari since iOS 26 uses the background of the page, so `browser-bar.js` sets both.
 - Progress bars, auto-advance, tap left/right, hold to pause, swipe, arrow keys, and a visible pause button.
 - Original design: no Spotify branding or copied layouts, and don't use the word "Wrapped".

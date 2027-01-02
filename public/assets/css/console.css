@@ -1,6 +1,5 @@
 /* The staff console. First the phone, then wide windows from 1000 pixels. */
 .console { display: flex; flex-direction: column; width: 100%; min-height: 100dvh; background: #ffffff; color: var(--ink); }
-.console h1:focus, .console p:focus { outline: none; box-shadow: none; }
 .has-save-bar { scroll-padding-bottom: 150px; }
 
 /* The main switch */
@@ -98,7 +97,6 @@
 .preview-page { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 14px 24px 24px; border: 0; background: #ffffff; color: var(--ink); overflow-y: auto; }
 .preview-page[open] { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .preview-page h1 { font-size: 22px; font-weight: 900; }
-.preview-page h1:focus { outline: none; box-shadow: none; }
 .preview-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .preview-page .preview-nav > span { font-size: 17px; line-height: normal; font-weight: 800; }
 @media (max-width: 359px) { .preview-page .mini.is-large { --scale: 0.69; width: 269px; height: 582px; } }

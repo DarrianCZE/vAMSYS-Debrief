@@ -1,6 +1,6 @@
 // The screens before and around the story. Each returns { element, destroy? }.
 import { h, s, reducedMotion } from './dom.js';
-import { backdrop, bigNumber, brand, drawing, fitWords, path, plane, sized } from './shapes.js';
+import { backdrop, bigNumber, brand, drawing, fitWords, path, plane, planeOnBand, sized } from './shapes.js';
 
 function screen(ctx, { tone, name, back, chromeTone = tone }, ...body) {
   return h('main', { class: 'stage', 'data-screen': name },
@@ -117,8 +117,8 @@ export function turnScreen(ctx, { seconds, onLogin, onExpired }) {
       back: [
         backdrop(
           path('M0 0 L390 0 L390 250 C270 440 130 520 0 540 Z', 'fill-primary'),
-          path('M0 540 C130 520 270 440 390 250 L390 290 C270 480 130 560 0 580 Z', 'fill-white')),
-        drawing('turn-plane', '-20 -20 40 40', plane('fill-white outline-primary', 'rotate(48)')),
+          path('M0 540 C130 520 270 440 390 250 L390 290 C270 480 130 560 0 580 Z', 'fill-white', { 'data-band': true })),
+        planeOnBand([[0, 560], [130, 540], [270, 460], [390, 270]], 0.68, 176, 'fill-white outline-primary'),
       ],
     },
     sized('h1', 'huge on-primary', fitWords(t('turn.heading'), 68), t('turn.heading')),
@@ -144,8 +144,8 @@ export function loadingScreen(ctx) {
       back: [
         backdrop(
           path('M0 560 C130 540 270 430 390 200 L390 844 L0 844 Z', 'fill-secondary'),
-          path('M0 524 C130 504 262 400 390 158 L390 200 C270 430 130 540 0 560 Z', 'fill-white')),
-        drawing('loading-plane', '-20 -20 40 40', plane('fill-white outline-primary', 'rotate(52)')),
+          path('M0 524 C130 504 262 400 390 158 L390 200 C270 430 130 540 0 560 Z', 'fill-white', { 'data-band': true })),
+        planeOnBand([[0, 542], [130, 522], [266, 415], [390, 179]], 0.64, 130, 'fill-white outline-primary', 'loading-plane'),
       ],
     },
     h('h1', { class: 'heading' }, t('loading.heading', { year })),
@@ -190,8 +190,8 @@ export function messageScreen(ctx, id, { onAgain = null, firstName = '', button:
       tone: 'primary',
       name: `message-${id}`,
       back: [
-        backdrop(path('M0 330 C130 320 270 250 390 110 L390 136 C270 276 130 346 0 356 Z', 'fill-accent')),
-        drawing('message-plane', '-20 -20 40 40', plane('fill-white outline', 'rotate(56)')),
+        backdrop(path('M0 330 C130 320 270 250 390 110 L390 136 C270 276 130 346 0 356 Z', 'fill-accent', { 'data-band': true })),
+        planeOnBand([[0, 343], [130, 333], [270, 263], [390, 123]], 0.68, 150, 'fill-white outline'),
       ],
     },
     h('div', { class: 'bottom' },

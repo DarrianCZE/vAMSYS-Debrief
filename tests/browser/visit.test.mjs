@@ -44,6 +44,7 @@ describe('a visit', () => {
     await page.until(`${screen} === 'consent'`);
     const before = files('live');
     assert.match(await page.run(text('main')), /Example Virtual will load your first name, flights and activity progress from vAMSYS/);
+    assert.equal(await page.run('document.title'), `Your ${YEAR - 1} Debrief – Example Virtual`);
     assert.deepEqual([s.asked(), s.stored('queue').tickets, await page.run('sessionStorage.length')], [[], {}, 0], 'nothing before the pilot agrees');
     assert.ok(page.requests.every((url) => url.startsWith(s.url)));
 

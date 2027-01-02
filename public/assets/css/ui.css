@@ -81,7 +81,6 @@ textarea.ui-input { display: block; padding: 11px 14px; line-height: 1.45; resiz
 .ui-dialog { width: calc(100% - 32px); max-width: 560px; max-height: calc(100% - 32px); padding: 24px 20px; border: 0; border-radius: 20px; background: #ffffff; color: var(--ink); overflow-y: auto; }
 .ui-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .ui-dialog h2 { font-size: 26px; line-height: 1.08; font-weight: 900; letter-spacing: -0.02em; text-wrap: balance; }
-.ui-dialog h2:focus { outline: none; box-shadow: none; }
 .ui-dialog p { max-width: 640px; margin-top: 16px; font-size: 18px; line-height: 1.45; font-weight: 500; text-wrap: pretty; }
 .ui-dialog-buttons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
 @media (min-width: 1000px) { .ui-dialog { padding: 32px; } .ui-dialog h2 { font-size: 30px; } }

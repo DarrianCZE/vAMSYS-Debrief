@@ -20,6 +20,13 @@ final class Page
         return json_encode($value, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
+    /** The title of the tab, with the name of the airline. Staff can put {va_name} into the page title to choose its place. */
+    public static function title(string $own, int $year, string $va): string
+    {
+        $title = trim(strtr($own, ['{year}' => (string) $year, '{va_name}' => $va]));
+        return $va === '' || stripos($title, $va) !== false ? $title : implode(' – ', array_filter([$title, $va]));
+    }
+
     public static function headers(bool $mayConnect = true): void
     {
         header_remove('X-Powered-By');

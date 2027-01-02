@@ -2,6 +2,15 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.10.1
+
+- The aircraft fly exactly along their lines now, on every phone and in saved pictures.
+- The first heading no longer has a white frame when the page opens.
+- The name of your airline is in the title of the browser tab. To choose its place, use {va_name} in "Page title", under "Language and units".
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.10.0
 
 - There are 13 new pilot titles, such as Early Bird, Shuttle Star and Globetrotter, so there are 20 now. If you have never changed the titles, you get the new list at once. If you have a list of your own, it stays as it is, and the new ones are under "Add a rule" in "Titles and landing".

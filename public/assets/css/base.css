@@ -30,3 +30,5 @@ button:disabled { cursor: default; }
 
 /* Two rings, so the focus is visible on every VA colour. */
 :focus-visible { outline: 3px solid #ffffff; outline-offset: 0; box-shadow: 0 0 0 6px #000000; }
+/* A heading only gets the focus so that screen readers start there. Nobody can press it, so it needs no frame. */
+:is(h1, h2, p)[tabindex='-1']:focus { outline: none; box-shadow: none; }

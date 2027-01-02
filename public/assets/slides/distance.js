@@ -1,5 +1,5 @@
 import { h, s } from '../js/dom.js';
-import { bigNumber, fitLine, path, plane, sized } from '../js/shapes.js';
+import { bigNumber, fitLine, planeOnLine, sized } from '../js/shapes.js';
 
 const laps = (data, { t, laps: format, percent }) =>
   data.laps >= 1 ? [format(data.laps), t('distance.laps')] : [percent(Math.max(1, Math.round(data.laps * 100))), t('distance.percent')];
@@ -13,8 +13,7 @@ export default {
       h('div', { class: 'globe', 'aria-hidden': 'true' },
         s('svg', { viewBox: '0 0 560 560' },
           s('circle', { cx: 280, cy: 280, r: 250, class: 'fill-accent' }),
-          path('M34 236 C150 150 410 150 526 236', 'line-on-accent'),
-          plane('fill-on-accent outline-accent', 'translate(400 184) rotate(108) scale(2.6)'))),
+          planeOnLine([[34, 236], [150, 150], [410, 150], [526, 236]], 0.755, 2.4, 'line-on-accent', 'fill-on-accent outline-accent'))),
       h('div', { class: 'body split' },
         h('div', null,
           h('h1', { class: 'lead' }, ctx.t('distance.heading')),

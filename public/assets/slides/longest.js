@@ -1,5 +1,5 @@
 import { h } from '../js/dom.js';
-import { drawing, fitLine, path, plane, sized } from '../js/shapes.js';
+import { drawing, fitLine, path, planeOnLine, sized } from '../js/shapes.js';
 
 const text = (data, ctx) => ctx.t('longest.text', { distance: ctx.distance(data.distance), unit: ctx.distanceUnit });
 
@@ -16,9 +16,8 @@ export default {
         h('p', { class: 'note gap' }, text(data, ctx))),
       h('div', { class: 'route' },
         drawing('route-arc', '0 0 342 250',
-          path('M22 236 C60 40 282 40 320 236', 'line-accent'),
           dot(22), dot(320),
-          plane('fill-ink outline', 'translate(171 89) rotate(90) scale(3)')),
+          planeOnLine([[22, 236], [60, 40], [282, 40], [320, 236]], 0.5, 3, 'line-accent', 'fill-ink outline')),
         data.from && h('div', { class: 'route-ends' }, end(data.from, 'left'), end(data.to, 'right')))));
   },
   describe: (data, ctx) => [
