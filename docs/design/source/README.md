@@ -7,7 +7,7 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [flights.html](flights.html) | Flights and hours |
 | [aircraft.html](aircraft.html) | Aircraft types and registrations |
 | [summary.html](summary.html) | Summary |
-| [map.html](map.html) | Map of the year, with [globe.js](globe.js) and [globe-land.js](globe-land.js) |
+| [map.html](map.html) | Map of the year, with [globe.js](globe.js), [map-slide.js](map-slide.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
 | [saved-image.html](saved-image.html) | The image that "Share as image" creates |
 | [pdf.html](pdf.html) | Sample PDF with three slides. Print it to see the result |
@@ -26,20 +26,61 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 
 - The font is loaded from Google here. The app must host it itself.
 - Styles are inline here. The app's Content-Security-Policy needs them in CSS files.
-- Phone screens have a fixed size of 390 × 844 here. The app must fit every screen.
+- Phone screens have a fixed size of 390 × 844 here, except the map, which fits every window. The app must fit every screen.
 - Some pictures of states ("states" below) show one element several times, with a small label above each. The labels aren't part of the app.
 - Nothing works or moves here, except the globe. Behaviour and animations are described in `docs/DESIGN.md`.
 - All names and numbers are made up.
 
-**Map of the year** ([picture](../map.png)):
+**Map of the year** ([first picture](../map.png), [sign and zooming](../map-zoom.png)):
 
-- The globe works: drag it, or focus it and use the arrow keys. Its drawing and maths can be taken over into the app.
-- Made-up pilots: `map.html?pilot=region`, `?pilot=world` and `?pilot=few`. Add `&still=1` for the saved image.
+- The globe works: drag it, use two fingers, the mouse wheel or the buttons, or focus it and use the keys. `globe.js` is the app's own `globe-maths.js` and `globe.js` with zooming and the sign added. New parts are marked with "New". `map-slide.js` connects it with the sign, the text and the buttons.
+- Made-up pilots: `map.html?pilot=region`, `world`, `few`, `one` and `islands`. Add `&still=1` for the saved image, `&calm=1` for reduced motion, and `&zoom=2` for presses on "Zoom in".
 - Every route is a great circle. Great circles look straight from directly above, so the globe is seen at an angle and the lines are raised, like a flight.
-- `palette.js` now also calculates `map-land` and `map-route`.
+- `palette.js` also calculates `map-land` and `map-route`.
 - The land outlines come from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain. Small islands are left out.
 
-**Saving and sharing** ([picture](../saving.png)):
+### Map: the sign and zooming
+
+Designed on 2 January 2027. **Waits for the owner's approval of the look**, so build it only when he says so. In `map.png`, the small text at the bottom left is the old version.
+
+**The sign**
+
+- A hand in a circle in the colours `line-primary` and `on-line-primary`, with the text beside it. It stands below the lowest place for airports in the first view, so it never covers a route's end or a code.
+- It is there from the start. After 0.8 seconds, the circle moves 10 design pixels to both sides, twice, in 2.4 seconds. The globe turns with it, by 26 design pixels. Then both stand still, exactly in the first view.
+- While the globe follows the hand, no code appears or disappears. This doesn't count as turning, so the story goes on.
+- With reduced motion, nothing moves. The arrows in the circle say the same.
+- The first drag, pinch, wheel, key or button ends it. It doesn't come back, also not after "Reset view". Then only "Drag to see 2 more airports" is shown, without the hand, and only if airports are on the far side.
+- "scroll to zoom" with `(hover: hover) and (pointer: fine)`, otherwise "pinch to zoom". The text may take several lines and grows upwards.
+
+**Zooming**
+
+- The first view is the smallest size. The closest one shows about 500 nautical miles from the left to the right edge. The steps of the buttons are equal, about 1.6 times each, so the number of presses depends on the pilot.
+- Two fingers and the wheel keep the place under them where it is. Two fingers can turn the globe at the same time. One finger must be on the globe, the other may be beside it. When one is lifted, the other goes on turning.
+- The buttons and keys have no place of their own. They go to the main base, or after turning to the airport nearest to the middle, and bring it closer to the middle. So nobody ends in an empty sea.
+- **The globe stays tilted while zooming,** so that great circles never look straight. A globe that is shown whole leans over during the first two steps.
+- **The horizon stays below the heading.** When the real one is higher, a line with the same look is drawn there, and nothing is drawn above it.
+- More codes when closer: 7 times the zoom, as far as they fit. Codes keep clear of the zoom buttons and "Reset view". Lines and dots keep their thickness.
+- If an airport would be under the zoom buttons in the first view, that view makes room for them. The whole globe stays where it is.
+- A press on a button moves for 0.3 seconds, "Reset view" for 0.6. With reduced motion, both are immediate.
+- Zooming pauses the story, like turning. The wheel counts only over the globe, and must not scroll the page there.
+
+**Buttons**
+
+- At the right edge above the curve, one above the other, 8 px apart, and never smaller than 44 × 44 px. At the closest or smallest size, the one that can't be used has a dashed border and `aria-disabled="true"`. It stays focusable, and pressing it does nothing.
+- A press on a button is never a tap on the slide. Around them, tapping and swiping work as before.
+
+**Keyboard and screen reader**
+
+- Focus order: globe, "Reset view" (only after turning or zooming), "Zoom in", "Zoom out", then the rest of the story.
+- On the globe: arrow keys turn, `+` (or `=`) and `-` zoom. Everywhere else, the arrow keys change the slide.
+- "Reset view" disappears when it was pressed. With the keyboard, the focus then goes to the globe. A mouse never focuses the globe.
+- **Announcements:** none while turning or zooming, because the description of the slide already has everything important. Screen readers say by themselves when a button can't be used any more. The label of the globe changes to "Globe with the routes flown, main base QEX. Turn it with the arrow keys, zoom with plus and minus."
+
+**Saved images and PDF:** the first view, without the sign and the buttons. If airports are on the far side, they say "2 airports beyond the horizon", as before.
+
+Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, with simulated fingers. Two fingers still need a test on real phones, above all in Safari.
+
+### Saving and sharing ([picture](../saving.png))
 
 - Saved files leave out the progress bar and buttons. Only the summary gets new spacing, to fill the free space.
 - With "Show my name" off, "Alex, your 2026 title is" becomes "Your 2026 title is", and "flights, Alex." becomes "flights". Every text with a name needs such a version.
