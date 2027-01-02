@@ -11,6 +11,11 @@ const CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge',
 ];
+/**
+ * The check whether private files can be opened tries exactly this address, and "not found" is the good answer.
+ * The web server inside PHP 8.3 says so. The one in newer versions answers with index.php, and the browser notes nothing.
+ */
+const isPrivate = ({ text, url = '' }) => /status of 40[34] /.test(text) && /\/var\/probe-[0-9a-f]{16}\.txt$/.test(url);
 export const findBrowser = () => CANDIDATES.find((file) => file && existsSync(file));
 
 export async function launch() {
@@ -55,7 +60,7 @@ export async function launch() {
         if (message.sessionId !== sessionId) return;
         const { method, params } = message;
         if (method === 'Runtime.exceptionThrown') problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
-        if (method === 'Log.entryAdded' && params.entry.level === 'error') problems.push(`${params.entry.text} ${params.entry.url ?? ''}`);
+        if (method === 'Log.entryAdded' && params.entry.level === 'error' && !isPrivate(params.entry)) problems.push(`${params.entry.text} ${params.entry.url ?? ''}`);
         if (method === 'Network.requestWillBeSent') requests.push(params.request.url);
       });
       await Promise.all(['Page', 'Runtime', 'Log', 'Network'].map((domain) => cdp(`${domain}.enable`)));
