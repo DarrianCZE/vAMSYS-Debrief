@@ -637,7 +637,9 @@ Progress is written down before every step. The console continues or undoes an i
 
 **Who designs.** Claude Design makes all visual design, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
 
-**Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Tail fins and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
+**Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Curves and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
+
+**No tail fins (owner's decision of 2 January 2027).** They go everywhere, and nothing new may use one. "Welcome", "Aircraft" and "Pilot title" keep theirs only until their new design is approved and built. The pictures and files in `docs/design/` still show some.
 
 ![Three Livery screens](design/livery.png)
 
@@ -777,7 +779,7 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 
 | Slide | Idea |
 |---|---|
-| Welcome | The first name, very large, with one tail fin rising from the bottom edge |
+| Welcome | The first name, very large, with one tail fin rising from the bottom edge. The fin goes, see "No tail fins" |
 | Distance | The total above a large flat circle for the Earth, with a plane flying a white line around it |
 | Passengers | One huge number over rows of rounded cabin windows |
 | Airports | The number visited, the main base as a large airport sign, and the top 3 as the bars of the aircraft slide |
@@ -787,7 +789,7 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 | Records | Two areas split by the curve, like the flights slide |
 | Longest flight | Two airport codes joined by one sweeping arc, with the time below |
 | Smoothest landing | The curve flattens into a runway line beneath the number |
-| Pilot title | The title fills the screen over a large tail fin |
+| Pilot title | The title fills the screen over a large tail fin. The fin goes, see "No tail fins" |
 | Thank you | The staff message on a calm, flat area with the logo |
 | Consent, loading and messages | The same style but quieter, with the parked or flying plane |
 | Cargo, online networks, badges | Stacked containers; the bars of the aircraft slide; a list of round badges |
