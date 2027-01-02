@@ -404,6 +404,22 @@ Compares the pilot with the airline's totals for the year. Only flattering facts
 - **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
 - **Small airlines:** an average of few people can reveal what one of them did. Both comparisons are skipped with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share that can appear is 1 in 5, and the limit of 1 in 2 only matters if these limits ever change.
 
+**Comparisons on more slides (planned, owner's decision of 2 January 2027).** The comparison appears wherever vAMSYS has a total for the whole airline, as one short line on the slide it belongs to. The same answer of `GET /statistics/airline` has all of them, so it needs no more requests, but staff have to download the airline data once more.
+
+| Slide | Rule | Text |
+|---|---|---|
+| Flights and hours | Average flight time, at least 5% longer | "Your flights were 20% longer than the average at Example Virtual." |
+| Distance | The airline's distance divided by the pilot's, from 1 in 2 to 1 in 200 | "1 in every 70 nautical miles flown at Example Virtual was yours." |
+| Passengers | Average for each flight, at least 5% more | "You carried 12% more passengers per flight than the average at Example Virtual." |
+| Cargo | Average for each flight, at least 5% more | "You carried 12% more cargo per flight than the average at Example Virtual." |
+| Longest flight | The pilot's longest flight divided by the airline's average flight, rounded down, from 2 | "That is 3 times as long as the average flight at Example Virtual." |
+
+- **Landings and the share of flights stay on "You and the airline",** so nothing is said twice, and "Smoothest landing" has no line.
+- **The VA's name** replaces "the airline" in all of these sentences, also in the two above (owner's decision). The heading stays "You and the airline".
+- The rules from above apply to every line: only flattering facts, always "average", and nothing for small airlines.
+- **Not possible:** airports, map, aircraft, busiest month, records, pilot title, activities, networks and badges. vAMSYS has no total for them, or they would need the data of other pilots.
+- **Before it is built:** the design, the owner's approval of the new consent text, which has to name flight time, distance, passengers and cargo, and a live test of whether vAMSYS counts them as we do.
+
 ### Few or no flights
 
 - **No flights:** one friendly screen with an invitation to fly, plus the VA's button.
