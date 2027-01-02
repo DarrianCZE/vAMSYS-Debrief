@@ -654,7 +654,7 @@ Progress is written down before every step. The console continues or undoes an i
 
 ## 9. Look and behaviour
 
-**Who designs.** Claude Design makes all visual design, and the owner approves it. Agents that can open the owner's design canvas work on it directly. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
+**Who designs.** Agents make the design directly on the owner's design canvas, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
 
 **Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Curves and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
@@ -764,7 +764,7 @@ In `console-settings.png`, the part "Activities" is out of date. `console-activi
 The look is approved, also [in other colours](design/console-colours.png). Every screen and state is in `setup/`, `console/` and `version/` in [design/source/](design/source/README.md). The README there is binding for movement, focus order, errors, screen readers and screen widths. In short:
 
 - Phone and desktop are one page: the phone layout below 1000 px, and from 1000 to 1160 px the desktop layout with the preview behind its button.
-- **States have a shape, never only a colour:** a tick in a circle is fine, a triangle a warning, a cross in an octagon a problem, dots in a dashed circle waiting, an "i" a note, a padlock locked. There is no red anywhere, also not in the rows that were built earlier.
+- **States have a shape, never only a colour:** a tick in a circle is fine, a triangle a warning, a cross in an octagon a problem, dots in a dashed circle waiting, an "i" a note, a padlock locked. There is no red here, also not in the rows that were built earlier. The only red in the app is a wrong answer on the slide "Guess first".
 - Boxes have three strengths: filled for a problem, outlined for a warning, pale for everything else.
 - Buttons that can't be used have a dashed border, stay focusable, and the text nearby says why.
 - The live preview is beside the form on a desktop, and behind "Show the preview" on a phone. It shows the slide that belongs to the field in use.
@@ -816,7 +816,7 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 | Distance | The total above a large flat circle for the Earth, with a plane flying a white line around it |
 | Passengers | One huge number over rows of rounded cabin windows |
 | Airports | The number visited, the main base as a large airport sign, and the top 3 as the bars of the aircraft slide |
-| Guess first | Three large rounded bars as buttons; the right one fills with colour |
+| Guess first | Three large rounded bars as buttons; the right one fills with colour. A wrong answer turns red, unless the red is too similar to one of the VA's colours, such as red, orange, magenta or brown. It then has only its border, as before (owner's decision of 2 January 2027). The text says it in both cases |
 | Activities | One luggage tag for each activity, with a tick if completed |
 | Busiest month | The month's name across the screen, above twelve bars with one highlighted |
 | Records | Two areas split by the curve, like the flights slide |
@@ -873,7 +873,7 @@ Also approved as built:
 - **Aircraft on lines and bands** are placed by calculation, from the curve they follow (`planeOnLine` and `planeOnBand` in `shapes.js`). Never place one by eye: the backdrop stretches with the screen, so it would fit only one phone. A thin line has a gap for the aircraft.
 - **The title of the tab** is the page title from the settings and the VA's name, such as "Your 2026 Debrief – Example Virtual". If the page title has the name already, or `{va_name}`, it isn't added again.
 - **Focus frame:** everything that can be used has one. Headings that get the focus only for screen readers have none.
-- **The bars of the browser,** such as the one with the time and battery on a phone, have the colour at the top of the slide or page (owner's decision). Older versions of Safari and most other browsers use `theme-color`. Safari since iOS 26 uses the background of the page, so `browser-bar.js` sets both.
+- **The bars of the browser,** such as the one with the time and battery on a phone, have the colour at the top of the slide or page (owner's decision). Older versions of Safari and most other browsers use `theme-color`. Safari since iOS 26 uses the background of the page, so `browser-bar.js` sets both. The window that apps such as Discord open on an iPhone with iOS 26 can show another colour: on the map, a darkened secondary colour instead of the primary one, although both values were right (seen once on 2 January 2027). It isn't known yet whether it keeps the colour of the slide before or takes the one at the bottom of the page. Only the app and iOS decide this, so nothing was changed.
 - Progress bars, auto-advance, tap left/right, hold to pause, swipe, arrow keys, and a visible pause button.
 - Original design: no Spotify branding or copied layouts, and don't use the word "Wrapped".
 - Respect `prefers-reduced-motion`. Target WCAG 2.2 AA, with keyboard and screen-reader support.

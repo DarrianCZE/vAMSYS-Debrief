@@ -23,6 +23,11 @@ const check = (a, b) => {
 };
 
 test('text is readable with thousands of random colour pairs', () => { for (let i = 0; i < 20000; i++) check(colour(), colour()); });
+test('a wrong answer is red only where it can\'t be taken for a colour of the airline', () => {
+  for (const other of ['#00594f', '#ffc72c', '#1b2a41', '#a8dcf0', '#5b1a6e', '#ffffff', '#000000']) assert.equal(palette('#00594f', other).wrong, '#c62828', other);
+  for (const similar of ['#c62828', '#e30613', '#ff0000', '#8b0000', '#e2602c', '#c2185b', '#7a4a2b']) for (const pair of [[similar, '#ffffff'], ['#1b2a41', similar]]) assert.equal(palette(...pair).wrong, null, pair.join());
+  assert.ok(contrast('#ffffff', '#c62828') >= 4.5);
+});
 test('text is readable with difficult colour pairs', () => {
   for (const pair of [['#1f2a5c', '#4a1d3f'], ['#ffe9a8', '#cdeccf'], ['#e2602c', '#e2602c'], ['#000000', '#ffffff'], ['#ffffff', '#000000'], ['#ffffff', '#ffffff'], ['#000000', '#000000'], ['#a8dcf2', '#1b2940'], ['#777777', '#767676']]) check(...pair);
 });

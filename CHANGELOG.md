@@ -11,6 +11,7 @@ What changed in each version, in plain language for the staff of virtual airline
 - The hours on "Flights and hours" and "Summary" are now the ones vAMSYS credits. Before, they were only the time from takeoff to landing, so they were lower than in vAMSYS in airlines that also credit taxiing.
 - New slide "You and the airline": it tells pilots how much softer their landings were than the airline's average, and how many of the airline's flights were theirs. It is off until you switch it on under "Slides".
 - While that slide is on, five other slides can get one more line: "Flights and hours", "Distance", "Passengers", "Cargo" and "Longest flight". For example, "Your flights were 20% longer than the average at Example Virtual."
+- A wrong answer on "Which aircraft did you fly most?" turns red. If one of your airline's colours is similar to this red, it only gets a border, as before.
 - Pilots can share all their slides in one picture, with the summary in large. It is made for chats and social networks. "Share the summary" gives the picture of the last slide, as before. The ZIP file with single pictures and the PDF are gone.
 - If you have your own version of a text for the ZIP file, the PDF or the names of the slides in the ZIP file, it isn't used any more. Search for "keep." and "poster." under "Texts" to change the new ones.
 - The top of the console says "Example Virtual Staff Section" now, instead of "Example Virtual staff".

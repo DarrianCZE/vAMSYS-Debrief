@@ -179,6 +179,8 @@
 .choice.is-right { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .choice.is-other { background: transparent; color: var(--fg); border-color: var(--track); }
 .choice.is-other.is-chosen { border-color: var(--fg); }
+/* A wrong answer, unless this colour is too similar to the VA's colours. */
+.has-wrong .choice.is-other.is-chosen { background: var(--wrong); color: #ffffff; }
 .answer { min-height: 2.2em; margin-top: calc(var(--u) * 32); }
 
 .tags { display: flex; flex-direction: column; gap: calc(var(--u) * 16); margin-top: calc(var(--u) * 40); }

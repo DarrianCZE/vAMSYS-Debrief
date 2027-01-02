@@ -53,6 +53,17 @@ describe('demo', () => {
     assert.equal(await page.run(slideId), 'summary', 'nothing after the last slide');
     clean(page);
   });
+  test('a wrong guess turns red, but not in an airline with a similar colour', async () => {
+    for (const [colours, red] of [[0, true], [3, true], [6, false]]) {
+      const page = await open('demo', `#screen=story&slide=6&still=1&colours=${colours}`);
+      await page.until(`${slideId} === 'guess'`);
+      await page.run(`[...document.querySelectorAll('.choice')].find((b) => b.textContent !== 'A20N').click()`);
+      const look = await page.run(`(() => { const all = [...document.querySelectorAll('.choice')], s = (b) => getComputedStyle(b), wrong = s(document.querySelector('.choice.is-chosen')); return [wrong.backgroundColor, wrong.color, wrong.borderTopColor === s(document.querySelector('.slide')).color, all.filter((b) => s(b).backgroundColor === 'rgb(198, 40, 40)').length, all.filter((b) => b.classList.contains('is-right')).length]; })()`);
+      if (red) assert.deepEqual(look, ['rgb(198, 40, 40)', 'rgb(255, 255, 255)', true, 1, 1], `colours ${colours}`);
+      else assert.deepEqual([look[0], look[2], look[3]], ['rgba(0, 0, 0, 0)', true, 0], `colours ${colours}`);
+      clean(page);
+    }
+  });
   test('all controls can be reached with the Tab key', async () => {
     const page = await open('demo', '#screen=story&slide=15&still=1');
     await page.until(`${slideId} === 'summary'`);

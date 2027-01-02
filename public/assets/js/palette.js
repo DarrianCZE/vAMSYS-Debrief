@@ -20,6 +20,16 @@ const luminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
+/** How different two colours look, from 0 to 1 (OKLab). Contrast only compares how light they are. */
+const difference = (a, b) => {
+  const [x, y] = [a, b].map((hex) => {
+    const [r, g, b2] = toRgb(hex).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0514 * b2, 0.2119 * r + 0.6807 * g + 0.1074 * b2, 0.0883 * r + 0.2817 * g + 0.63 * b2].map(Math.cbrt);
+    return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+  });
+  return Math.hypot(...x.map((v, i) => v - y[i]));
+};
+
 /** WCAG 2 contrast ratio. */
 export const contrast = (a, b) => {
   const x = luminance(a);
@@ -41,6 +51,9 @@ export function parseColour(input) {
   const values = rgb.slice(1).map(Number);
   return values.every((v) => v <= 255) ? toHex(values) : null;
 }
+
+/** The only colour that isn't the VA's own: a wrong answer on the guess slide. */
+const WRONG = '#c62828';
 
 export function palette(primary, secondary) {
   const darker = contrast(primary, WHITE) >= contrast(secondary, WHITE) ? primary : secondary;
@@ -97,9 +110,11 @@ export function palette(primary, secondary) {
     'own-white': own(button, secondary),
     'own-primary': own(onPrimary, primary),
     'own-secondary': own(onSecondary, secondary),
+    // Beside red, orange, magenta or brown it would look like one of the VA's colours, so they have none.
+    wrong: [primary, secondary].every((colour) => difference(WRONG, colour) >= 0.2) ? WRONG : null,
   };
 }
 
 export function applyPalette(element, colours) {
-  for (const [name, value] of Object.entries(colours)) element.style.setProperty('--' + name, value);
+  for (const [name, value] of Object.entries(colours)) value === null ? element.style.removeProperty('--' + name) : element.style.setProperty('--' + name, value);
 }

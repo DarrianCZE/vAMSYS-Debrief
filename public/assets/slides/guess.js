@@ -31,7 +31,7 @@ export default {
     }
     root.append(h('div', { class: 'body' },
       h('h1', { class: 'heading' }, t('guess.heading')),
-      h('div', { class: 'choices' }, buttons),
+      h('div', { class: ctx.colours.wrong ? 'choices has-wrong' : 'choices' }, buttons),
       answer));
     return () => clearTimeout(timer);
   },

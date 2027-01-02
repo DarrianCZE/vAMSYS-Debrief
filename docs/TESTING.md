@@ -18,7 +18,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The standard order of the titles, pilots who fit several rules, and rules whose data is missing
 - Title numbers are rounded down and say the same as the other slides
 - Day, night and weekend rules in several time zones, including a clock change; unknown time zone names
-- Guess slide with 1, 2 and 3 types
+- Guess slide with 1, 2 and 3 types. A wrong answer is red, but not with similar VA colours, and its text stays readable
 - Featured activities: answered by the flights, asked only where they can't be, and left out if an answer is missing
 - Activity progress: 404, in progress, completed, unknown status, dated in another year, and a deleted activity
 - No flights, 1 flight, 2 flights, 1,500 flights
