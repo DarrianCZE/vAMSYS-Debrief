@@ -16,7 +16,8 @@ return new class implements Slide {
     public function data(YearStats $stats, SlideContext $context): ?array
     {
         $types = $stats->aircraftTypes();
-        if ($types === null) {
+        // After a single flight, no type was the pilot's "office".
+        if (($types[0]['count'] ?? 0) < 2) {
             return null;
         }
         return ['types' => array_slice($types, 0, 3), 'tails' => $stats->registrations(3) ?? []];

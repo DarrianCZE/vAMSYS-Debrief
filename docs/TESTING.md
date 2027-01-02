@@ -22,6 +22,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Featured activities: answered by the flights, asked only where they can't be, and left out if an answer is missing
 - Activity progress: 404, in progress, completed in every spelling, unknown status, dated in another year, and a deleted activity
 - No flights, 1 flight, 2 flights, 1,500 flights
+- Three flights with every type and month only once: no "Aircraft" and no "Busiest month". Both are there as soon as one type or month has 2
 - Bookings or names missing for some flights, just above and just below the coverage limit
 
 **API client**

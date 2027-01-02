@@ -118,7 +118,7 @@ If your host doesn't let Debrief change its own files, or the console doesn't op
 | An error from vAMSYS when you log in | Check in Orwell that the client is active, and that the redirect URI is exactly the address of your Debrief, with `https://` and the `/` at the end |
 | "You're not on the staff list" | The page shows your pilot ID. Somebody on the list can add it under "Protected settings" |
 | Nobody can log in to the console any more | Select "I can't log in any more" on its login page. With a setup code from your server, you can change the staff list |
-| The map or the aircraft are missing | Download the airline data. Pilots with only 1 or 2 flights see fewer slides |
+| The map or the aircraft are missing | Download the airline data. Pilots with very few flights see fewer slides, and that is intended |
 | A pilot sees fewer hours than in vAMSYS | Hours transferred from another airline don't count, because they aren't flights |
 
 **Questions and mistakes:** open an [issue](https://github.com/DarrianCZE/vAMSYS-Debrief/issues). Issues are public, so never include secrets, or names and data of pilots. For security problems, follow [SECURITY.md](SECURITY.md) instead.

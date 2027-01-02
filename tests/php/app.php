@@ -314,6 +314,28 @@ test('without airline data, slides are skipped or show less', function () use ($
     same([null, null], [$slides['longest']['from'], $slides['landing']['airport']]);
     same(null, $slides['summary']['aircraft']);
 });
+test('an aircraft is only an "office", and a month only the busiest, with at least 2 flights', function () use ($registry, $demo): void {
+    $alex = DemoPilots::get('alex', 2026);
+    $flight = (static fn (array $all): array => array_values(array_filter($all, static fn (array $p): bool => $p['status'] === 'accepted' && $p['type'] === 'scheduled' && $p['deleted_at'] === null && str_starts_with((string) $p['departure_time'], '2026') && $p['flight_time'] !== null && $p['departure_id'] !== null && $p['arrival_id'] !== null))[0])($alex['pireps']);
+    // One aircraft of each type
+    $ids = [];
+    foreach (array_unique(array_filter(array_column($alex['pireps'], 'aircraft_id'))) as $id) {
+        $ids[$alex['names']->fleet($id) ?? 0] ??= $id;
+    }
+    [$a, $b, $c] = array_values($ids);
+    $slides = static function (array $flights, int $coverage = 90) use ($registry, $demo, $alex, $flight): array {
+        $demo['stats']['min_coverage'] = $coverage;
+        $pireps = array_map(static fn (array $f, int $i): array => ['id' => 5000 + $i, 'aircraft_id' => $f[0], 'departure_time' => "2026-$f[1]T10:00:00+00:00", 'arrival_time' => "2026-$f[1]T12:00:00+00:00"] + $flight, $flights, array_keys($flights));
+        $stats = new YearStats($pireps, 2026, $alex['names'], new DateTimeZone('UTC'), $demo, [], [], []);
+        $story = Debrief\Slides\Story::build($registry, ['aircraft', 'month', 'summary'], $stats, new SlideContext('Alex', 2026, $demo, $alex['names'], static fn (array $items): array => $items));
+        return array_column($story, 'id');
+    };
+    same(['summary'], $slides([[$a, '01-05'], [$b, '03-05'], [$c, '05-05']]), 'every type and every month once');
+    same(['aircraft', 'summary'], $slides([[$a, '01-05'], [$a, '03-05'], [$c, '05-05']]), 'one type twice');
+    same(['month', 'summary'], $slides([[$a, '01-05'], [$b, '01-09'], [$c, '05-05']]), 'two flights in one month');
+    same(['aircraft', 'month', 'summary'], $slides([[$a, '01-05'], [$a, '01-09'], [$a, '05-05']]), 'only one type');
+    same(['month', 'summary'], $slides([[null, '01-05'], [null, '01-09'], [null, '05-05']], 0), 'no known type, and no limit for the coverage');
+});
 test('the guess has the right answer, and no tie', function () use ($story): void {
     $slides = $story('alex');
     same(['A20N', 'A20N', 'A20N'], [$slides['aircraft']['types'][0]['name'], $slides['guess']['options'][$slides['guess']['answer']], $slides['summary']['aircraft']], 'all three agree');

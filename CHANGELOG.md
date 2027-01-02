@@ -2,6 +2,13 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 1.0.1
+
+- Pilots with very few flights no longer read that an aircraft "was their office" after one single flight on it, or that a month with one flight was their busiest. "Aircraft" and "Busiest month" now appear only if one type or one month has at least 2 flights.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 1.0.0
 
 The first version for the pilots of all airlines. It does the same as 0.13.3.

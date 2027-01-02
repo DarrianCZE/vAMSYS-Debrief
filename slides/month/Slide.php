@@ -16,6 +16,7 @@ return new class implements Slide {
     public function data(YearStats $stats, SlideContext $context): ?array
     {
         $best = $stats->busiestMonth();
-        return $best === null ? null : $best + ['months' => $stats->months()];
+        // One flight makes no month a busy one.
+        return $best === null || $best['count'] < 2 ? null : $best + ['months' => $stats->months()];
     }
 };

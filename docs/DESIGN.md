@@ -442,6 +442,7 @@ Compares the pilot with the airline's totals for the year, on a slide of its own
 
 - **No flights:** one friendly screen with an invitation to fly, plus the VA's button.
 - **1–2 flights:** welcome, flights and hours, distance, map of the year, longest flight, thank you and summary only.
+- **From 3 flights on,** each slide decides for itself whether it has something to say. "Aircraft" needs a type with at least 2 flights, and "Busiest month" a month with at least 2, because one flight makes no favourite. "Records" needs 2 flights in one day or 2 flying days in a row, and the pilot title 5 flights.
 
 ## 8. Configuration and staff
 
