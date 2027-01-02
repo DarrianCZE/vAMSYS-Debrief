@@ -15,7 +15,15 @@ const seen = async (page) => {
     const x = new OffscreenCanvas(image.width, image.height).getContext('2d'); x.drawImage(image, 0, 0);
     return '#' + [...x.getImageData(Math.round(image.width * 0.8), 1, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join(''); })()`);
 };
-const matches = async (page, what) => { const colour = await seen(page); assert.deepEqual(await page.run(ASKED), [colour, colour, colour], what); return colour; };
+/** Shortly after the page has loaded, the colour is a tiny step off for a moment, see browser-bar.js. */
+const matches = async (page, what) => {
+  for (let i = 0; ; i++) {
+    const [colour, asked] = [await seen(page), await page.run(ASKED)];
+    if (asked.every((c) => c === colour)) return colour;
+    if (i === 30) assert.deepEqual(asked, [colour, colour, colour], what);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+};
 const still = (page) => page.run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))');
 
 describe('the bars of the browser', () => {
@@ -38,6 +46,23 @@ describe('the bars of the browser', () => {
       await matches(page, screen);
     }
   });
+  test('say their colour again once the page is there, because some browsers keep the one of the page before', async () => {
+    const page = await open('demo', '#screen=consent', PHONE);
+    await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.said = []; addEventListener('load', () => { const look = () => { const now = ${ASKED}; if (document.documentElement.style.getPropertyValue('--browser-bar') && now.join() !== window.said.at(-1)?.join()) window.said.push(now); requestAnimationFrame(look); }; look(); });` });
+    for (const path of ['?again#screen=loading', 'staff/?again#state=overview']) {
+      await page.goto(`${servers.demo.url}${path}`);
+      await page.until('window.said?.length >= 3', 5000);
+      const said = await page.run('window.said');
+      assert.deepEqual(said.at(-1), said[0], 'in the end, it is the right one again');
+      const parts = (colour) => colour.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16));
+      for (const i of [0, 1, 2]) {
+        const steps = parts(said[1][i]).map((v, n) => Math.abs(v - parts(said[0][i])[n]));
+        assert.deepEqual(steps, [0, 0, 1], 'a change that nobody can see');
+      }
+      await page.run('new Promise((r) => setTimeout(r, 1500))');
+      assert.equal((await page.run('window.said')).length, 3, 'only once');
+    }
+  });
   test('follow the console and the setup page', async () => {
     for (const path of ['staff/#state=overview', 'staff/#state=titles', 'staff/#state=version-withdrawn', 'staff/#state=login', 'setup/#state=code', 'setup/']) {
       const page = await open('demo', path, PHONE);
@@ -55,7 +80,16 @@ describe('the bars of the browser', () => {
     assert.notEqual(await matches(page, 'made narrow'), '#e4e7ea');
   });
   test('have the VA’s colour before the script runs, and paper stays white', async () => {
-    assert.match((await get('closed', '')).body, /<meta name="theme-color" content="#24425c">/);
+    const { body } = await get('closed', '');
+    assert.match(body, /<meta name="theme-color" content="#24425c">/);
+    assert.match(body, /<body bgcolor="#24425c">\n<div class="app"/, 'for Safari, which looks at the background');
+    // Without our script, like in the moment before it runs
+    const early = await open('closed', '', PHONE);
+    await early.cdp('Network.enable'); await early.cdp('Network.setBlockedURLs', { urls: ['*.js'] });
+    await early.goto(`${servers.closed.url}?early`);
+    assert.equal(await early.run('getComputedStyle(document.body).backgroundColor'), 'rgb(36, 66, 92)');
+    // The console and the setup would be all in that colour for a moment.
+    assert.match((await get('closed', 'staff/')).body, /<body>\n/);
     const page = await open('demo', '#screen=story&still=1', PHONE);
     await page.until(`${slideId} === 'welcome'`);
     await page.cdp('Emulation.setEmulatedMedia', { media: 'print' });

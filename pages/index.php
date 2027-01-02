@@ -40,7 +40,7 @@ if (!$setup->demo) {
         + ($phase === 'open' ? PilotPage::consent($app) : []);
     $title = Page::title($broken ? 'Debrief' : $app->get('app.title'), $data['year'], $app->look->name);
     $styles = ['base', 'stage', 'save', ...($returning ? ['ui', 'setup-page', 'console'] : [])];
-    Page::render($title, $data['language'], '', $styles, 'start', $data, '<div class="app" id="app"></div>', $broken || $returning ? [] : (new LinkPicture($app))->tags());
+    Page::render($title, $data['language'], '', $styles, 'start', $data, '<div class="app" id="app"></div>', $broken || $returning ? [] : (new LinkPicture($app))->tags(), covered: true);
     exit;
 }
 
@@ -60,4 +60,4 @@ $data = [
     'pilots' => array_map(static fn (array $p): string => "$p[0] – $p[1]", DemoPilots::PILOTS) + array_map(static fn (string $rule): string => 'Title: ' . $texts->get("title.$rule"), DemoPilots::forTitles()),
 ];
 $title = Page::title($settings['app']['title'] ?: $texts->get('consent.heading', ['year' => $setup->year]), $setup->year, DemoPilots::VA);
-Page::render($title, $settings['app']['language'], '', ['base', 'stage', 'save', 'demo'], 'demo', $data, '<div class="app" id="app"></div>');
+Page::render($title, $settings['app']['language'], '', ['base', 'stage', 'save', 'demo'], 'demo', $data, '<div class="app" id="app"></div>', covered: true);

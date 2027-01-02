@@ -2,6 +2,13 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.13.3
+
+- On iPhones, the bar with the time and battery sometimes stayed white while the flights were loading. It should now have your colour there, too.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.13.2
 
 - The picture that Discord and other apps show for a link is sharper now, above all your logo. The console makes the new one by itself. Apps can keep showing the old one for a while.

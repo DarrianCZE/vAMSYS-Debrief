@@ -49,14 +49,17 @@ final class Page
      * @param array<string, mixed> $data read by the script, never executed
      * @param list<string> $styles
      * @param array<string, string> $link what other apps show for a link to this page, such as "og:title"
+     * @param bool $covered whether the body covers the whole background from the start, so that its colour is only seen behind the bars of a phone
      */
-    public static function render(string $title, string $language, string $root, array $styles, string $script, array $data, string $body, array $link = []): void
+    public static function render(string $title, string $language, string $root, array $styles, string $script, array $data, string $body, array $link = [], bool $covered = false): void
     {
         $e = self::e(...);
         $assets = $root . DEBRIEF_ASSETS;
         // The bar with the time on a phone has the right colour at once. From then on, browser-bar.js looks after it.
         $primary = is_array($data['va'] ?? null) ? ($data['va']['primary'] ?? null) : null;
         $bar = Look::isColour($primary) ? "<meta name=\"theme-color\" content=\"{$e($primary)}\">\n" : '';
+        // Safari looks at the background instead. The old attribute, because our security rules allow no style in the page.
+        $ground = $bar !== '' && $covered ? " bgcolor=\"{$e($primary)}\"" : '';
         header('Content-Type: text/html; charset=utf-8');
         echo "<!doctype html>\n<html lang=\"{$e($language)}\">\n<head>\n<meta charset=\"utf-8\">\n"
             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
@@ -68,7 +71,7 @@ final class Page
         foreach ($styles as $style) {
             echo "<link rel=\"stylesheet\" href=\"{$e($assets)}/css/{$e($style)}.css\">\n";
         }
-        echo "</head>\n<body>\n$body\n<script type=\"application/json\" id=\"data\">" . self::json($data) . "</script>\n"
+        echo "</head>\n<body$ground>\n$body\n<script type=\"application/json\" id=\"data\">" . self::json($data) . "</script>\n"
             . "<script type=\"module\" src=\"{$e($assets)}/js/{$e($script)}.js\"></script>\n</body>\n</html>\n";
     }
 }

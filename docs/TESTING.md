@@ -318,6 +318,7 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
+- [ ] With 0.13.3 on an iPhone, in Brave and Safari: does the bar have the colour of the page while the flights load, right after the login at vAMSYS? Try it several times, because in 0.13.2 it was white only sometimes
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [x] Run the check under "Debug tools" in the live version, with both parts (2 January 2027: both logins work, nothing is missing, and it showed how vAMSYS spells "Complete")
 - [ ] Answer the rest of question 17 in VAMSYS-API.md. Progress of activities that have ended needs a pilot who took part in some

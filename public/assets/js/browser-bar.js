@@ -2,6 +2,7 @@
 // the battery on a phone. Otherwise, many browsers leave it white.
 
 let watching = false;
+let shown = null;
 const opaque = (colour) => colour !== 'transparent' && !/^rgba\(.*, 0\)$/.test(colour);
 
 /** The colour at the top of the page, or null if the page is scrolled and can't tell. */
@@ -21,11 +22,27 @@ function colourAtTop() {
 
 /** Call it after the top of the page has changed. */
 export function matchBrowser() {
-  // On a large screen, a slide is a card on a grey area, so the size matters, too.
-  if (!watching) addEventListener('resize', matchBrowser);
-  watching = true;
+  if (!watching) {
+    watching = true;
+    // On a large screen, a slide is a card on a grey area, so the size matters, too.
+    addEventListener('resize', matchBrowser);
+    addEventListener('pageshow', sayAgain);
+    if (document.readyState === 'complete') sayAgain();
+  }
   const colour = colourAtTop();
-  if (!colour) return;
+  if (colour) say(shown = colour);
+}
+
+/**
+ * On an iPhone, the bar sometimes stayed white after the login at vAMSYS until the first slide came, although the colour
+ * was right. Our best guess: it missed the colour while the page was loading. So there is a change afterwards, too small to see.
+ */
+function sayAgain() {
+  setTimeout(() => shown && say(shown.replace(/(\d+)\)$|([0-9a-f])$/i, (_, number, digit) => (digit ? (parseInt(digit, 16) ^ 1).toString(16) : `${number ^ 1})`))), 400);
+  setTimeout(() => shown && say(shown), 1600);
+}
+
+function say(colour) {
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {
     meta = document.createElement('meta');
