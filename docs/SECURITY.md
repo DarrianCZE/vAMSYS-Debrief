@@ -37,6 +37,7 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 ### Private files
 
 - Debrief is one folder, and only `public/` inside it is meant for the web. Best is to point the subdomain to `public/`. Otherwise protect the rest in two independent ways: server rules that send every request to `public/`, and file contents that reveal nothing when opened. Every file in `var/` is a `.php` file that stops before its data. Server rules alone aren't enough, because `.htaccess` has no effect on some servers.
+- **The page of a version can't be opened on its own.** Files in `app/` stop at once unless `public/start.php` started them.
 - No folder is both public and writable **in normal operation.** Uploaded logos are kept in `var/` and sent by PHP. The only exception is the updater, described below.
 - Files from `custom/` reach the browser only through a PHP script with a fixed list, never by a path from the request. Send SVG files with a Content-Security-Policy that blocks scripts.
 - Files are readable only by the web server's user where the host allows it, written to a temporary name and then swapped in. The only exception is the setup code: if PHP and the owner's FTP login are different users, the owner couldn't open it, so others on the server may read it. On such hosts, all customers share PHP's user anyway.
@@ -71,13 +72,16 @@ This feature replaces code on the server, so it is the most sensitive part of th
 4. The signature covers the version, the SHA-256 and size of the ZIP, the minimum PHP version, the oldest safe version, and the warnings for staff. The signed version is the one that was offered.
 5. The ZIP matches the signed SHA-256, and every file matches the list inside it.
 
-Each check happens before the next step, and nothing is unpacked before 3 to 5 are done. If one fails, or PHP's sodium extension is missing, the updater refuses. There is no switch, setting or hidden way to skip a check.
+Each check happens before the next step, and nothing is unpacked before 3 to 5 are done. If one fails, or PHP's sodium or zip extension is missing, the updater refuses. There is no switch, setting or hidden way to skip a check.
 
 **Also:**
 
 - The repository's address is fixed in the code. Only HTTPS with checked certificates, redirects only to a fixed list of GitHub hosts, and limits for time and size.
 - When unpacking, refuse absolute paths, `..`, links, files that aren't on the list, and contents that are too large. Never write to `custom/`, and in `var/` only to the updater's own files.
 - Never go below the highest "oldest safe version" this installation has seen, so nobody can bring back a known hole.
+- Only a version that the console offered can be installed: the newest one, or the latest earlier safe one if the installed version was withdrawn.
+- While a new version is tested, the staff address also answers from the version before (`?previous`). This needs the same session and request token, ends with the update, and only the updater can start it.
+- The copy of the secret made before an update is deleted as soon as the update ends.
 - Never ask a VA to loosen file permissions. If the app can't change its own files, the VA installs the ZIP by hand.
 - A VA can switch the updater off. Switching it on again needs a setup code.
 - Agents and GitHub Actions never see a private key. Tests use throwaway keys.
@@ -103,8 +107,8 @@ The console runs these checks. Debrief can't be turned on while a critical one f
 | PHP doesn't show errors to visitors | Yes |
 | Debrief is at the top of its own address, not in a folder of another website | No, warning |
 | The setup page is closed after the setup, tested with a real request | Yes |
-| Installed version is up to date and not withdrawn | No, warning. A withdrawn version also warns before Debrief is turned on |
-| PHP's sodium extension is there, so updates can be checked | No, warning |
+| Installed version is up to date and not withdrawn | No, warning. Shown in the "Version" row and the band, not with the other checks. A withdrawn version also asks before Debrief is turned on |
+| PHP's sodium and zip extensions are there, so updates can be checked and unpacked | No, warning |
 | Operations API secret still present | No, reminder |
 
 ### Code and releases

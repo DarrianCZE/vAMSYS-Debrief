@@ -1,7 +1,7 @@
 // The "Version" row of the staff console, the band for a withdrawn version, and the dialogs for
 // installing a version and going back. What really happens is up to "server", see console-demo.js.
 import { h, reducedMotion } from './dom.js';
-import { box, button, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
+import { ask, box, button, longDate, message, planeIcon, setUsable, symbol } from './ui.js';
 
 const STEPS = ['Checking', 'Downloading', 'Saving a copy of your settings', 'Switching', 'Testing'];
 
@@ -75,8 +75,9 @@ function createSteps(start) {
 
 /**
  * @param data     the data of the console. data.version has: installed, state (current, checking, new, withdrawn, failed, off
- *                 or dev), checked { day, time }, latest and back (a release or null).
- *                 A release has: version, notes, security, privacy, manual, and php { needs, has } if PHP is too old.
+ *                 or dev), checked { day, time }, latest and back (a release or null), due if nobody has looked today,
+ *                 and interrupted { version, step, switched } or null.
+ *                 A release has: version, notes, zip, security, privacy, manual, and php { needs, has } if PHP is too old.
  * @param onClosed gets called after a dialog if nothing has the focus any more
  */
 export function createVersion({ server, data, onClosed }) {
@@ -86,13 +87,19 @@ export function createVersion({ server, data, onClosed }) {
   const again = button('Check now', check);
   let asking = false;
   let dialog = null;
+  let isNew = false; // another version is installed than the one this page comes from
 
   // --- The row and the band ---------------------------------------------------------------------
 
-  const withdrawn = ({ installed, back }) => (back ? `Version ${installed} was withdrawn. Please go back to version ${back.version}.`
+  const withdrawn = ({ installed, latest, back }) => (latest ? `Version ${installed} was withdrawn. Please install version ${latest.version}.`
+    : back ? `Version ${installed} was withdrawn. Please go back to version ${back.version}.`
     : `Version ${installed} was withdrawn, and no earlier version is safe. Keep Debrief off until a new version appears.`);
   const checkedAt = ({ day, time }) => `${day === data.today ? 'today' : longDate(day)} at ${time}`;
-  const goBack = (look) => button(`Go back to ${data.version.back.version}`, () => askFirst(data.version.back, true), { look });
+  /** What to do about a new or a withdrawn version. A fixed newer one is better than going back. */
+  const wayOut = (look) => {
+    const { latest, back } = data.version;
+    return latest ? button('See what’s new', () => askFirst(latest), { look }) : back && button(`Go back to ${back.version}`, () => askFirst(back, true), { look });
+  };
   // The place around them already announces changes, and the band announces a withdrawn version.
   const line = (kind, words) => message(kind, words, { role: null });
 
@@ -114,8 +121,8 @@ export function createVersion({ server, data, onClosed }) {
     // "Check now" stays in the page, so that it keeps the focus.
     if (!again.isConnected) control.replaceChildren(again);
     while (again.nextSibling) again.nextSibling.remove();
-    if (!checking && version.state === 'new') control.append(button('See what’s new', () => askFirst(latest), { look: 'main' }));
-    if (!checking && isWithdrawn && version.back) control.append(goBack('main'));
+    const next = !checking && (isWithdrawn || version.state === 'new') ? wayOut('main') : null;
+    if (next) control.append(next);
     drawBand();
   }
   function drawBand() {
@@ -124,7 +131,7 @@ export function createVersion({ server, data, onClosed }) {
     const words = withdrawn(version);
     // The same band moves from page to page, and is announced only the first time.
     if (bandPlace.querySelector('p')?.textContent === words) return bandPlace.firstChild.removeAttribute('role');
-    return bandPlace.replaceChildren(h('div', { class: 'c-band', role: 'alert' }, h('div', null, symbol('problem', 48), h('p', null, words)), version.back && goBack('band')));
+    return bandPlace.replaceChildren(h('div', { class: 'c-band', role: 'alert' }, h('div', null, symbol('problem', 48), h('p', null, words)), wayOut('band')));
   }
   async function check() {
     asking = true;
@@ -145,6 +152,7 @@ export function createVersion({ server, data, onClosed }) {
         // Some browsers close it at the second try, whatever the page says.
         if (mine.dataset.locked) { mine.showModal(); mine.querySelector('h2').focus(); return; }
         stop();
+        if (isNew && server.afterInstall) { server.afterInstall(); return; }
         if (document.activeElement === document.body) (again.isConnected ? again.focus() : onClosed());
       } });
       dialog = mine;
@@ -179,24 +187,26 @@ export function createVersion({ server, data, onClosed }) {
     });
   }
 
-  /** @param step where it continues after an interruption */
-  async function install(release, step = 0) {
+  /** @param interrupted where it continues after an interruption, or null */
+  async function install(release, interrupted = null) {
+    const step = interrupted?.step ?? 0;
     const steps = createSteps(step);
     show({ title: `Installing version ${release.version}`, body: [steps.element, h('p', { class: 'is-strong' }, 'Keep this page open.')], locked: true });
     const mine = dialog;
     steps.go(step);
-    const answer = await server.install(release.version, (now) => { if (mine === dialog) steps.go(now); }, step);
+    const answer = await server.install(release.version, (now) => { if (mine === dialog) steps.go(now); }, interrupted);
     if (mine === dialog) finish(answer, release);
   }
-  async function undo(release) {
+  async function undo(release, interrupted) {
     const mine = dialog;
     dialog.querySelectorAll('button').forEach((one) => setUsable(one, false));
-    const answer = await server.undoInstall();
+    const answer = await server.undoInstall(interrupted);
     if (mine === dialog) finish(answer, release);
   }
   /** @param answer result: one of RESULTS; version: what changed in data.version; reason and files for some results */
   function finish({ version = {}, ...answer }, release) {
     Object.assign(data.version, version);
+    isNew = ['installed', 'files'].includes(answer.result);
     draw();
     showResult(answer, release);
   }
@@ -207,18 +217,28 @@ export function createVersion({ server, data, onClosed }) {
     undone: ({ reason = '' }) => ({ icon: 'warning', title: `That didn’t work, so version ${data.version.installed} is back.`, body: [h('p', null, `Your settings are unchanged. ${reason}`.trim())], buttons: [closeButton()] }),
     fake: () => ({ icon: 'problem', title: 'This download isn’t genuine, so nothing was installed.', body: [h('p', null, 'Don’t install it by hand either. Please report it.')], buttons: [closeButton()] }),
     readonly: (answer, release) => ({ icon: 'note', title: 'Your server doesn’t let Debrief change its own files.', body: [h('p', null, 'Install the new version by hand.')], buttons: [closeButton('line'), button('Show me how', () => showResult({ result: 'hand' }, release), { look: 'main' })] }),
-    hand: (answer, { version }) => ({
+    hand: (answer, { version, zip }) => ({
       title: `Install version ${version} by hand`,
       body: [h('ol', { class: 'hand-steps' }, [
         `Download the ZIP of version ${version} from GitHub.`, 'Unpack it on your computer.',
         'Upload its contents over the Debrief folder. Never delete the folders “custom” and “var”: they hold your settings.', 'Open the staff console and run the security check.',
       ].map((step, i) => h('li', null, h('span', { 'aria-hidden': 'true' }, String(i + 1)), h('span', null, step))))],
-      buttons: [closeButton('line'), button('Download the ZIP', () => server.downloadZip(version), { look: 'main' })],
+      buttons: [closeButton('line'), button('Download the ZIP', () => server.downloadZip(zip), { look: 'main' })],
     }),
     // It has to be finished one way or the other, so this can't be closed.
-    interrupted: ({ step }, release) => ({ icon: 'warning', title: 'The last update was interrupted.', locked: true, buttons: [button('Undo', () => undo(release)), button('Continue', () => install(release, step), { look: 'main' })] }),
+    interrupted: (state, release) => ({ icon: 'warning', title: 'The last update was interrupted.', locked: true, buttons: [button('Undo', () => undo(release, state)), button('Continue', () => install(release, state), { look: 'main' })] }),
   };
   const showResult = (answer, release) => show(RESULTS[answer.result](answer, release));
+
+  /** When the console opens: an interrupted update comes first. Otherwise it looks for a new version, at most once a day. */
+  function begin() {
+    const { interrupted, due } = data.version;
+    data.version.due = false;
+    if (interrupted) showResult({ result: 'interrupted', ...interrupted }, { version: interrupted.version });
+    else if (due) check();
+  }
+  /** Asks before Debrief is turned on with a withdrawn version. */
+  const mayTurnOn = async () => data.version?.state !== 'withdrawn' || ask('Turn Debrief on anyway?', withdrawn(data.version), 'Turn on');
 
   function stop() {
     const old = dialog;
@@ -226,5 +246,5 @@ export function createVersion({ server, data, onClosed }) {
     old?.remove();
   }
 
-  return { text, control, band: bandPlace, draw, drawBand, askFirst, install, showResult, stop };
+  return { text, control, band: bandPlace, draw, drawBand, begin, mayTurnOn, askFirst, install, showResult, stop };
 }

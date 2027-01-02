@@ -87,7 +87,8 @@ function createServer(d) {
     async signOut() {},
     async checkVersion() { await wait(1200); return ['failed', 'checking'].includes(d.version.state) ? upToDate(d.version.installed) : { checked: AT_14 }; },
     /** In the prepared state "installing", it stands still for a while, to look at it. */
-    async install(version, onStep, from) {
+    async install(version, onStep, interrupted) {
+      const from = interrupted?.step ?? 0;
       for (let step = from; step < 5; step++) {
         onStep(step);
         await wait(step === from && d.standStill ? 15000 : 1400);
@@ -135,6 +136,7 @@ const STATES = {
   'version-security': ['Version: a security fix', version({ ...newer({ security: true }), latest: { version: '1.2.4', security: true, notes: 'Fixes a security problem in the staff login.' } })],
   'version-withdrawn': ['Version: withdrawn', version(withdrawn())],
   'version-withdrawn-on': ['Version: withdrawn, while Debrief is on', version(withdrawn(), null, (d) => { d.on = true; })],
+  'version-withdrawn-fixed': ['Version: withdrawn, and a newer one is there', version({ ...withdrawn(), latest: { version: '1.3.1', notes: SHORT_NOTES } })],
   'version-withdrawn-none': ['Version: withdrawn, and nothing safe is left', version({ ...withdrawn(), back: null })],
   'version-withdrawn-slides': ['Version: withdrawn, in a section', section('slides', {}, (d) => { d.version = withdrawn(); })],
   'version-failed': ['Version: couldn’t check', version({ ...upToDate('1.2.3'), state: 'failed' })],
@@ -146,7 +148,7 @@ const STATES = {
   'update-php': ['Update: PHP is too old', version(newer({ php: { needs: '8.4', has: '8.3' } }), first)],
   'update-back': ['Update: going back', version(withdrawn(), back)],
   'update-back-on': ['Update: going back, while Debrief is on', version(withdrawn(), back, (d) => { d.on = true; })],
-  'update-installing': ['Update: installing (waits 15 seconds)', version(newer(), (v) => v.install({ version: '1.3.0' }, 3), (d) => { d.standStill = true; })],
+  'update-installing': ['Update: installing (waits 15 seconds)', version(newer(), (v) => v.install({ version: '1.3.0' }, { step: 3 }), (d) => { d.standStill = true; })],
   'update-installed': ['Update: installed', version(upToDate('1.3.0'), result('installed'))],
   'update-file': ['Update: one file left alone', version(upToDate('1.3.0'), result('files', { files: FILES.slice(0, 1) }))],
   'update-files': ['Update: 20 files left alone', version(upToDate('1.3.0'), result('files', { files: FILES }))],

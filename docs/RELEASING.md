@@ -4,7 +4,15 @@ How releases of Debrief are made, signed and withdrawn. For the project owner. V
 
 **Only the owner signs, publishes, withdraws or deletes a release.** Agents and helpers may prepare one, but never touch the keys, the tags or published releases.
 
-> The release script and the updater aren't built yet. This document describes how they will work.
+## In short
+
+```
+php tools/release.php keys    once: makes the main key and the spare
+php tools/release.php try     builds and checks a release, without signing or uploading it
+php tools/release.php draft   builds, signs and uploads it as a draft
+```
+
+Then look at the draft on GitHub and select **Publish release**. The script needs PHP with sodium, zip and gd, Node 22, Chrome or Edge, and GitHub's command line tool `gh`, signed in as the owner.
 
 ## Versions
 
@@ -16,12 +24,13 @@ How releases of Debrief are made, signed and withdrawn. For the project owner. V
   - **Security fixes**
   - **Privacy changes:** does the consent text or the privacy policy need a change?
   - **Manual steps**
+- The console shows the privacy changes and manual steps as warnings before an update, in exactly these words, so write them as complete sentences for VA staff. "None." shows nothing.
 
 ## The keys
 
 Releases are signed with Ed25519. The app contains two public keys: the main key and a spare. It accepts a release signed by either.
 
-- Create both keys with the script, on your own computer. It asks for a password for each and stores them encrypted, outside the repository.
+- Create both keys with `php tools/release.php keys`, on your own computer and in your own terminal. It asks for a password for each, stores them encrypted in the folder `debrief-keys` of your user account, and writes the public halves into `src/Update/Keys.php`. Commit that file.
 - Keep the spare key somewhere else, for example on a USB stick in a drawer. It is useless there if it burns with the computer or is stolen with it.
 - Keep a copy of both passwords in a password manager.
 - Never put a private key or its password in the repository, GitHub, GitHub Actions, an email, a chat or an AI assistant.
@@ -46,16 +55,17 @@ If both keys are lost, no installed copy can be updated any more. Every VA would
 - [ ] GDPR.md, the consent text and PRIVACY-POLICY.md match the code
 - [ ] No secrets, personal information or details of a real VA in the code, documents, pictures or history
 - [ ] `VERSION` and `CHANGELOG.md` are right, with all three lines filled in
-- [ ] The oldest safe version is right
+- [ ] `php tests/settings/make.php` wrote down the settings of this version, and no setting of an earlier version was renamed, removed or changed in meaning
+- [ ] `tools/release.json` has the right oldest safe version and minimum PHP version
 - [ ] Updating from the previous version was tested, and settings and secrets survived
 - [ ] Going back to the previous version was tested too
 - [ ] The documents describe what this version does
 
 ## Making a release
 
-Run the script on your own computer. It:
+Run `php tools/release.php draft` on your own computer. To sign with the spare key, add the path of its file. The script:
 
-1. refuses uncommitted changes, failing or skipped tests, a wrong or used version number, and a changelog without an entry
+1. refuses uncommitted or unpushed changes, failing or skipped tests, a wrong or used version number, missing keys, and a changelog without an entry
 2. builds the ZIP, without tests, design files, `docs/vendor/`, `custom/` or `var/`
 3. writes `release.json`, asks for the password of your key, and signs it
 4. checks the finished files exactly like the app does
@@ -116,3 +126,5 @@ If that doesn't help, install the version by hand:
 3. Open the staff console and run the security check.
 
 The same steps work on hosts where Debrief isn't allowed to change its own files.
+
+Upload the files in binary mode. In text mode, some FTP programs change line endings, and the next update then reports the files in `public` as changed.

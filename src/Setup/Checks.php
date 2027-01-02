@@ -6,6 +6,7 @@ namespace Debrief\Setup;
 
 use Debrief\Look\Logo;
 use Debrief\Store\Store;
+use Debrief\Update\Signed;
 use Debrief\Web\{Address, App};
 
 /** Checks the server, for the setup and for the console. */
@@ -52,7 +53,7 @@ final readonly class Checks
         $paths = [Address::folder() . "../var/$name", Address::folder() . "var/$name"];
         // A firewall of the host may turn our own request away. "Not found" would then mean nothing,
         // so a file that everybody can open has to arrive first.
-        $known = ($this->get)(Address::origin(), Address::folder() . 'assets/icon.svg');
+        $known = ($this->get)(Address::origin(), Address::folder() . DEBRIEF_ASSETS . '/icon.svg');
         $works = $known !== null && $known[0] === 200 && str_contains($known[2], '<svg');
         foreach ($paths as $path) {
             $answer = $works ? ($this->get)(Address::origin(), self::tidy($path)) : null;
@@ -111,7 +112,7 @@ final readonly class Checks
     {
         $version = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
         $missing = array_values(array_filter(['curl', 'json', 'hash', 'ctype', 'filter'], static fn (string $name): bool => !extension_loaded($name) || ($name === 'curl' && !function_exists('curl_multi_exec'))));
-        $sodium = function_exists('sodium_crypto_sign_verify_detached');
+        $needed = self::missingForUpdates();
         return [
             ['name' => 'PHP version', ...(PHP_VERSION_ID >= 80300 ? ['kind' => 'fine', 'text' => "PHP $version"] : ['kind' => 'problem', 'text' => "PHP $version is too old. Choose 8.3 or newer in your host’s settings."])],
             ['name' => 'PHP extensions', ...($missing === [] ? ['kind' => 'fine', 'text' => 'All there'] : ['kind' => 'problem', 'text' => 'Missing: ' . implode(', ', $missing) . '. Ask your host to switch it on.'])],
@@ -119,8 +120,13 @@ final readonly class Checks
             ['name' => 'Saving files', ...($this->store->canWrite() ? ['kind' => 'fine', 'text' => 'Works'] : ['kind' => 'problem', 'text' => 'Allow the web server to write to the folder var inside the Debrief folder.'])],
             ['name' => 'Private files', ...($this->privateFilesFine($now) ? ['kind' => 'fine', 'text' => 'Can’t be opened from the web'] : ['kind' => 'problem', 'text' => self::PRIVATE_FILES])],
             ['name' => 'Logos', ...(Logo::canDraw() ? ['kind' => 'fine', 'text' => 'Ready'] : ['kind' => 'warning', 'text' => 'PHP’s gd extension is missing. You can continue, but not upload logos.'])],
-            ['name' => 'Updates', ...($sodium ? ['kind' => 'fine', 'text' => 'Ready'] : ['kind' => 'warning', 'text' => 'PHP’s sodium extension is missing. You can continue, but not update in the console.'])],
+            ['name' => 'Updates', ...($needed === null ? ['kind' => 'fine', 'text' => 'Ready'] : ['kind' => 'warning', 'text' => "PHP’s $needed extension is missing. You can continue, but not update in the console."])],
         ];
+    }
+
+    private static function missingForUpdates(): ?string
+    {
+        return !Signed::canCheck() ? 'sodium' : (!class_exists(\ZipArchive::class) ? 'zip' : null);
     }
 
     // --- Console ------------------------------------------------------------------------------------
@@ -154,8 +160,8 @@ final readonly class Checks
         if (Address::folder() !== '/') {
             $warnings[] = 'Debrief is in a folder of another website. Its own subdomain is safer.';
         }
-        if (!function_exists('sodium_crypto_sign_verify_detached')) {
-            $warnings[] = 'PHP’s sodium extension is missing, so updates can’t be checked.';
+        if (self::missingForUpdates() !== null) {
+            $warnings[] = 'PHP’s ' . self::missingForUpdates() . ' extension is missing, so Debrief can’t update itself.';
         }
         return ['problems' => $problems, 'warnings' => $warnings];
     }

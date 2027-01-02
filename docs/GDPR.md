@@ -55,7 +55,7 @@ The server asks GitHub for the list of releases when staff open the console. Git
 
 ## Staff
 
-- The settings contain the pilot IDs of staff, in `var/settings.php` or, if the VA uses it, in `custom/config.php`. That is personal data: tell staff about it, and remove people who leave. An update keeps a copy of the settings until the next one.
+- The settings contain the pilot IDs of staff, in `var/settings.php` or, if the VA uses it, in `custom/config.php`. That is personal data: tell staff about it, and remove people who leave. An update keeps a copy of the settings, without the secret, until the next one.
 - During the setup, the owner's own pilot ID is read through the staff login and saved only when they add themselves.
 - A staff login loads the person's pilot profile from vAMSYS, such as pilot ID, rank and hub, but no name or email address. Only the pilot ID is compared; everything is then dropped.
 - One cookie keeps staff signed in for up to 30 minutes. It is needed for the console and used for nothing else.

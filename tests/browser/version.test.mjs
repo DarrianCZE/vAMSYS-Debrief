@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { clean, open, start, tabTo, text } from './helpers.mjs';
 
-start('demo', 'live');
+start('demo');
 
 const WIDE = { width: 1280, height: 900 };
 const show = async (state, options = WIDE) => {
@@ -126,10 +126,19 @@ describe('version', () => {
     assert.deepEqual(await files.run(`(() => { const e = document.querySelector('.scroll-box'); return [e.tabIndex, e.scrollHeight > e.clientHeight, e.querySelectorAll('li').length]; })()`), [0, true, 20]);
     clean(files);
   });
-  test('the real console has no "Version" row until updates are built', async () => {
-    const page = await open('live', 'staff/');
-    await page.until(`document.querySelector('#app').children.length > 0`);
-    assert.equal(await page.run(`document.documentElement.outerHTML.includes('Check now')`), false);
+  test('turning on a withdrawn version asks first, and a fixed version is better than going back', async () => {
+    const page = await show('version-withdrawn-fixed');
+    assert.match(await page.run(text('.c-band')), /Version 1\.3\.0 was withdrawn\. Please install version 1\.3\.1\./);
+    await page.run(`document.querySelector('.c-switch').click()`);
+    assert.match(await page.run(dialog), /Turn Debrief on anyway\?.*Please install version 1\.3\.1\.CancelTurn on/s);
+    await page.key('Escape');
+    await page.until(`document.querySelector('.ui-dialog') === null`);
+    assert.equal(await page.run(text('.c-status')), 'Off');
+    await page.run(`document.querySelector('.c-switch').click()`);
+    await page.run(press('Turn on', '.ui-dialog'));
+    await page.until(`${text('.c-status')} === 'On'`);
+    await page.run(press('See what’s new', '.c-band'));
+    assert.equal(await page.run(title), 'Install version 1.3.1?');
     clean(page);
   });
 });

@@ -41,18 +41,18 @@ const CHANGES = (fake) => [
 /**
  * @param config the PHP code of custom/config.php, a function that gets the address and returns it, or null for none
  * @param fake also starts a made-up vAMSYS. "plan" then changes how it behaves
+ * @param release installs this version like the owner would, by hand, and starts a made-up GitHub. "publish" adds newer ones
  * @param webRoot the folder the address points to: public, the whole folder (''), or its parent ('..')
  */
-export async function serve({ config = null, webRoot = 'public', files = {}, fake = false } = {}) {
+export async function serve({ config = null, webRoot = 'public', files = {}, fake = false, release = null } = {}) {
   const parent = mkdtempSync(join(tmpdir(), 'debrief-app-'));
   const app = join(parent, 'debrief');
-  for (const folder of ['public', 'src', 'slides', 'lang', 'bin']) cpSync(join(ROOT, folder), join(app, folder), { recursive: true });
+  for (const folder of ['public', 'pages', 'src', 'slides', 'lang', 'bin', 'VERSION']) cpSync(join(ROOT, folder), join(app, folder), { recursive: true });
   for (const folder of ['custom', 'var']) mkdirSync(join(app, folder));
   for (const [name, content] of Object.entries(files)) {
     mkdirSync(join(app, name, '..'), { recursive: true });
     writeFileSync(join(app, name), content);
   }
-  if (typeof config === 'string') writeFileSync(join(app, 'custom/config.php'), config);
   const notes = join(parent, 'fake');
   mkdirSync(notes);
   const vamsys = fake ? await runPhp([join(ROOT, 'tests/fake-vamsys.php')], { FAKE_FOLDER: notes }, 'ready') : null;
@@ -63,12 +63,32 @@ export async function serve({ config = null, webRoot = 'public', files = {}, fak
       writeFileSync(join(app, file), text.replace(from, () => to));
     }
   }
-  const php = await runPhp(['-t', join(app, webRoot)], {}, webRoot === 'public' ? 'assets/icon.svg' : '');
+  // A release has another order of folders. The files above are then only its source.
+  const home = release ? join(parent, 'release') : app;
+  const shop = join(parent, 'github');
+  let github = null;
+  const make = (version, ...install) => execFileSync('php', [join(ROOT, 'tests/fake-github.php'), 'make', shop, github.url, app, version, ...install], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const list = (versions) => writeFileSync(join(shop, 'list.json'), JSON.stringify(versions.map((version) => ({ tag_name: `v${version}`, draft: false, prerelease: false, body: `Notes of ${version}` }))));
+  if (release) {
+    mkdirSync(shop);
+    github = await runPhp([join(ROOT, 'tests/fake-github.php')], { FAKE_FOLDER: shop }, 'ready');
+    const said = make(release, home).toString();
+    if (said) throw new Error(said);
+    list([release]);
+  }
+  const configure = (text) => { mkdirSync(join(home, 'custom'), { recursive: true }); writeFileSync(join(home, 'custom/config.php'), text); };
+  if (typeof config === 'string') configure(config);
+  const php = await runPhp(['-t', join(home, webRoot)], {}, webRoot === 'public' && !release ? 'assets/icon.svg' : '');
   const { url } = php;
-  if (typeof config === 'function') writeFileSync(join(app, 'custom/config.php'), config(url));
+  if (typeof config === 'function') configure(config(url));
   const requests = join(notes, 'requests.txt');
   return {
-    url, app,
+    url, app: home,
+    /** Builds a newer release from the same source. "change" gets the folder first. */
+    publish(version, change = () => {}) { change(app); make(version); },
+    /** Which releases the made-up GitHub lists. */
+    list,
+    shop,
     plan: (values) => writeFileSync(join(notes, 'plan.json'), JSON.stringify(values)),
     /** What the made-up vAMSYS was asked since the last call. */
     asked() {
@@ -77,11 +97,11 @@ export async function serve({ config = null, webRoot = 'public', files = {}, fak
       return lines;
     },
     /** A file in var/, without the line of PHP. */
-    stored: (name) => { const file = join(app, `var/${name}.php`); return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').split('?>').slice(1).join('?>')) : null; },
-    store: (name, values) => writeFileSync(join(app, `var/${name}.php`), `<?php exit; ?>\n${JSON.stringify(values)}`),
-    forget: (...names) => names.forEach((name) => rmSync(join(app, `var/${name}.php`), { force: true })),
+    stored: (name) => { const file = join(home, `var/${name}.php`); return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').split('?>').slice(1).join('?>')) : null; },
+    store: (name, values) => writeFileSync(join(home, `var/${name}.php`), `<?php exit; ?>\n${JSON.stringify(values)}`),
+    forget: (...names) => names.forEach((name) => rmSync(join(home, `var/${name}.php`), { force: true })),
     async stop() {
-      await Promise.all([php.stop(), vamsys?.stop()]);
+      await Promise.all([php.stop(), vamsys?.stop(), github?.stop()]);
       rmSync(parent, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     },
   };

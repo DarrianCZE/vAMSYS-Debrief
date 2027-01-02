@@ -12,6 +12,7 @@ use Debrief\Queue\Queue;
 use Debrief\Slides\{Need, Registry};
 use Debrief\Store\Store;
 use Debrief\Text\Texts;
+use Debrief\Update\{CurlFetch, Keys, Updater};
 
 /** This installation: its settings, look and files. */
 final readonly class App
@@ -129,6 +130,11 @@ final readonly class App
     public function queue(): Queue
     {
         return new Queue($this->store, $this->get('vamsys.rate_reserve'), $this->visitCost(), $this->get('queue.max_waiting'));
+    }
+
+    public function updater(): Updater
+    {
+        return new Updater($this->store, DEBRIEF_ROOT, DEBRIEF_VERSION, new CurlFetch(), Keys::PUBLIC, $this->now, $this->timezone(), isRelease: DEBRIEF_RELEASE);
     }
 
     /** Staff sessions end when the list changes. */

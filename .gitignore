@@ -9,6 +9,9 @@
 # vAMSYS OpenAPI files: local reference only, not ours to redistribute
 /docs/vendor/
 
+# Keys for signing releases belong outside this folder. This is only a safety net
+*.key
+
 # Local and editor files
 .env
 *.log

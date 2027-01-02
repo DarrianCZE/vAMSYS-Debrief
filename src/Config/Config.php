@@ -41,6 +41,7 @@ final class Config
      */
     public static function load(string $file, ?array $saved = null): ?self
     {
+        $saved = $saved === null ? null : self::known($saved);
         if (!is_file($file)) {
             return $saved === null ? null : self::fromArray($saved);
         }
@@ -60,6 +61,28 @@ final class Config
             $config->inFile = [...$config->inFile, ...($group ? array_map(static fn (int|string $key): string => "$section.$key", array_keys($values)) : [(string) $section])];
         }
         return $config;
+    }
+
+    /**
+     * Leaves out what only a newer version knows. After going back, such entries stay in the file for
+     * later, and must never look like a mistake. In config.php, they are one: probably a typing error.
+     *
+     * @param array<string, mixed> $saved
+     * @return array<string, mixed>
+     */
+    private static function known(array $saved): array
+    {
+        $defaults = Defaults::all();
+        $saved = array_intersect_key($saved, $defaults);
+        foreach ($saved as $section => $values) {
+            if (is_array($values) && !array_is_list($defaults[$section]) && $section !== 'texts') {
+                $saved[$section] = array_intersect_key($values, $defaults[$section]);
+            }
+        }
+        if (is_array($saved['titles'] ?? null)) {
+            $saved['titles'] = array_values(array_filter($saved['titles'], static fn (mixed $title): bool => !is_string($title['rule'] ?? null) || isset(self::TITLE_LIMITS[$title['rule']])));
+        }
+        return $saved;
     }
 
     /**

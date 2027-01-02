@@ -22,7 +22,12 @@ final class Store
 
     public static function standard(): self
     {
-        return new self(DEBRIEF_ROOT . '/var');
+        $folder = DEBRIEF_ROOT . '/var';
+        // A release doesn't contain it, so that nobody overwrites their settings with an empty one.
+        if (!is_dir($folder)) {
+            @mkdir($folder, 0755);
+        }
+        return new self($folder);
     }
 
     public function exists(string $name): bool

@@ -36,12 +36,14 @@ final class Page
     }
 
     /**
+     * @param string $root the way from this page to public/, such as "../"
      * @param array<string, mixed> $data read by the script, never executed
      * @param list<string> $styles
      */
-    public static function render(string $title, string $language, string $assets, array $styles, string $script, array $data, string $body): void
+    public static function render(string $title, string $language, string $root, array $styles, string $script, array $data, string $body): void
     {
         $e = self::e(...);
+        $assets = $root . DEBRIEF_ASSETS;
         header('Content-Type: text/html; charset=utf-8');
         echo "<!doctype html>\n<html lang=\"{$e($language)}\">\n<head>\n<meta charset=\"utf-8\">\n"
             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"

@@ -57,7 +57,7 @@ final readonly class Look
     /** @param array<string, string> $logos */
     public static function save(Store $store, string $name, string $primary, string $secondary, array $logos): void
     {
-        $store->write('look', ['name' => $name, 'primary' => $primary, 'secondary' => $secondary, 'logos' => $logos]);
+        $store->write('look', ['name' => $name, 'primary' => $primary, 'secondary' => $secondary, 'logos' => $logos] + ($store->read('look') ?? []));
     }
 
     /** @return array<string, mixed> for the browser */

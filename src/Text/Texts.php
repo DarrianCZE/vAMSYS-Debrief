@@ -15,10 +15,10 @@ final class Texts
     /** @param array<string, string|array<string, string>> $overrides */
     public static function load(string $language, array $overrides = []): self
     {
-        $texts = self::file(DEBRIEF_ROOT . '/lang/en.php');
+        $texts = self::file(DEBRIEF_APP . '/lang/en.php');
         if ($language !== 'en' && preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $language)) {
-            foreach (['/lang/', '/custom/lang/'] as $folder) {
-                $texts = self::file(DEBRIEF_ROOT . $folder . $language . '.php') + $texts;
+            foreach ([DEBRIEF_APP . '/lang/', DEBRIEF_ROOT . '/custom/lang/'] as $folder) {
+                $texts = self::file($folder . $language . '.php') + $texts;
             }
         }
         return new self($overrides + $texts);

@@ -4,7 +4,7 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 ## Status
 
-The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built, including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 (real setup, login, queue, live data, console and airline data download) is built, and the owner is testing it live: the setup and a complete visit with real flights work. The checklist at the end of `docs/TESTING.md` shows what is still open. Phase 4 has started, in the order of `docs/DESIGN.md`, section 11. The "Version" row and its dialogs are built in demo mode, and the owner compares them with the approved design. Only after that come the updates themselves and the release script: they are planned in the documents but not built, so the real console doesn't show the row yet. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
+The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built, including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 (real setup, login, queue, live data, console and airline data download) is built, and the owner is testing it live: the setup and a complete visit with real flights work. The checklist at the end of `docs/TESTING.md` shows what is still open. Phase 4 has started, in the order of `docs/DESIGN.md`, section 11. The "Version" row, updates, going back and the release script are built and tested with a made-up GitHub and throwaway keys. The first release is 0.9.0, which the owner signs and publishes. Next: fix what the live test shows, complete the tests, then the separate security review. Development follows the phases in `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
 ## Read before changing anything
 
@@ -31,6 +31,15 @@ If a document is wrong or contradicts another, say so and propose a fix. Don't s
 - **Never weaken the updater's checks** or the setup code, and never add a way to skip them, not even for tests.
 - **Don't guess API behaviour.** Anything marked *unverified* in VAMSYS-API.md must fail safely.
 - **Read-only:** only the endpoints listed in DESIGN.md, section 5, may be called.
+
+## Settings
+
+Settings must survive every change of the version, in both directions.
+
+- **A new setting is always a new entry** in `src/Config/Defaults.php`, with a default that keeps everything as it was. The same goes for every other file in `var/`.
+- **Never rename, remove or move an entry, or give it another meaning or type.** If something has to work differently, add a new entry and let the old one be.
+- Entries that this version doesn't know are never a mistake and never get lost when something is saved.
+- When `VERSION` changes, run `php tests/settings/make.php`. It writes down the settings of this version, and the tests check that every later version still understands them. Never change or delete the file of a released version.
 
 ## Code
 

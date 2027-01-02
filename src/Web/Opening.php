@@ -24,7 +24,7 @@ final readonly class Opening
 
     public function save(Store $store): void
     {
-        $store->write('status', ['on' => $this->on, 'opens' => $this->opens, 'closes' => $this->closes]);
+        $store->write('status', ['on' => $this->on, 'opens' => $this->opens, 'closes' => $this->closes] + ($store->read('status') ?? []));
     }
 
     /** off, before, open or after */

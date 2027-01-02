@@ -86,6 +86,7 @@ final readonly class Editor
     public function write(array $changed, bool $unfinished = false): ?string
     {
         return $this->store->change('settings', function (?array $saved) use ($changed, $unfinished): array {
+            // What only a newer version knows stays in the file.
             $saved ??= [];
             unset($saved['format']);
             foreach ($changed as $path => $value) {
@@ -97,23 +98,9 @@ final readonly class Editor
                 }
             }
             // Together with config.php, which may fill in what is missing here.
-            $check = Config::load(DEBRIEF_ROOT . '/custom/config.php', self::known($saved));
+            $check = Config::load(DEBRIEF_ROOT . '/custom/config.php', $saved);
             return $check->errors() === [] || ($unfinished && $check->onlyMissing()) ? [$saved, null] : [null, 'wrong'];
         });
-    }
-
-    /** Fields that only a newer version knows are kept in the file, but not checked here. */
-    private static function known(array $saved): array
-    {
-        $defaults = Defaults::all();
-        foreach ($saved as $section => $values) {
-            if (!array_key_exists($section, $defaults)) {
-                unset($saved[$section]);
-            } elseif (is_array($values) && !array_is_list($defaults[$section]) && $section !== 'texts') {
-                $saved[$section] = array_intersect_key($values, $defaults[$section]);
-            }
-        }
-        return $saved;
     }
 
     private function isInFile(string $path, mixed $value): bool

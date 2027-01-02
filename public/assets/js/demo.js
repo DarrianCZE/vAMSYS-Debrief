@@ -56,7 +56,7 @@ function writeHash() {
 
 function context() {
   const [name, primary, secondary] = PAIRS[state.colours];
-  const logos = state.logo ? { light: 'assets/demo/logo-light.svg', dark: 'assets/demo/logo-dark.svg' } : null;
+  const logos = state.logo ? { light: new URL('../demo/logo-light.svg', import.meta.url).href, dark: new URL('../demo/logo-dark.svg', import.meta.url).href } : null;
   const ctx = createContext({ ...data, va: { ...data.va, name: state.colours < 4 ? name : data.va.name, primary, secondary, logos } });
   applyPalette(document.documentElement, ctx.colours);
   return ctx;

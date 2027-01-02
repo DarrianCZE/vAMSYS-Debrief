@@ -29,6 +29,9 @@ export const LIVE = (url) => `<?php return ['va' => ['privacy_url' => '${url}pri
 const SERVERS = {
   live: { fake: true, config: LIVE },
   live2: { fake: true, config: LIVE },
+  update: { fake: true, config: LIVE, release: '0.9.0' },
+  broken_update: { fake: true, config: LIVE, release: '0.9.0' },
+  release: { config: DEMO, release: '0.9.0', webRoot: '' },
   setup: { fake: true },
   setup2: { fake: true },
   exposed: { webRoot: '..' },

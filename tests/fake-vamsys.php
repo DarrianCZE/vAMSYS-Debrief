@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 define('DEBRIEF_ROOT', $root);
+define('DEBRIEF_APP', $root);
 spl_autoload_register(static function (string $class) use ($root): void {
     require $root . '/src/' . str_replace('\\', '/', substr($class, 8)) . '.php';
 });

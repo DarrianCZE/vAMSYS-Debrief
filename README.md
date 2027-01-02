@@ -2,7 +2,7 @@
 
 A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual airline (VA), shown as full-screen, tap-through story slides.
 
-> 🚧 **In development.** Everything but updates is built and is being tested with the real vAMSYS. There is no release yet, so don't use it for your pilots. To look at the demo: `php -S localhost:8000 -t public`, then open `http://localhost:8000/?demo`. The setup page is at `/setup/?demo` and the staff console at `/staff/?demo`.
+> 🚧 **In development.** Everything is built and is being tested with the real vAMSYS. Versions below 1.0.0 are for testing, so don't use them for your pilots yet. To look at the demo: `php -S localhost:8000 -t public`, then open `http://localhost:8000/?demo`. The setup page is at `/setup/?demo` and the staff console at `/staff/?demo`.
 
 - **Made for your VA:** your own logo, colours, texts, languages and choice of slides
 - **Privacy by design:** nothing is loaded before the pilot agrees, and no pilot data is stored

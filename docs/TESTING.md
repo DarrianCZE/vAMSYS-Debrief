@@ -159,6 +159,10 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Errors have a symbol and a text in the calculated colours. There is no red in any style file
 - In Firefox, which the automatic tests don't cover, check every state by hand or with a script before a release
 
+**Settings and versions**
+- The settings of every earlier version, in `tests/settings/`, still work and mean the same
+- Entries that only a newer version knows are no mistake after going back, and saving keeps them
+
 **"Version" row, in demo mode**
 - "Check now" keeps the focus and can't be used while it is checking, while updates are off, or in a development copy
 - A whole update, going back, and continuing or undoing an interrupted update, with the keyboard
@@ -166,7 +170,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Nothing can start while Debrief is on or PHP is too old, and the dialog says why
 - The band for a withdrawn version is the first thing on every page, is announced once, and goes after going back
 - HTML, links and scripts in release notes and warnings are shown as text
-- The real console doesn't show the row until updates are built
+- Turning on a withdrawn version asks first, and a fixed newer version is offered before going back
 
 **Landing limit**
 - Feet per minute with the VA's limit: just below, exactly at and just above it, and 0. Written as -50 and as 50, it means the same
@@ -184,6 +188,9 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Changed and unknown files are reported, not deleted
 - Updating and going back are refused while Debrief is on, without a session, and without a confirmation
 - No pilot visit ever causes a request to GitHub
+- A new version that is broken on purpose is taken back by itself, and the one before never stops being in charge
+- In a release, no file outside `public/` shows anything when it is opened, even without server rules
+- A stop after every step: continuing and undoing both work, also when the other version answers
 
 **Colours**
 - Text contrast is at least 4.5:1 for thousands of random colour pairs

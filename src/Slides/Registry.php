@@ -17,7 +17,7 @@ final class Registry
 
     public static function standard(): self
     {
-        return new self([DEBRIEF_ROOT . '/slides', DEBRIEF_ROOT . '/custom/slides']);
+        return new self([DEBRIEF_APP . '/slides', DEBRIEF_ROOT . '/custom/slides']);
     }
 
     /** @return list<string> */
@@ -35,7 +35,7 @@ final class Registry
     /** A slide of the VA's own, in custom/slides. */
     public function isOwn(string $id): bool
     {
-        return preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id) === 1 && !is_file(DEBRIEF_ROOT . "/slides/$id/Slide.php") && is_file(DEBRIEF_ROOT . "/custom/slides/$id/Slide.php");
+        return preg_match('/^[a-z][a-z0-9_]{0,40}$/', $id) === 1 && !is_file(DEBRIEF_APP . "/slides/$id/Slide.php") && is_file(DEBRIEF_ROOT . "/custom/slides/$id/Slide.php");
     }
 
     public function get(string $id): ?Slide

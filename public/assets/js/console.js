@@ -87,6 +87,7 @@ export function createConsole(root, { server, data }) {
       if (data.on && data.waiting > 0 && !(await askTurnOff())) return undefined;
       // Some fields are locked while Debrief is on, so the page is built again.
       if (!(await mayLeave())) return undefined;
+      if (!data.on && !(await version.mayTurnOn())) return undefined;
       // The server says why it can't be turned on, such as a failed security check.
       main.setAttribute('aria-busy', 'true');
       const answer = await server.turn(!data.on);
@@ -416,6 +417,7 @@ export function createConsole(root, { server, data }) {
   /** @param kind refused, ended, busy, or null */
   function showLogin(kind = null, { id = null, focus = true } = {}) {
     clearInterval(sessionTimer);
+    version.stop();
     document.documentElement.classList.remove('has-save-bar');
     paint();
     page = { dirty: () => false };
@@ -469,6 +471,7 @@ export function createConsole(root, { server, data }) {
   return {
     showOverview, showSection, showLogin, showRecover,
     checkSecurity: () => runCheck(),
+    beginUpdates: () => version.begin(),
     stop() { stopped.abort(); version.stop(); clearInterval(sessionTimer); document.documentElement.classList.remove('has-save-bar'); },
   };
 }

@@ -40,6 +40,7 @@ final class ConsolePage
             'checked' => (new Checks($app->store))->privateFilesFine($app->now),
             'airline' => NamesFile::status($app->store),
             'secret' => $app->secret()->status(),
+            'version' => $app->updater()->status($app->get('app.updates')),
             'canDrawLogos' => \Debrief\Look\Logo::canDraw(),
         ] + self::settings($app->config->values, $app->config->inFile, $app->year());
     }
@@ -61,7 +62,7 @@ final class ConsolePage
         $settings['texts'] = (object) $settings['texts'];
         // Only what the sections can show. The secret isn't needed there, not even its name.
         $settings['vamsys'] = array_intersect_key($settings['vamsys'], ['pilot_client_id' => 1, 'redirect_uri' => 1, 'rate_reserve' => 1]);
-        $languages = array_map(static fn (string $file): string => basename($file, '.php'), [...glob(DEBRIEF_ROOT . '/lang/*.php') ?: [], ...glob(DEBRIEF_ROOT . '/custom/lang/*.php') ?: []]);
+        $languages = array_map(static fn (string $file): string => basename($file, '.php'), [...glob(DEBRIEF_APP . '/lang/*.php') ?: [], ...glob(DEBRIEF_ROOT . '/custom/lang/*.php') ?: []]);
         return [
             'settings' => $settings,
             'inFile' => $inFile,

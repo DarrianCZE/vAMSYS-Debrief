@@ -34,14 +34,14 @@ final readonly class Secret
 
     public function save(int $client, #[\SensitiveParameter] string $secret, string $today): void
     {
-        $this->store->write('secret', ['client' => $client, 'secret' => $secret, 'saved' => $today]);
+        $this->store->write('secret', ['client' => $client, 'secret' => $secret, 'saved' => $today] + ($this->store->read('secret') ?? []));
     }
 
-    /** The client ID isn't secret, and staff need it if they add a new one. */
+    /** Also the copy from an update that is still running. The client ID isn't secret, and staff need it if they add a new one. */
     public function remove(): void
     {
-        $client = $this->store->read('secret')['client'] ?? null;
-        $this->store->write('secret', ['client' => $client]);
+        $this->store->write('secret', array_diff_key($this->store->read('secret') ?? [], ['secret' => 1, 'saved' => 1]) + ['client' => null]);
+        $this->store->delete('update-secret');
     }
 
     /** @return array{int, string}|null only for a download or a test */

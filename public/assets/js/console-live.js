@@ -21,9 +21,9 @@ const base64 = async (file) => {
   return btoa(text);
 };
 /** Everything with a session. Without one, the login appears, whatever was open. */
-async function act(action, values = {}) {
+async function act(action, values = {}, address = api) {
   try {
-    const answer = await ask(api, { action, token, ...values });
+    const answer = await ask(address, { action, token, ...values });
     if (answer.token) token = answer.token;
     return answer;
   } catch (problem) {
@@ -45,7 +45,59 @@ async function prepareCode() {
   return Boolean((await ask(api, { action: 'prepare-code' }).catch(() => ({}))).ok);
 }
 
+const pause = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+/** Asks again if the connection drops or somebody else's step is still running. Every step of an update can be repeated. */
+async function patiently(action, values, switched) {
+  for (let i = 0; i < 40; i++) {
+    // Once the new version is switched on, the one before it finishes or undoes the update.
+    const answer = await act(action, values, switched ? `${api}?previous` : api);
+    if (!answer.busy && answer.error !== 'offline') return answer;
+    await pause(3);
+  }
+  return {};
+}
+/** Opens the new version like a visitor, because many hosts don't let the server ask itself. */
+async function newVersionWorks(version) {
+  const load = (address) => fetch(address, { cache: 'no-store', credentials: 'same-origin' });
+  for (let i = 0; i < 3; i++) {
+    try {
+      const health = await (await load('../api/health.php')).json();
+      const pages = await Promise.all(['../', './', `../assets/${version}/js/console-live.js`, `../assets/${version}/css/console.css`].map(load));
+      if (health.version === version && health.works === true && pages.every(({ ok }) => ok)) return true;
+    } catch { /* try again */ }
+    await pause(2);
+  }
+  return false;
+}
+
 const server = {
+  async checkVersion() { return (await act('check-version')).version ?? { state: 'failed' }; },
+  async install(version, onStep, interrupted) {
+    await privateFiles(); // so that the security check has a fresh result
+    if (!interrupted) {
+      const answer = await act('update', { version, confirmed: true });
+      if (!answer.ok) return { result: 'undone', reason: answer.error === 'on' ? 'Turn Debrief off first.' : 'Something changed in the meantime. Try again.' };
+    }
+    let { step = 0, switched = false } = interrupted ?? {};
+    for (;;) {
+      onStep(step);
+      const works = step === 4 ? await newVersionWorks(version) : null;
+      if (step === 4) await privateFiles();
+      const answer = await patiently('update-step', { works }, switched);
+      if (answer.result) return answer;
+      if (answer.error === 'on') return { result: 'interrupted', step, switched };
+      if (!Number.isInteger(answer.step)) return { result: 'interrupted', step, switched };
+      ({ step } = answer);
+      switched = step === 4;
+    }
+  },
+  async undoInstall(interrupted) {
+    const answer = await patiently('update-undo', {}, interrupted.switched);
+    return answer.result ? answer : { result: 'interrupted', ...interrupted };
+  },
+  downloadZip(address) { location.assign(address); },
+  /** The page still comes from the version before. */
+  afterInstall() { location.reload(); },
   opened: data.opened,
   sessionEnds: () => ends,
   protectedOpen: () => protectedUntil > Date.now(),
@@ -119,3 +171,4 @@ else if (location.hash === '#code') view.showRecover();
 else view.showLogin(null, { focus: false });
 // The first look at the private files happens once the page is there, because it can take a few seconds.
 if (inside && !data.checked) view.checkSecurity();
+if (inside) view.beginUpdates();

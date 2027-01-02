@@ -89,7 +89,7 @@ demoPanel(Object.fromEntries(Object.entries(STATES).map(([id, [label]]) => [id, 
   (id, [primary, secondary]) => {
     const page = createSetup(document.getElementById('app'), { server, preview: { texts: data.texts, year: data.year }, colours: data.neutral });
     // The first state starts empty, so the whole setup can be tried. The others are filled in.
-    if (id !== 'start') Object.assign(page.values, structuredClone(FILLED), { look: { name: 'Example Virtual', primary, secondary, logos: { light: '../assets/demo/logo-light.svg', dark: '../assets/demo/logo-dark.svg' } } });
+    if (id !== 'start') Object.assign(page.values, structuredClone(FILLED), { look: { name: 'Example Virtual', primary, secondary, logos: { light: new URL('../demo/logo-light.svg', import.meta.url).href, dark: new URL('../demo/logo-dark.svg', import.meta.url).href } } });
     if (/^look/.test(id)) page.values.look.logos = {};
     STATES[id][1](page);
   },

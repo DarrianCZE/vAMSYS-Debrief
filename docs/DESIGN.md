@@ -1,6 +1,6 @@
 # Design
 
-Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built, and the owner is testing it live: consent, queue, login, live data, the real console and setup, and the airline data download. The "Version" row and its dialogs are built in demo mode only, and wait for the owner's comparison with the design. Updates aren't built yet.
+Status: design approved by the owner on 1 January 2027, and corrected the same day after the phase 1 review. Demo mode is built (phase 2), including saving and sharing and the map of the year. The setup page and the console settings are approved. Phase 3 is built, and the owner is testing it live: consent, queue, login, live data, the real console and setup, and the airline data download. Phase 4 is under way: the "Version" row, updates, going back and the release script are built, and tested with a made-up GitHub.
 
 | Review step | Status |
 |---|---|
@@ -94,7 +94,8 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Result of the last check of private files: fine or not, and when | `var/` on the server | The next check |
 | Mark that the setup was finished | `var/installed.php` on the server | Never deleted by the app |
 | Updates: last check, releases seen, highest "oldest safe version", progress of an installation | `var/` on the server | The next check or update |
-| Downloaded release, and a copy of the settings and the secret from before the update | `var/` on the server, protected like the originals | The next successful update |
+| Downloaded release (`update.zip`, nothing private) | `var/` on the server | It is unpacked, or the update ends |
+| Copy of the settings, the look and the secret from before an update | `var/` on the server, protected like the originals | The next update; the copy of the secret only until this one ends |
 
 ### Names file
 
@@ -411,7 +412,7 @@ The setup uses the neutral colours until the end, also after the owner has chose
 - As JSON in protected `.php` files that stop before their data, readable only by the web server's user where the host allows it, written to a temporary name and then swapped in. Never as code that PHP runs.
 - A secret can be entered, replaced and removed, but never shown again. It never appears in an answer, a page, an address, an error message, a log or browser storage.
 - **The secret isn't encrypted.** The key would have to be on the same server, so whoever can read one file can read the other. Encryption would only look safer. What helps is keeping the secret in its own file, loading it only for a download or test, and revoking it after use.
-- Every file has a format number. A newer version may add fields, but never changes or removes one without a tested way back. Fields it doesn't know are kept.
+- **Settings don't depend on the version.** They are in `var/`, outside the folders of the versions. A newer version only ever adds entries, each with a default that keeps everything as it was. It never renames or removes one, or gives it another meaning. Entries that a version doesn't know are kept, also when something is saved, so going back and updating again loses nothing. For `custom/config.php`, an unknown entry is still a mistake, because it is probably a typing error.
 
 ### Optional: config.php
 
@@ -497,8 +498,8 @@ Staff start every update and every rollback in the console. Nothing is ever inst
 |---|---|
 | Up to date | The complete list contains the installed version and nothing newer |
 | New version available | The list contains a newer version |
-| This version was withdrawn | The list is complete and valid, has at least one release, and the installed version is missing. A band at the top of every console page, which can't be closed, and "Go back to version X", the latest earlier release that is still published |
-| Couldn't check | An error, timeout, rate limit, or an empty, broken or incomplete list. Changes nothing and never counts as withdrawn |
+| This version was withdrawn | The list is complete and valid, has at least one release, and the installed version is missing. A band at the top of every console page, which can't be closed. If a newer version is there, it offers that one; otherwise "Go back to version X", the latest earlier release that is still published and safe. Turning Debrief on then asks first |
+| Couldn't check | An error, timeout, rate limit, or an empty, broken or incomplete list. Changes nothing and never counts as withdrawn. A version that was already known to be withdrawn stays withdrawn |
 | Development copy | The installed files don't come from a release. Updates are off |
 | Updates switched off | The VA switched the updater off |
 
@@ -506,15 +507,17 @@ Staff start every update and every rollback in the console. Nothing is ever inst
 - Updates and rollbacks need Debrief to be off, and it stays off afterwards, so staff can test first.
 - **Going back** is offered only when the installed version was withdrawn. Each release states the oldest version that is still safe. Never go below the highest such value this installation has seen. If no safe version is left, tell staff to keep Debrief off and wait for a fix.
 
-**Installing.** Each version has its own folder, and one small file says which one is active (section 12). Switching means replacing that one file, which either happens completely or not at all.
+**Installing.** Each version has its own folder, and one small file says which one is active (section 12). Switching means replacing that one file, which either happens completely or not at all. Every step is a short request of its own, is written down before it starts, and can be repeated.
 
 1. Check the session, the request token, the origin and the confirmation. Take the lock, so only one update can run.
 2. Check the PHP version, free space and permissions. If the app may not change its own files, don't ask for looser permissions: explain how to install the ZIP by hand.
-3. Download the signed information and its signature, check both, then download the ZIP and check it. Only then unpack, into a new folder next to the active version, and compare every file with the list inside the release.
-4. Copy the settings and the secret to a protected backup.
-5. Copy the new public files, switch to the new version, and clear PHP's opcode cache.
-6. Run a health check and the security check. If one fails, switch back and restore the settings.
-7. Delete older versions, except the previous one, and files in `public/` that the new version no longer has. Delete only what is on the old release's own list and unchanged; report everything else.
+3. Download the signed information and its signature, check both, then download the ZIP and check it. Compare every file in it with the list inside the release. Only then unpack, into new folders next to the active version.
+4. Copy the settings, the look and the secret to a protected backup.
+5. Put the new start files into `public/`, and switch to the new version.
+6. Test it. The browser opens the new version like a visitor, because many hosts don't let the server ask itself, and the server runs the security check. If the new version doesn't start, or the security check finds something that was fine before, switch back and restore the settings. **Until the test is over, the version before stays in charge:** `app/testing.php` names it, and the console's requests with `?previous` still go to it. So a broken new version can't stop its own removal.
+7. Delete older versions, except the previous one, and start files in `public/` that the new version no longer has. Delete only what is on the old release's own list and unchanged; report everything else, and never overwrite a start file that somebody changed.
+
+Files beside `app/` and `public/`, such as `.htaccess`, never change in an update. If one has to, it is a manual step in the signed information.
 
 Progress is written down before every step. The console continues or undoes an interrupted update. If the console doesn't open, `docs/RELEASING.md` explains the repair by hand: put the previous version number back into one file.
 
@@ -626,6 +629,10 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 | Going back is running, and has finished | The same steps and result as for an update, with the number of the earlier version |
 | "Undo" after an interrupted update | The result "That didn't work, so version 1.2.3 is back.", without a reason. Until then, both buttons have a dashed border |
 | A new version with warnings that can't be installed yet | The warnings, then the problem right above the buttons. If PHP is too old and Debrief is on, only PHP is named, because turning Debrief off wouldn't help |
+| The version was withdrawn, and a newer one is there | The band and the row, with "Version 1.3.0 was withdrawn. Please install version 1.3.1." and the button "See what's new" (owner's decision) |
+| Turning Debrief on with a withdrawn version | The dialog "Remove the secret?", with the title "Turn Debrief on anyway?", the text of the band, and the buttons "Cancel" and "Turn on" (owner's decision) |
+| Why an update didn't work | "The download was incomplete." can also be one short sentence about GitHub, free space, file permissions, PHP, or what the security check found |
+| Turning Debrief on during an update | The reason below the switch: "Finish or undo the update first." |
 | A title rule was removed | "Add a rule" opens the list with "Add again". On a phone, the button appears only then |
 
 Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
@@ -751,8 +758,8 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    4. The setup page and the console settings, from their approved design (section 9), with every state in demo mode. *Built and approved.* They replaced the page that created a `config.php`.
 3. **Consent, queue, login, live data, staff console, setup page and airline data download**, tested only against mock responses. *Built. The owner's live test is under way: the setup and a complete visit work.* **Stop until the owner is happy with it.**
 4. **Updates and hardening.**
-   1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. *Built.* The real console doesn't show the row until the next step is done. **Stop: the owner compares them with the design.**
-   2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys.
+   1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. *Built, and seen by the owner.*
+   2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys. *Built.* The first release is 0.9.0, for the owner's live test.
    3. Fix what the live test shows, complete the tests in TESTING.md, then have the finished code reviewed separately, as described in SECURITY.md.
 5. **Release.** Installation guide for VA owners, final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
 
@@ -764,20 +771,22 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 debrief/
   .htaccess        sends every request to public/
   public/          the only part meant for the web
+    start.php      reads which version is active, and starts it
     index.php      start page, also handles both returning logins
-    api/           queue.php, visit.php, staff.php, setup.php, asset.php
+    api/           queue.php, visit.php, staff.php, setup.php, asset.php, demo.php, health.php
     staff/         staff console
     setup/         setup page
     assets/1.2.3/  css, js, fonts, slides, demo data of each version
   app/
     active.php     the active version number, and nothing else
-    1.2.3/         src, slides, lang, bin, VERSION and the list of all files
+    testing.php    only during an update: the version before
+    1.2.3/         src, slides, lang, pages, VERSION and files.php, the list of all files
   bin/             names.php, the optional download from the command line
   custom/          the VA's own files; updates never touch it
   var/             files written by the app; updates touch only their own
 ```
 
-The `.php` files in `public/` are only a few lines long. They read the active version, accept nothing but a version number, and start the code in that folder. The previous version stays next to it, so going back is one small change. In this repository, `src/`, `slides/` and `lang/` are at the top and `public/assets/` has no version folder; the release script sorts them as shown.
+The `.php` files in `public/` are only a few lines long and all call `start.php`. It reads the active version, accepts nothing but a version number, and starts the page in that folder. The previous version stays next to it, so going back is one small change. In this repository, `src/`, `slides/`, `lang/`, `pages/` and `VERSION` are at the top and `public/assets/` has no version folder; the release script sorts them as shown. A release has no `custom` or `var` folder, so nobody overwrites their settings. The app creates `var` itself.
 
 - **Best:** point the subdomain to `debrief/public`. Nothing else can then be reached from the web.
 - **If the host can't do that:** point it to `debrief`. The `.htaccess` file sends every request to `public/`. This works on Apache and LiteSpeed.

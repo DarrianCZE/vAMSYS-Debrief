@@ -104,6 +104,9 @@ final readonly class StaffActions
         $app = $this->app;
         $opening = $app->opening();
         if ($on === true) {
+            if ($app->updater()->isRunning()) {
+                return ['problem' => 'Finish or undo the update first.'];
+            }
             if ($app->look->name === '') {
                 return ['problem' => 'Enter the VA name first. The consent text needs it.'];
             }
@@ -181,6 +184,49 @@ final readonly class StaffActions
         }
         Look::save($app->store, $app->look->name, $app->look->primary, $app->look->secondary, [$area => $print] + $app->look->logos);
         return ['address' => "../api/asset.php?logo=$area&v=$print"];
+    }
+
+    // --- Updates -------------------------------------------------------------------------------------------
+
+    /** @return array<string, mixed> */
+    public function checkVersion(): array
+    {
+        if ($this->app->get('app.updates')) {
+            Api::allowTime(60);
+            $this->app->updater()->check();
+        }
+        return ['version' => $this->app->updater()->status($this->app->get('app.updates'))];
+    }
+
+    /** Installing and going back are the same, except for the version. @return array<string, mixed> */
+    public function update(mixed $version, mixed $confirmed): array
+    {
+        if ($confirmed !== true || !is_string($version) || !$this->app->get('app.updates')) {
+            Api::refuse(400);
+        }
+        if ($this->app->opening()->on) {
+            return ['error' => 'on'];
+        }
+        return $this->app->updater()->start($version, (new Checks($this->app->store))->all($this->app)['problems']) ? ['ok' => true] : ['error' => 'changed'];
+    }
+
+    /** @return array<string, mixed> */
+    public function updateStep(mixed $works): array
+    {
+        if ($this->app->opening()->on) {
+            return ['error' => 'on'];
+        }
+        Api::allowTime(150);
+        // A closed page must not stop a step halfway.
+        ignore_user_abort(true);
+        return $this->app->updater()->step($works === true, $works === true ? (new Checks($this->app->store))->all($this->app)['problems'] : []);
+    }
+
+    /** @return array<string, mixed> */
+    public function undoUpdate(): array
+    {
+        ignore_user_abort(true);
+        return $this->app->updater()->undo();
     }
 
     // --- Airline data -------------------------------------------------------------------------------------
