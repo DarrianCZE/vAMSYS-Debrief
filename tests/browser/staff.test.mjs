@@ -132,9 +132,11 @@ const stranger = (server, body) => fetch(`${servers[server].url}api/staff.php`, 
 
 describe('a stranger and the check of private files', () => {
   beforeEach(() => reset('live'));
+  /** With a recent check, the console doesn't start one of its own after the login. That one would end somewhere in the middle of these tests. */
+  const quietly = () => { servers.live.store('checks', { time: Math.floor(Date.now() / 1000), fine: true }); return inside(); };
   test('a stranger can’t change what the security check knows, in either direction', async () => {
     const s = servers.live;
-    const page = await inside();
+    const page = await quietly();
     const secret = await page.run(token);
     const check = async () => {
       const [, { result, id }] = await page.run(act({ action: 'private-files', token: secret }));
@@ -159,7 +161,7 @@ describe('a stranger and the check of private files', () => {
   });
   test('a stranger can’t use up the test files for staff, or answer for them', async () => {
     const s = servers.live;
-    const page = await inside();
+    const page = await quietly();
     const secret = await page.run(token);
     const [, { id }] = await page.run(act({ action: 'private-files', token: secret }));
     for (let i = 0; i < 56; i++) assert.equal((await stranger('live', { action: 'private-files' })).result, 'ask', `request ${i}`);
