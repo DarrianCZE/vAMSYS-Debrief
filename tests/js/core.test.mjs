@@ -4,6 +4,7 @@ import test from 'node:test';
 import { contrast, palette, parseColour } from '../../public/assets/js/palette.js';
 import { createTexts } from '../../public/assets/js/texts.js';
 import { chooseTones } from '../../public/assets/js/story.js';
+import { exampleTitle, titleText } from '../../public/assets/js/titles.js';
 import { readNotes } from '../../public/assets/js/version.js';
 
 // Always the same "random" colours, so a failure can be repeated.
@@ -48,6 +49,28 @@ test('texts: values, plurals and numbers', () => {
   assert.equal(number(-1234), '−1,234');
   assert.equal(date('2026-04-26'), '26 April');
   assert.equal(duration(59), 'time.short');
+});
+
+test('the text of a title has its percentage, number or month, written like everywhere else', () => {
+  const ctx = createTexts({ 'title.night.text': '{percent} at night', 'title.frequent.text': { one: '{count} flight', other: '{count} flights' }, 'title.one_month.text': '{month} was yours', 'title.every_month.text': 'All of them' }, 'en');
+  const say = (rule, values) => titleText({ rule, percent: null, count: null, month: null, ...values }, ctx);
+  assert.equal(say('night', { percent: 41 }), '41% at night');
+  assert.deepEqual([1, 2, 1234].map((count) => say('frequent', { count })), ['1 flight', '2 flights', '1,234 flights']);
+  assert.equal(say('one_month', { month: 10, percent: 50 }), 'October was yours');
+  assert.equal(say('every_month', {}), 'All of them');
+});
+test('the preview shows numbers that fit the limits, also while something else is typed', () => {
+  assert.equal(exampleTitle({ rule: 'streak', days: 10 }, 11).count, 12);
+  assert.equal(exampleTitle({ rule: 'streak', days: 30 }, 11).count, 30);
+  assert.equal(exampleTitle({ rule: 'streak', days: 'x' }, 11).count, 12);
+  assert.deepEqual([40, 90, 120, 'x', 1].map((percent) => exampleTitle({ rule: 'weekday', percent }, 11).percent), [40, 90, 100, 34, 34]);
+  assert.equal(exampleTitle({ rule: 'one_month', percent: 40 }, 11).month, 11);
+  assert.equal(exampleTitle({ rule: 'all_rounder' }, 11).percent, null);
+});
+test('every text with a number has a singular and a plural', () => {
+  const lines = readFileSync(new URL('../../lang/en.php', import.meta.url), 'utf8').split('\n').filter((line) => line.includes('{count}') && line.includes('=>'));
+  assert.equal(lines.length, 7);
+  for (const line of lines) assert.match(line, /'one' => '.+', 'other' => '.+'/);
 });
 
 test('every text with the name has a version without it', () => {

@@ -14,7 +14,9 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Landing rates of null, 0, positive, -1 and -900; the VA's limit in feet per minute, just below, exactly at it and just above
 - Ties for airport, month, aircraft type, registration and longest flight
 - Main base left out of the top airports; a pilot with one airport only
-- Every pilot title, exactly at and just below its limit, and fewer than 5 flights
+- Every pilot title, exactly at and just below its limit, and fewer than 5 flights. Each rule is tested alone, so that no other can hide it
+- The standard order of the titles, pilots who fit several rules, and rules whose data is missing
+- Title numbers are rounded down and say the same as the other slides
 - Day, night and weekend rules in several time zones, including a clock change; unknown time zone names
 - Guess slide with 1, 2 and 3 types
 - Activity progress: 404, in progress, completed, unknown status, dated in another year, and a deleted activity
@@ -152,6 +154,9 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The whole setup, and moving, switching and saving slides, work with the keyboard only. Dragging works with a mouse and a finger, and Escape cancels it
 - Slides that are off keep their place; `slides` alone decides what pilots see
 - "Everyone else" can be renamed, but not moved or removed, and the server refuses other lists, also from `config.php`
+- Every limit of every title rule: smallest, largest, just outside and missing, also on the server; the first time of Medium-Haul is lower than the second
+- An own list of titles stays as it is after an update, and the newer rules are under "Add a rule". Saving only the landing limit doesn't write down the standard list
+- 20 title rules on a phone and a desktop, with the mouse, a finger and the keyboard, and a preview with a number or month for each
 - Slides, activities, the VA name, consent texts and the privacy policy link can't change while Debrief is on. The server checks this too, not only the page
 - Values from `config.php` are locked, and the explanation is shown once
 - Unsaved changes: leaving, going back and signing out ask first; the bar never covers the focused field
@@ -204,12 +209,13 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Two neighbouring slides never have the same background, whichever slides are skipped
 - All slides work with the keyboard, with reduced motion and at 320 px width
 - Long names and long translations don't break the layout, and no word breaks in the middle
+- All 20 title names and texts fit the title slide, the summary, the pictures and the PDF
 - Airports show the IATA code, and the ICAO code only if there is no other
 - Without the VA's own button, no screen shows an empty one
 
 ## Demo pilots
 
-Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no flights, one without landing data, and one without a names file.
+Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no flights, one without landing data, and one without a names file. Also one pilot for each of the 20 titles, whose flights go through the same rules; the demo lists them as "Title: ...".
 
 ## Live test checklist (owner only)
 

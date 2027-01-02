@@ -5,9 +5,10 @@ export function createTexts(texts, language, withName = true) {
   // Plain "en" would mean American dates.
   const locale = language === 'en' ? 'en-GB' : language;
   const plural = new Intl.PluralRules(locale);
-  const replace = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
-
   const number = (value, options) => new Intl.NumberFormat(locale, options).format(value).replace('-', '−');
+  // A count decides about the plural and is written like every other number. A year isn't one, so it stays as it is.
+  const shown = (name, value) => (name === 'count' && typeof value === 'number' ? number(value) : value);
+  const replace = (text, values) => text.replace(/\{(\w+)\}/g, (all, name) => shown(name, values[name]) ?? all);
   const t = (key, values = {}) => {
     const text = (withName ? null : texts[`${key}.no_name`]) ?? texts[key] ?? key;
     if (!withName) values = { ...values, first_name: '' };

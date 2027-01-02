@@ -201,16 +201,22 @@ final class YearStats
     /** @return array{day: string, count: int}|null day as Y-m-d in the pilot's time zone */
     public function busiestDay(): ?array
     {
-        $days = [];
-        foreach ($this->flights as $f) {
-            self::add($days, $f->departure->setTimezone($this->timezone)->format('Ymd'), $f);
-        }
-        $best = self::ranked($days)[0] ?? null;
+        $best = self::ranked($this->days())[0] ?? null;
         if ($best === null) {
             return null;
         }
         $day = (string) $best['id'];
         return ['day' => substr($day, 0, 4) . '-' . substr($day, 4, 2) . '-' . substr($day, 6, 2), 'count' => $best['count']];
+    }
+
+    /** @return array<int|string, array{id: int|string, count: int, minutes: int}> flights of each day, in the pilot's time zone */
+    private function days(): array
+    {
+        $days = [];
+        foreach ($this->flights as $f) {
+            self::add($days, $this->local($f, 'Ymd'), $f);
+        }
+        return $days;
     }
 
     /** The most days in a row with at least one flight, in the pilot's time zone. */
@@ -244,11 +250,15 @@ final class YearStats
      */
     public function smoothestLanding(): ?Flight
     {
-        $limit = -abs($this->options['stats']['landing_above_fpm']);
         return $this->best(
             static fn (Flight $a, Flight $b): int => $b->landingRate <=> $a->landingRate ?: $b->minutes <=> $a->minutes ?: $a->id <=> $b->id,
-            static fn (Flight $f): bool => $f->landingRate !== null && $f->landingRate < $limit,
+            $this->landingCounts(...),
         );
+    }
+
+    private function landingCounts(Flight $flight): bool
+    {
+        return $flight->landingRate !== null && $flight->landingRate < -abs($this->options['stats']['landing_above_fpm']);
     }
 
     public function passengers(): ?int
@@ -299,30 +309,86 @@ final class YearStats
         return array_reverse($names);
     }
 
-    /** @return array{rule: string, name: ?string, percent: ?int}|null null with fewer than 5 flights */
+    /**
+     * The first rule that fits. Numbers are rounded down, and month is from 1 to 12.
+     *
+     * @return array{rule: string, name: ?string, percent: ?int, count: ?int, month: ?int}|null null with fewer than 5 flights
+     */
     public function title(): ?array
     {
-        $total = $this->flights();
-        if ($total < 5) {
+        if ($this->flights() < 5) {
             return null;
         }
         foreach ($this->options['titles'] as $title) {
-            $count = match ($title['rule']) {
-                'long_haul' => $this->count(static fn (Flight $f): bool => $f->minutes >= $title['minutes']),
-                'night' => $this->count(fn (Flight $f): bool => in_array((int) $this->local($f, 'G'), [22, 23, 0, 1, 2, 3, 4, 5], true)),
-                'weekend' => $this->count(fn (Flight $f): bool => (int) $this->local($f, 'N') >= 6),
-                'explorer' => $total < $title['flights'] ? null : count(array_unique(array_map(static fn (Flight $f): int => $f->to, $this->flights))),
-                'specialist' => $this->aircraftTypes()[0]['count'] ?? null,
-                'short_haul' => $this->count(static fn (Flight $f): bool => $f->minutes < $title['minutes']),
-                default => $total,
-            };
-            // Whole numbers only: rounding could push a value over the limit.
-            if ($count !== null && $count * 100 >= ($title['percent'] ?? 0) * $total) {
-                $percent = $title['rule'] === 'all_rounder' ? null : intdiv($count * 100, $total);
-                return ['rule' => $title['rule'], 'name' => $title['name'] ?? null, 'percent' => $percent];
+            $values = $this->fits($title);
+            if ($values !== null) {
+                return ['rule' => $title['rule'], 'name' => $title['name'] ?? null] + $values + ['percent' => null, 'count' => null, 'month' => null];
             }
         }
         return null;
+    }
+
+    /**
+     * @param array<string, mixed> $title a rule with its limits
+     * @return array<string, int>|null the numbers for its text, or null if it doesn't fit or its data is missing
+     */
+    private function fits(array $title): ?array
+    {
+        $total = $this->flights();
+        // Whole numbers only: rounding could push a value over the limit.
+        $share = static fn (?int $count, ?int $of = null): ?array => $count !== null && $count * 100 >= $title['percent'] * ($of ?? $total) ? ['percent' => intdiv($count * 100, $of ?? $total)] : null;
+        $atLeast = static fn (?int $count, int $limit): ?array => $count !== null && $count >= $limit ? ['count' => $count] : null;
+        $enough = $total >= ($title['flights'] ?? 0);
+        switch ($title['rule']) {
+            case 'long_haul':
+                return $share($this->count(static fn (Flight $f): bool => $f->minutes >= $title['minutes']));
+            case 'medium_haul':
+                return $share($this->count(static fn (Flight $f): bool => $f->minutes >= $title['minutes'] && $f->minutes < $title['under']));
+            case 'short_haul':
+                return $share($this->count(static fn (Flight $f): bool => $f->minutes < $title['minutes']));
+            case 'night':
+                return $share($this->count(fn (Flight $f): bool => in_array((int) $this->local($f, 'G'), [22, 23, 0, 1, 2, 3, 4, 5], true)));
+            case 'early_bird':
+                return $share($this->count(fn (Flight $f): bool => in_array((int) $this->local($f, 'G'), [6, 7, 8], true)));
+            case 'weekend':
+                return $share($this->count(fn (Flight $f): bool => (int) $this->local($f, 'N') >= 6));
+            case 'weekday':
+                return $share($this->count(fn (Flight $f): bool => (int) $this->local($f, 'N') <= 5));
+            case 'explorer':
+                return $enough ? $share(count(array_unique(array_map(static fn (Flight $f): int => $f->to, $this->flights)))) : null;
+            case 'shuttle':
+                return $enough ? $share($this->routes()[0]['count'] ?? null) : null;
+            case 'one_aircraft':
+                return $enough ? $share($this->registrations(1)[0]['count'] ?? null) : null;
+            case 'specialist':
+                return $share($this->aircraftTypes()[0]['count'] ?? null);
+            case 'fleet_hopper':
+                $types = $this->aircraftTypes();
+                return $atLeast($types === null ? null : count($types), $title['types']);
+            case 'soft_landing':
+                $landings = $this->count($this->landingCounts(...));
+                $soft = $this->count(fn (Flight $f): bool => $this->landingCounts($f) && $f->landingRate > -abs($title['fpm']));
+                return $landings >= $title['landings'] ? $share($soft, $landings) : null;
+            case 'streak':
+                return $atLeast($this->longestRun(), $title['days']);
+            case 'turnaround':
+                $busy = array_filter(array_column($this->days(), 'count'), static fn (int $flights): bool => $flights >= $title['per_day']);
+                return $share(array_sum($busy));
+            case 'one_month':
+                $best = $this->busiestMonth();
+                $fits = $enough ? $share($best['count'] ?? null) : null;
+                return $fits === null ? null : $fits + ['month' => $best['month']];
+            case 'every_month':
+                return min($this->months()) > 0 ? [] : null;
+            case 'globetrotter':
+                return $atLeast(intdiv($this->distance(), self::EARTH_NM), $title['laps']);
+            case 'frequent':
+                return $atLeast($total, $title['flights']);
+            case 'all_rounder':
+                return [];
+            default:
+                return null;
+        }
     }
 
     private function bookedSum(string $field): ?int

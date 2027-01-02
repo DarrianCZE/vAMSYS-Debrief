@@ -57,8 +57,6 @@ final class ConsolePage
         $story = DemoStory::build('alex', $year, ['slides' => $order] + $settings + DemoPilots::settings(), $registry);
         $settings['slide_order'] = $order;
         $settings['slides'] = array_values(array_intersect($order, $settings['slides']));
-        // Written by hand, it may be without the minus.
-        $settings['stats']['landing_above_fpm'] = -abs($settings['stats']['landing_above_fpm']);
         $settings['texts'] = (object) $settings['texts'];
         // Only what the sections can show. The secret isn't needed there, not even its name.
         $settings['vamsys'] = array_intersect_key($settings['vamsys'], ['pilot_client_id' => 1, 'redirect_uri' => 1, 'rate_reserve' => 1]);

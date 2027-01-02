@@ -200,19 +200,109 @@ describe('sections', () => {
   test('"Everyone else" always stays last in the titles', async () => {
     const page = await show('titles');
     assert.equal(await page.run(`document.querySelector('.rows > li:last-child .row-handle') === null`), true);
-    const handle = `document.querySelector('.rows > li:nth-child(6) .row-handle').focus()`;
-    await page.run(handle); await page.key('ArrowDown');
-    assert.equal((await page.run(names)).at(-1), 'All-Rounder');
+    assert.equal((await page.run(names)).length, 20);
+    await page.run(`document.querySelector('.rows > li:nth-child(19) .row-handle').focus()`); await page.key('ArrowDown');
+    assert.deepEqual((await page.run(names)).slice(-2), ['Medium-Haul Maestro', 'All-Rounder']);
     await page.run(press('Edit Explorer'));
     await page.run(press('Remove this rule'));
     assert.ok(!(await page.run(names)).includes('Explorer'));
-    await page.run(press('Add a rule')); await page.run(press('Add Explorer again'));
+    await page.run(press('Add a rule')); await page.run(press('Add Explorer'));
     assert.deepEqual((await page.run(names)).slice(-2), ['Explorer', 'All-Rounder']);
     await page.run(press('Edit All-Rounder'));
     assert.deepEqual(await page.run(`[...document.querySelectorAll('.is-open .row-detail button, .is-open .row-detail input')].length`), 1, 'it can only be renamed');
     await page.run(fill('Your own title', 'Captain Anything'));
     assert.equal((await page.run(names)).at(-1), 'Captain Anything');
     await page.until(`${inPreview}.replaceAll('- ', '-').includes('Captain Anything')`);
+    clean(page);
+  });
+  for (const [device, size] of [['a mouse', WIDE], ['a finger', { width: 390, height: 844, mobile: true }]]) {
+    test(`20 title rules can be dragged with ${device} to the other end of the list, and moved with the keyboard`, async () => {
+      const page = await show('titles', { ...size, reducedMotion: false });
+      const before = await page.run(names);
+      const finger = (type, x, y) => page.cdp('Input.dispatchTouchEvent', { type: { mousePressed: 'touchStart', mouseMoved: 'touchMove', mouseReleased: 'touchEnd' }[type], touchPoints: type === 'mouseReleased' ? [] : [{ x, y }] });
+      const point = size.mobile ? finger : page.mouse;
+      await page.run(`document.querySelector('.rows .row-handle').scrollIntoView({ block: 'center' })`);
+      const [x, y] = await page.run(`(() => { const r = document.querySelector('.rows .row-handle').getBoundingClientRect(); return [r.left + 22, r.top + 22]; })()`);
+      await point('mousePressed', x, y);
+      for (let i = 1; i <= 6; i++) await point('mouseMoved', x, y + ((size.height - 30 - y) * i) / 6);
+      // At the edge, the page scrolls by itself. The last row stays where it is.
+      await page.until(`document.querySelector('.rows > li:last-child').getBoundingClientRect().bottom < innerHeight - 30`, 15000);
+      await point('mouseReleased', x, size.height - 30);
+      const moved = [...before.slice(1, 19), 'Long-Haul Legend', 'All-Rounder'];
+      assert.deepEqual(await page.run(names), moved);
+      for (let i = 0; i < 18; i++) await page.key('ArrowUp');
+      assert.deepEqual(await page.run(names), before, 'and back with the keys');
+      assert.equal(await page.run(focused), 'Move Many long flights');
+      await page.until(`[...document.querySelectorAll('.rows > li')].every((li) => li.getAnimations().length === 0)`);
+      const box = await page.run(`(() => { const r = document.activeElement.getBoundingClientRect(); return [r.top, innerHeight - r.bottom]; })()`);
+      // Browsers scroll to whole pixels, so a part of one can be missing.
+      assert.ok(Math.min(...box) > -1, `the row in use stays visible: ${box}`);
+      clean(page);
+    });
+  }
+  test('the numbers of 20 rules have room beside the text, and 7 rules look as approved', async () => {
+    for (const [width, height] of SIZES) {
+      const gaps = async (state) => (await show(state, { width, height })).run(`[...document.querySelectorAll('.rows > li')].map((li) => { const r = document.createRange(); r.selectNodeContents(li.querySelector('.row-number')); return Math.round(li.querySelector('.row-text').getBoundingClientRect().left - r.getBoundingClientRect().right); })`);
+      const all = await gaps('titles');
+      assert.equal(all.length, 20);
+      assert.ok(Math.min(...all) >= 6, `${width}: ${all}`);
+      const few = await show('titles-seven', { width, height });
+      assert.equal(await few.run(`document.querySelector('.row-number').getBoundingClientRect().width`), 24);
+    }
+  });
+  test('an own list from before the new rules stays, and staff add what they want', async () => {
+    const page = await show('titles-seven');
+    const seven = ['Long-Haul Legend', 'Night Owl', 'Weekend Flyer', 'Explorer', 'Type Specialist', 'Short-Haul Hero', 'All-Rounder'];
+    assert.deepEqual(await page.run(names), seven);
+    const offered = `[...document.querySelectorAll('.missing-rules li')].map((e) => [e.querySelector('.missing-name').textContent, e.querySelector('button').textContent])`;
+    const list = await page.run(offered);
+    assert.equal(list.length, 13);
+    assert.ok(list.every(([, label]) => label === 'Add'));
+    await page.run(press('Add Streak Flyer'));
+    assert.deepEqual(await page.run(names), [...seven.slice(0, 6), 'Streak Flyer', 'All-Rounder'], 'above All-Rounder');
+    assert.equal((await page.run(offered)).length, 12);
+    await page.run(press('Save'));
+    await page.until(`${bar} === 'saved'`);
+    clean(page);
+  });
+  test('every rule has a preview with its number or month, and limits that are checked', async () => {
+    const page = await show('titles');
+    const rules = await page.run(names);
+    const texts = {};
+    for (const name of rules) {
+      await page.run(press(`Edit ${name}`));
+      await page.until(`${preview} === 'Pilot title' && ${inPreview}.replaceAll('- ', '-').includes(${JSON.stringify(name)})`);
+      texts[name] = await page.run(inPreview);
+      assert.ok(!/[{}]|null|undefined|NaN/.test(texts[name]), texts[name]);
+    }
+    assert.match(texts['Streak Flyer'], /12 days in a row\./);
+    assert.match(texts.Globetrotter, /6 times around the Earth\./);
+    assert.match(texts['Fleet Hopper'], /7 types, one pilot\./);
+    assert.match(texts['Frequent Flyer'], /164 flights\. The crew room/);
+    assert.match(texts.Whirlwind, /(January|February|March|April|May|June|July|August|September|October|November|December) was all yours\./);
+    assert.match(texts['Weekday Warrior'], /90% of your departures were on a weekday\./);
+    // Landing rates are entered like in the field below the list.
+    await page.run(press('Edit Feather Touch'));
+    await page.run(fill('Softer than', '120'));
+    assert.equal(await page.run(`[...document.querySelectorAll('input')].find((i) => i.labels[0]?.textContent.startsWith('Softer than')).value`), '−120');
+    await page.run(fill('Softer than', '-9')); await page.run(press('Save'));
+    assert.match(await page.run(message), /from −500 to −10/);
+    await page.run(fill('Softer than', '150'));
+    await page.run(press('Edit Medium-Haul Maestro'));
+    await page.run(fill('Under', '90')); await page.run(press('Save'));
+    assert.match(await page.run(message), /higher than 90/);
+    await page.run(fill('From', '80'));
+    assert.equal(await page.run(message), '', 'changing the other time solves it, too');
+    await page.run(press('Save'));
+    await page.until(`${bar} === 'saved'`);
+    clean(page);
+  });
+  test('the preview of a title text shows the title it belongs to', async () => {
+    const page = await show('texts');
+    await page.run(fill('Search', 'title.streak.text'));
+    await page.run(press('Edit title.streak.text'));
+    await page.run(fill('One', '{count} day without a break')); await page.run(fill('Several', '{count} days without a break'));
+    await page.until(`${preview} === 'Pilot title' && ${inPreview}.includes('Streak Flyer') && ${inPreview}.includes('12 days without a break')`);
     clean(page);
   });
   test('the landing limit is always negative, also when it is typed without a minus', async () => {

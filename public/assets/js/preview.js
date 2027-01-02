@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { applyPalette } from './palette.js';
 import { stillPage } from './save.js';
 import { chooseTones } from './story.js';
+import { exampleTitle } from './titles.js';
 import { arrowIcon, button } from './ui.js';
 
 export const SLIDE_NAMES = {
@@ -31,7 +32,7 @@ export function createPreview({ story, settings, look, texts, start }) {
     const data = structuredClone(all.get(id).data);
     const own = (title) => title && { ...title, name: values.titles.find((entry) => entry.rule === title.rule)?.name || null };
     if (id === 'flights') Object.assign(data, { flights: 148, minutes: 312 * 60 });
-    if (id === 'title') Object.assign(data, own(rule ? { rule: rule.rule, percent: rule.percent ? Math.min(100, Math.max(34, Number(rule.percent) || 0)) : null } : data));
+    if (id === 'title') Object.assign(data, own(rule ? exampleTitle(rule, all.get('month').data.month) : data));
     if (id === 'thanks') Object.assign(data, values.thanks);
     if (id === 'summary') Object.assign(data, { title: own(data.title), button: values.button.label && values.button.url ? values.button : null });
     if (id === 'activities' && values.activities.some(({ name }) => name)) data.activities = values.activities.filter(({ name }) => name).slice(0, 5).map(({ name }, i) => ({ name, completed: i % 2 === 0 }));

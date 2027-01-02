@@ -53,7 +53,7 @@ $data = [
     'va' => ['name' => DemoPilots::VA, 'primary' => Setup::NEUTRAL[0], 'secondary' => Setup::NEUTRAL[1]],
     'consent' => ['heading' => $consent->heading, 'paragraphs' => $consent->paragraphs, 'privacyUrl' => $consent->privacyUrl],
     'button' => $settings['button'],
-    'pilots' => array_map(static fn (array $p): string => "$p[0] – $p[1]", DemoPilots::PILOTS),
+    'pilots' => array_map(static fn (array $p): string => "$p[0] – $p[1]", DemoPilots::PILOTS) + array_map(static fn (string $rule): string => 'Title: ' . $texts->get("title.$rule"), DemoPilots::forTitles()),
 ];
 $title = strtr($settings['app']['title'], ['{year}' => (string) $setup->year]) ?: $texts->get('consent.heading', ['year' => $setup->year]);
 Page::render($title, $settings['app']['language'], '', ['base', 'stage', 'save', 'demo'], 'demo', $data, '<div class="app" id="app"></div>');

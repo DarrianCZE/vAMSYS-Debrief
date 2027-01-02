@@ -70,7 +70,8 @@ export async function launch() {
       const until = async (expression, timeout = 8000) => {
         const end = Date.now() + timeout;
         while (Date.now() < end) {
-          if (await run(expression)) return;
+          // While a login moves on to the next page, there is nobody to answer. Ask the new page, until the time is up.
+          if (await run(expression).catch((error) => { if (!/Inspected target navigated/.test(error.message)) throw error; })) return;
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
         throw new Error(`Timed out: ${expression}`);

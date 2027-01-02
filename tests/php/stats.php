@@ -22,7 +22,10 @@ function pirep(array $values = []): array
         'network' => 'VATSIM', 'type' => 'scheduled', 'status' => 'accepted', 'deleted_at' => null];
 }
 $stats = static function (array $pireps, string $zone = 'UTC', array $options = [], mixed ...$more) use ($names): YearStats {
-    return new YearStats($pireps, YEAR, $more['names'] ?? $names, new DateTimeZone($zone), array_replace_recursive(Defaults::all(), $options),
+    $settings = array_replace_recursive(Defaults::all(), $options);
+    // A list of titles replaces the standard one. Merging two lists would mix their rules.
+    $settings['titles'] = $options['titles'] ?? $settings['titles'];
+    return new YearStats($pireps, YEAR, $more['names'] ?? $names, new DateTimeZone($zone), $settings,
         $more['bookings'] ?? [], $more['progress'] ?? [], $more['badges'] ?? []);
 };
 $counts = static fn (array $values): int => $stats([pirep($values)])->flights();
@@ -143,7 +146,21 @@ $many = static fn (int $match, int $other, array $yes, array $no): array => [
     ...array_map(static fn (): array => pirep($yes), $match ? range(1, $match) : []),
     ...array_map(static fn (int $i): array => pirep($no + ['arrival_id' => 2]), $other ? range(1, $other) : []),
 ];
-test('every title, exactly at its limit and just below', function () use ($stats, $many): void {
+/** One rule with its standard limits, and no other that could hide it. */
+$only = static fn (string $rule, array $limits = []): array => ['titles' => [
+    $limits + (array_column(Defaults::all()['titles'], null, 'rule')[$rule] ?? throw new Exception("No standard for $rule")),
+    ['rule' => 'all_rounder', 'name' => null],
+]];
+$alone = static fn (string $rule, array $pireps, string $zone = 'UTC', array $limits = [], array $options = [], mixed ...$more): ?array => $stats($pireps, $zone, $only($rule, $limits) + $options, ...$more)->title();
+/** Checks that the rule fits, and with what. */
+$fits = static function (string $rule, array $values, ?array $title, string $what = ''): void {
+    same([$rule, ...array_values($values)], [$title['rule'], ...array_map(static fn (string $key): mixed => $title[$key], array_keys($values))], trim("$rule $what"));
+};
+$misses = static fn (?array $title, string $what): mixed => same('all_rounder', $title['rule'] ?? null, $what);
+/** One flight on each of these days. */
+$on = static fn (array $days, array $values = []): array => array_map(static fn (string $day): array => pirep(['departure_time' => "2026-{$day}T12:00:00+00:00"] + $values), array_values($days));
+
+test('every share of flights, exactly at its limit and just below', function () use ($alone, $fits, $misses, $many): void {
     $none = ['departure_time' => '2026-06-10T12:00:00+00:00', 'flight_time' => 120];
     foreach ([
         ['long_haul', 30, ['flight_time' => 360], ['flight_time' => 359]],
@@ -151,25 +168,177 @@ test('every title, exactly at its limit and just below', function () use ($stats
         ['night', 40, ['departure_time' => '2026-06-10T05:59:00+00:00'], ['departure_time' => '2026-06-10T21:59:00+00:00']],
         ['weekend', 60, ['departure_time' => '2026-06-13T12:00:00+00:00'], ['departure_time' => '2026-06-12T12:00:00+00:00']],
         ['short_haul', 70, ['flight_time' => 89], ['flight_time' => 90]],
+        ['specialist', 80, ['aircraft_id' => 100], ['aircraft_id' => 102]],
+        ['early_bird', 35, ['departure_time' => '2026-06-10T06:00:00+00:00'], ['departure_time' => '2026-06-10T05:59:59+00:00']],
+        ['early_bird', 35, ['departure_time' => '2026-06-10T08:59:59+00:00'], ['departure_time' => '2026-06-10T09:00:00+00:00']],
+        ['weekday', 90, ['departure_time' => '2026-06-12T23:59:59+00:00'], ['departure_time' => '2026-06-13T00:00:00+00:00']],
+        ['weekday', 90, ['departure_time' => '2026-06-15T00:00:00+00:00'], ['departure_time' => '2026-06-14T23:59:59+00:00']],
+        ['medium_haul', 70, ['flight_time' => 90], ['flight_time' => 89]],
+        ['medium_haul', 70, ['flight_time' => 359], ['flight_time' => 360]],
+        ['one_aircraft', 25, ['aircraft_id' => 100], ['aircraft_id' => null]],
+        ['shuttle', 30, ['departure_id' => 7, 'arrival_id' => 8], ['departure_id' => 9, 'arrival_id' => 9]],
+        ['soft_landing', 60, ['landing_rate' => -149], ['landing_rate' => -150]],
+        ['one_month', 40, ['departure_time' => '2026-03-31T23:59:59+00:00'], []],
     ] as [$rule, $limit, $yes, $no]) {
-        // Without aircraft names, so that everyone isn't a specialist.
-        $at = $stats($many($limit, 100 - $limit, $yes + $none, $no + $none), names: new Names())->title();
-        $below = $stats($many($limit - 1, 101 - $limit, $yes + $none, $no + $none), names: new Names())->title();
-        same([$rule, $limit], [$at['rule'], $at['percent']]);
-        same('all_rounder', $below['rule'], "just below $rule");
+        $options = $rule === 'one_aircraft' ? ['stats' => ['min_coverage' => 0]] : [];
+        $flights = static function (int $match) use ($rule, $many, $yes, $no, $none): array {
+            $all = $many($match, 100 - $match, $yes + $none, $no + $none);
+            // The other flights must not be in one month, too.
+            return $rule !== 'one_month' ? $all : array_map(static fn (array $f, int $i): array => $i < $match ? $f : ['departure_time' => sprintf('2026-%02d-10T12:00:00+00:00', 4 + $i % 9)] + $f, $all, array_keys($all));
+        };
+        $fits($rule, ['percent' => $limit], $alone($rule, $flights($limit), 'UTC', [], $options), 'at its limit');
+        $misses($alone($rule, $flights($limit - 1), 'UTC', [], $options), "just below $rule");
     }
-    $explore = static fn (int $airports, int $flights): array => array_map(static fn (int $i): array => pirep(['arrival_id' => 50 + min($i, $airports)]), range(1, $flights));
-    same('explorer', $stats($explore(6, 10), names: new Names())->title()['rule']);
-    same('all_rounder', $stats($explore(5, 10), names: new Names())->title()['rule']);
-    same('all_rounder', $stats($explore(9, 9), names: new Names())->title()['rule'], 'fewer than 10 flights');
-    same('specialist', $stats($many(8, 2, ['aircraft_id' => 100], ['aircraft_id' => 102]))->title()['rule']);
-    same('all_rounder', $stats($many(79, 21, ['aircraft_id' => 100], ['aircraft_id' => 102]))->title()['rule']);
 });
-test('titles need 5 flights and use the time zone of the pilot', function () use ($stats, $many): void {
+test('a value just below a limit is never rounded up to it, and shown numbers are rounded down', function () use ($alone, $fits, $misses, $many): void {
+    $early = ['departure_time' => '2026-06-10T07:00:00+00:00'];
+    $misses($alone('early_bird', $many(349, 651, $early, [])), '34.9%');
+    $fits('early_bird', ['percent' => 35], $alone('early_bird', $many(359, 641, $early, [])), 'with 35.9%');
+});
+test('titles with a smallest number of flights', function () use ($alone, $misses, $fits): void {
+    $explore = static fn (int $airports, int $flights): array => array_map(static fn (int $i): array => pirep(['arrival_id' => 50 + min($i, $airports)]), range(1, $flights));
+    $fits('explorer', [], $alone('explorer', $explore(6, 10)));
+    $misses($alone('explorer', $explore(5, 10)), 'too few airports');
+    $misses($alone('explorer', $explore(9, 9)), 'explorer with 9 flights');
+    $same = static fn (int $n): array => array_map(static fn (): array => pirep(), range(1, $n));
+    foreach (['one_month', 'shuttle', 'one_aircraft'] as $rule) {
+        $fits($rule, ['percent' => 100], $alone($rule, $same(10)), 'with 10 flights');
+        $misses($alone($rule, $same(9)), "$rule with 9 flights");
+        $fits($rule, [], $alone($rule, $same(9), 'UTC', ['flights' => 9]), 'with its own limit');
+    }
+    $fits('frequent', ['count' => 150, 'percent' => null], $alone('frequent', $same(150)));
+    $misses($alone('frequent', $same(149)), '149 flights');
+});
+test('"Ever-Present" needs a flight in all 12 months, in UTC', function () use ($alone, $fits, $misses, $on): void {
+    $days = array_map(static fn (int $month): string => sprintf('%02d-15', $month), range(1, 12));
+    $fits('every_month', ['percent' => null, 'count' => null, 'month' => null], $alone('every_month', $on($days)));
+    foreach ([0, 5, 11] as $gap) {
+        $misses($alone('every_month', $on([...array_diff_key($days, [$gap => 1]), '03-16', '03-17'])), 'nothing in month ' . ($gap + 1));
+    }
+    // In Tokyo, this is already 1 March. The months of the year are counted in UTC.
+    $february = [...$on(array_diff($days, ['02-15'])), pirep(['departure_time' => '2026-02-28T20:00:00+00:00'])];
+    $fits('every_month', [], $alone('every_month', $february, 'Asia/Tokyo'));
+});
+test('"Streak Flyer" counts days in a row in the time zone of the pilot', function () use ($alone, $fits, $misses, $on): void {
+    $run = static fn (int $days): array => array_map(static fn (int $day): string => sprintf('06-%02d', $day), range(1, $days));
+    $fits('streak', ['count' => 10, 'percent' => null], $alone('streak', $on($run(10))));
+    $misses($alone('streak', $on([...$run(9), '06-11', '06-12'])), 'a run of 9 days');
+    $fits('streak', ['count' => 9], $alone('streak', $on($run(9)), 'UTC', ['days' => 9]));
+    // 10 days in UTC. In Los Angeles, the first two flights are on the same day.
+    $night = [pirep(['departure_time' => '2026-06-01T12:00:00+00:00']), pirep(['departure_time' => '2026-06-02T03:00:00+00:00']), ...$on(array_slice($run(10), 2))];
+    $fits('streak', ['count' => 10], $alone('streak', $night));
+    $misses($alone('streak', $night, 'America/Los_Angeles'), 'the same flights in Los Angeles');
+});
+test('"Turnaround Ace" counts the flights on days with several', function () use ($alone, $fits, $misses, $on): void {
+    $single = static fn (int $n): array => array_map(static fn (int $day): string => sprintf('05-%02d', $day), range(1, $n));
+    $fits('turnaround', ['percent' => 70], $alone('turnaround', $on(['03-01', '03-01', '03-01', '03-05', '03-05', '03-05', '03-05', ...$single(3)])), 'with more than 3 a day');
+    $triple = ['03-01', '03-01', '03-01', '03-05', '03-05', '03-05'];
+    $fits('turnaround', ['percent' => 40], $alone('turnaround', $on([...$triple, ...$single(9)])), 'exactly 6 of 15');
+    $misses($alone('turnaround', $on([...$triple, ...$single(10)])), '6 of 16');
+    $double = ['03-01', '03-01', '03-05', '03-05', '03-09', '03-09'];
+    $misses($alone('turnaround', $on($double)), 'two flights a day');
+    $fits('turnaround', ['percent' => 100], $alone('turnaround', $on($double), 'UTC', ['per_day' => 2]));
+    // Three flights on one day in Athens, but on two days in UTC.
+    $midnight = array_map(static fn (string $time): array => pirep(['departure_time' => "2026-06-$time:00+00:00"]), ['10T21:30', '11T09:00', '11T15:00', '20T12:00', '22T12:00']);
+    $fits('turnaround', ['percent' => 60], $alone('turnaround', $midnight, 'Europe/Athens'));
+    $misses($alone('turnaround', $midnight), 'the same flights in UTC');
+});
+test('"Whirlwind" names the busiest month of the slide', function () use ($stats, $alone, $fits, $only): void {
+    $flights = [...array_map(static fn (): array => pirep(['departure_time' => '2026-10-31T23:30:00+00:00']), range(1, 4)), ...array_map(static fn (int $m): array => pirep(['departure_time' => "2026-0$m-10T12:00:00+00:00"]), range(1, 6))];
+    $fits('one_month', ['month' => 10, 'percent' => 40], $alone('one_month', $flights, 'Asia/Tokyo'));
+    $s = $stats($flights, 'Asia/Tokyo', $only('one_month'));
+    same($s->busiestMonth()['month'], $s->title()['month']);
+});
+test('"Shuttle Star" counts both directions, and flights back to the same airport only in the total', function () use ($alone, $fits, $misses): void {
+    $fly = static fn (int $from, int $to, int $n): array => array_map(static fn (): array => pirep(['departure_id' => $from, 'arrival_id' => $to]), range(1, $n));
+    $others = [...$fly(3, 4, 2), ...$fly(5, 6, 2), ...$fly(7, 8, 2)];
+    $fits('shuttle', ['percent' => 30], $alone('shuttle', [...$fly(1, 2, 2), ...$fly(2, 1, 1), ...$others, ...$fly(9, 9, 1)]));
+    $misses($alone('shuttle', [...$fly(1, 2, 1), ...$fly(2, 1, 1), ...$others, ...$fly(9, 9, 2)]), '2 of 10');
+    $misses($alone('shuttle', [...$fly(1, 2, 2), ...$fly(2, 1, 1), ...$others, ...$fly(9, 9, 2)]), '3 of 11, because circuits stay in the total');
+    $misses($alone('shuttle', $fly(9, 9, 12)), 'only circuits');
+});
+test('"Globetrotter" counts whole trips around the Earth', function () use ($alone, $fits, $misses): void {
+    $far = static fn (int $last): array => [pirep(['distance' => $last]), ...array_map(static fn (): array => pirep(['distance' => YearStats::EARTH_NM]), range(1, 4))];
+    $fits('globetrotter', ['count' => 5, 'percent' => null], $alone('globetrotter', $far(YearStats::EARTH_NM)));
+    $misses($alone('globetrotter', $far(YearStats::EARTH_NM - 1)), 'one mile less');
+    $fits('globetrotter', ['count' => 5], $alone('globetrotter', $far(2 * YearStats::EARTH_NM - 1)), 'not yet 6 times');
+    $misses($alone('globetrotter', array_map(static fn (): array => pirep(['distance' => null]), range(1, 20))), 'without distances');
+});
+/** One aircraft of each type: 101 is a T1, 102 a T2, and so on. */
+$hangar = static fn (int $types, array $codes = []): Names => new Names(
+    [],
+    array_combine(range(1, $types), array_map(static fn (int $i): array => ['name' => "Fleet $i", 'code' => $codes[$i] ?? "T$i"], range(1, $types))),
+    array_combine(range(101, 100 + $types), array_map(static fn (int $i): array => ['fleet_id' => $i, 'registration' => "EX-$i"], range(1, $types))),
+);
+test('"Fleet Hopper" counts types like the aircraft slide, and is skipped without enough names', function () use ($stats, $alone, $fits, $misses, $hangar, $only): void {
+    $fly = static fn (int $n, int $unknown = 0): array => [...array_map(static fn (int $i): array => pirep(['aircraft_id' => 100 + $i]), range(1, $n)), ...array_map(static fn (): array => pirep(['aircraft_id' => 999]), $unknown ? range(1, $unknown) : [])];
+    $fits('fleet_hopper', ['count' => 6, 'percent' => null], $alone('fleet_hopper', $fly(6), names: $hangar(6)));
+    $misses($alone('fleet_hopper', $fly(5), names: $hangar(5)), '5 types');
+    $misses($alone('fleet_hopper', $fly(6), names: $hangar(6, [2 => 't1'])), '6 fleets, but 5 types');
+    $misses($alone('fleet_hopper', $fly(8), names: new Names()), 'no names at all');
+    $fits('fleet_hopper', ['count' => 9], $alone('fleet_hopper', $fly(9, 1), names: $hangar(9)), 'with exactly 90% known');
+    $misses($alone('fleet_hopper', $fly(8, 1), names: $hangar(8)), 'less than 90% known');
+    $s = $stats($fly(7), 'UTC', $only('fleet_hopper'), names: $hangar(7));
+    same(count($s->aircraftTypes()), $s->title()['count']);
+});
+test('"Tail Loyalist" is skipped without enough registrations', function () use ($alone, $fits, $misses, $hangar): void {
+    $fly = static fn (int $unknown): array => [...array_map(static fn (): array => pirep(['aircraft_id' => 101]), range(1, 5)), ...array_map(static fn (int $i): array => pirep(['aircraft_id' => $i <= $unknown ? 999 : 100 + $i]), range(1, 5))];
+    $fits('one_aircraft', ['percent' => 60], $alone('one_aircraft', $fly(0), names: $hangar(5)));
+    $fits('one_aircraft', ['percent' => 50], $alone('one_aircraft', $fly(1), names: $hangar(5)), 'with exactly 90% known');
+    $misses($alone('one_aircraft', $fly(2), names: $hangar(5)), '80% known');
+    $misses($alone('one_aircraft', $fly(0), names: new Names()), 'no names');
+});
+test('"Feather Touch" looks only at landings that count', function () use ($alone, $fits, $misses): void {
+    $land = static fn (?int ...$rates): array => array_map(static fn (?int $rate): array => pirep(['landing_rate' => $rate]), $rates);
+    $fits('soft_landing', ['percent' => 60], $alone('soft_landing', $land(-149, -149, -1, -150, -900)));
+    $misses($alone('soft_landing', $land(-149, -149, -150, -150, -900)), '2 of 5');
+    $misses($alone('soft_landing', $land(-100, -100, -100, -100, null)), 'only 4 landings');
+    $misses($alone('soft_landing', $land(-100, -100, -100, -100, 0, 12, null)), '0, positive and missing rates are no landings');
+    $fits('soft_landing', ['percent' => 100], $alone('soft_landing', $land(-100, -100, -100, -100, -100, 0, 12, null, null)), 'a share of the landings that count, not of all flights');
+    $fits('soft_landing', [], $alone('soft_landing', $land(-100, -100, -100, -100, null), 'UTC', ['landings' => 4]), 'with its own limit');
+    $limit = ['stats' => ['landing_above_fpm' => -50]];
+    $misses($alone('soft_landing', $land(-50, -50, -50, -100, -100, -100, -100), 'UTC', [], $limit), 'the VA leaves out -50, so only 4 are left');
+    $fits('soft_landing', ['percent' => 60], $alone('soft_landing', $land(-50, -50, -51, -51, -51, -200, -200), 'UTC', [], $limit));
+    $fits('soft_landing', [], $alone('soft_landing', $land(-149, -149, -149, -149, -149), 'UTC', ['fpm' => 150]), 'the limit means the same without a minus');
+    $misses($alone('soft_landing', $land(-150, -150, -150, -150, -150), 'UTC', ['fpm' => 150]), 'exactly at it');
+});
+test('hours and weekdays use the time zone of the pilot, also around midnight', function () use ($alone, $fits, $misses, $many): void {
+    $at = static fn (string $time): array => $many(5, 0, ['departure_time' => "2026-$time:00+00:00"], []);
+    $fits('early_bird', ['percent' => 100], $alone('early_bird', $at('06-10T21:00'), 'Asia/Tokyo'), 'at 06:00 in Tokyo');
+    $misses($alone('early_bird', $at('06-10T07:00'), 'Asia/Tokyo'), '16:00 in Tokyo');
+    $fits('early_bird', [], $alone('early_bird', $at('03-27T08:30'), 'Europe/London'), 'before the clock change');
+    $misses($alone('early_bird', $at('03-30T08:30'), 'Europe/London'), 'the same time in summer is 09:30');
+    // Friday evening in UTC is already Saturday in Auckland, and Sunday evening already Monday.
+    $fits('weekday', [], $alone('weekday', $at('06-12T20:00')));
+    $misses($alone('weekday', $at('06-12T20:00'), 'Pacific/Auckland'), 'Saturday in Auckland');
+    $fits('weekday', [], $alone('weekday', $at('06-14T20:00'), 'Pacific/Auckland'));
+});
+test('the standard order of the titles', function (): void {
+    same(['long_haul', 'night', 'early_bird', 'shuttle', 'one_aircraft', 'explorer', 'fleet_hopper', 'soft_landing', 'weekend', 'streak', 'turnaround', 'one_month', 'globetrotter', 'frequent',
+        'every_month', 'weekday', 'specialist', 'short_haul', 'medium_haul', 'all_rounder'], array_column(Defaults::all()['titles'], 'rule'));
+});
+test('pilots who fit several rules get the first one', function () use ($stats): void {
+    // Always the same route and aircraft, early in the morning, from Monday to Friday, with soft landings.
+    $flights = array_map(static fn (int $i): array => pirep(['departure_time' => sprintf('2026-06-%02dT07:00:00+00:00', 1 + $i % 5), 'landing_rate' => -90]), range(1, 20));
+    $titles = Defaults::all()['titles'];
+    $seen = [];
+    while (($rule = $stats($flights, 'UTC', ['titles' => $titles])->title()['rule']) !== 'all_rounder') {
+        $seen[] = $rule;
+        $titles = array_values(array_filter($titles, static fn (array $title): bool => $title['rule'] !== $rule));
+    }
+    same(['early_bird', 'shuttle', 'one_aircraft', 'soft_landing', 'turnaround', 'one_month', 'weekday', 'specialist', 'medium_haul'], $seen);
+});
+test('a rule without its data is skipped, and the next one is tried', function () use ($stats): void {
+    $flights = array_map(static fn (int $i): array => pirep(['landing_rate' => null, 'departure_time' => "2026-0{$i}-10T12:00:00+00:00"]), range(1, 9));
+    $titles = array_map(static fn (string $rule): array => array_column(Defaults::all()['titles'], null, 'rule')[$rule], ['specialist', 'fleet_hopper', 'one_aircraft', 'soft_landing', 'medium_haul', 'all_rounder']);
+    same('specialist', $stats($flights, 'UTC', ['titles' => $titles])->title()['rule']);
+    same('medium_haul', $stats($flights, 'UTC', ['titles' => $titles], names: new Names())->title()['rule'], 'without names and landing rates');
+});
+test('titles need 5 flights and use the time zone of the pilot', function () use ($stats, $alone, $many): void {
     same(null, $stats($many(4, 0, [], []))->title());
     yes($stats($many(5, 0, [], []))->title() !== null, 'five flights are enough');
     $noon = $many(5, 0, ['departure_time' => '2026-06-10T12:00:00+00:00'], []);
-    same('night', $stats($noon, 'Pacific/Auckland')->title()['rule']);
+    same('night', $alone('night', $noon, 'Pacific/Auckland')['rule']);
 });
 test('titles can be renamed, reordered and removed', function () use ($many, $names): void {
     $title = static fn (array $titles): ?array => (new YearStats($many(6, 0, ['flight_time' => 400], []), YEAR, $names, new DateTimeZone('UTC'), ['titles' => $titles] + Defaults::all()))->title();

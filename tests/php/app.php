@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 defined('DEBRIEF_ROOT') || exit;
 
-use Debrief\Config\{Config, Defaults};
+use Debrief\Config\{Config, Defaults, Editor};
 use Debrief\Consent\ConsentText;
 use Debrief\Demo\{DemoPilots, DemoStory};
 use Debrief\Slides\{Need, Order, Registry, SlideContext};
 use Debrief\Stats\{Names, YearStats};
 use Debrief\Text\Texts;
-use Debrief\Web\{Calendar, Page};
+use Debrief\Web\{Calendar, ConsolePage, Page};
 
 $valid = ['va' => ['privacy_url' => 'https://example.com/privacy'], 'vamsys' => ['pilot_client_id' => 42, 'redirect_uri' => 'https://debrief.example.com/']];
 $demo = Config::fromArray(DemoPilots::settings())->values;
@@ -32,6 +32,99 @@ test('"Everyone else" is always the last title rule, also in config.php', functi
     same([], $errors([$night, ['name' => 'Captain of Everything'] + $last]));
     foreach ([[], [$night], [$last, $night], [$last, $night, $last], ['x']] as $titles) {
         yes(str_contains(implode(' ', $errors($titles)), 'all_rounder') || $titles === ['x'] && $errors($titles) !== [], json_encode($titles));
+    }
+});
+test('the demo has a pilot for each of the 20 titles, and the other slides say the same', function () use ($story): void {
+    $rules = array_column(Defaults::all()['titles'], 'rule');
+    same(array_map(static fn (string $rule): string => "title-$rule", $rules), array_keys(DemoPilots::forTitles()));
+    foreach ([2025, 2026, 2028] as $year) {
+        foreach ($rules as $rule) {
+            $data = DemoPilots::get("title-$rule", $year);
+            $s = new YearStats($data['pireps'], $year, $data['names'], new DateTimeZone('UTC'), Defaults::all());
+            same($rule, $s->title()['rule'] ?? null, (string) $year);
+        }
+    }
+    foreach ($rules as $rule) {
+        $slides = $story("title-$rule");
+        same($slides['title'], $slides['summary']['title'], $rule);
+        if ($rule === 'globetrotter') {
+            same((int) floor($slides['distance']['laps']), $slides['title']['count']);
+        } elseif ($rule === 'streak') {
+            same($slides['records']['run'], $slides['title']['count']);
+        } elseif ($rule === 'one_month') {
+            same($slides['month']['month'], $slides['title']['month']);
+        } elseif ($rule === 'frequent') {
+            same($slides['flights']['flights'], $slides['title']['count']);
+        }
+    }
+    same(null, DemoPilots::get('title-nothing', 2026));
+});
+test('every limit of every title rule is checked, also in config.php', function () use ($valid): void {
+    $standard = array_column(Defaults::all()['titles'], null, 'rule');
+    $errors = static fn (array $title): array => Config::fromArray(['titles' => [$title, $standard['all_rounder']]] + $valid)->errors();
+    $ranges = ['percent' => [1, 100], 'minutes' => [1, 2000], 'under' => [2, 2000], 'flights' => [1, 2000], 'per_day' => [2, 20], 'days' => [2, 366], 'laps' => [1, 100], 'types' => [2, 50], 'fpm' => [-500, -10], 'landings' => [1, 2000]];
+    $seen = [];
+    foreach ($standard as $rule => $title) {
+        if ($rule === 'all_rounder') {
+            continue;
+        }
+        same([], $errors($title), $rule);
+        foreach (array_diff_key($title, ['rule' => 1, 'name' => 1]) as $limit => $value) {
+            [$least, $most] = $ranges[$limit];
+            $seen[$limit] = true;
+            // Both times of Medium-Haul must fit together, which has its own test.
+            $other = ['medium_haul.minutes' => ['under' => 2000], 'medium_haul.under' => ['minutes' => 1]]["$rule.$limit"] ?? [];
+            if ("$rule.$limit" !== 'medium_haul.minutes') {
+                same([], $errors([$limit => $most] + $other + $title), "$rule.$limit, largest");
+            }
+            same([], $errors([$limit => $least] + $other + $title), "$rule.$limit, smallest");
+            foreach ([$least - 1, $most + 1, 0, null, (string) $value, $value + 0.5, [], true] as $wrong) {
+                yes($errors([$limit => $wrong] + $other + $title) !== [], "$rule.$limit: " . json_encode($wrong));
+            }
+            $without = $title;
+            unset($without[$limit]);
+            yes($errors($without) !== [], "$rule without $limit");
+        }
+    }
+    same([], array_diff_key($ranges, $seen));
+    same([], $errors(['fpm' => 150] + $standard['soft_landing']), 'the landing rate can be written without the minus');
+    yes($errors(['fpm' => 501] + $standard['soft_landing']) !== [], '501');
+    same([], $errors(['minutes' => 359] + $standard['medium_haul']));
+    foreach ([360, 361] as $minutes) {
+        yes(str_contains(implode($errors(['minutes' => $minutes] + $standard['medium_haul'])), 'titles.medium_haul.minutes'), 'the first time must be lower than the second');
+    }
+});
+test('a saved list of titles stays as it is, and without one the new standard applies', function () use ($valid): void {
+    $seven = [
+        ['rule' => 'long_haul', 'name' => null, 'percent' => 30, 'minutes' => 360], ['rule' => 'night', 'name' => 'Owl', 'percent' => 40], ['rule' => 'weekend', 'name' => null, 'percent' => 60],
+        ['rule' => 'explorer', 'name' => null, 'percent' => 60, 'flights' => 10], ['rule' => 'specialist', 'name' => null, 'percent' => 80], ['rule' => 'short_haul', 'name' => null, 'percent' => 70, 'minutes' => 90], ['rule' => 'all_rounder', 'name' => null],
+    ];
+    $config = Config::load('nowhere.php', ['titles' => $seven] + $valid);
+    same([[], $seven], [$config->errors(), $config->values['titles']]);
+    same(20, count(Config::load('nowhere.php', $valid)->values['titles']));
+    // What the page gets is the same list, so saving the landing limit beside it doesn't change it either.
+    $page = ConsolePage::settings($config->values, [], 2026);
+    same($seven, $page['settings']['titles']);
+    same(20, count($page['standardTitles']));
+    $store = temporaryStore();
+    $store->write('settings', $valid);
+    $config = Config::load('nowhere.php', $valid);
+    $sent = json_decode(json_encode(ConsolePage::settings($config->values, [], 2026)['settings']), true);
+    same(null, (new Editor($store, $config))->save('titles', ['titles' => $sent['titles'], 'stats.landing_above_fpm' => -50], false, false));
+    same(false, isset($store->read('settings')['titles']), 'the standard list is not written down when only the landing limit changes');
+});
+test('landing rates without a minus in config.php are shown with one, and don\'t stop the console from saving the rest', function () use ($valid): void {
+    $titles = Defaults::all()['titles'];
+    $at = array_search('soft_landing', array_column($titles, 'rule'), true);
+    $titles[$at]['fpm'] = 120;
+    $config = Config::fromArray(['titles' => $titles, 'stats' => ['landing_above_fpm' => 60]] + $valid);
+    same([-120, -60], [$config->values['titles'][$at]['fpm'], $config->values['stats']['landing_above_fpm']]);
+    foreach ([['titles', 'stats.landing_above_fpm', -70], ['stats.landing_above_fpm', 'titles', [['rule' => 'all_rounder', 'name' => 'Ace']]]] as [$inFile, $path, $value]) {
+        $config->inFile = [$inFile];
+        $sent = json_decode(json_encode(ConsolePage::settings($config->values, [], 2026)['settings']), true);
+        $store = temporaryStore();
+        $store->write('settings', $valid);
+        same(null, (new Editor($store, $config))->save('titles', [$path => $value] + ['titles' => $sent['titles'], 'stats.landing_above_fpm' => $sent['stats']['landing_above_fpm']], false, false), "$inFile is in the file");
     }
 });
 test('slides that are off keep their place', function () use ($registry): void {

@@ -17,21 +17,41 @@ const SLIDE_NOTES = {
 const RULES = {
   long_haul: ['Many long flights', [['percent', 'At least', '% of flights'], ['minutes', 'Lasting', 'minutes or more']], (r) => `At least ${r.percent}% of flights, ${r.minutes} minutes or more.`],
   night: ['Many departures at night', [['percent', 'At least', '% of departures']], (r) => `At least ${r.percent}% of departures.`],
+  early_bird: ['Many departures early in the morning', [['percent', 'At least', '% of departures']], (r) => `At least ${r.percent}% of departures, from 06:00 to 08:59.`],
+  shuttle: ['Often between the same two airports', [['percent', 'At least', '% of flights'], ['flights', 'From', 'flights']], (r) => `At least ${r.percent}% of flights, from ${r.flights} flights.`],
+  one_aircraft: ['Often the same aircraft', [['percent', 'At least', '% of flights'], ['flights', 'From', 'flights']], (r) => `At least ${r.percent}% of flights, from ${r.flights} flights.`],
   weekend: ['Many departures at the weekend', [['percent', 'At least', '% of departures']], (r) => `At least ${r.percent}% of departures.`],
   explorer: ['Many different airports', [['percent', 'At least', '% new airports'], ['flights', 'From', 'flights']], (r) => `At least ${r.percent}% new airports, from ${r.flights} flights.`],
+  fleet_hopper: ['Many aircraft types', [['types', 'At least', 'different types']], (r) => `At least ${r.types} different types.`],
+  soft_landing: ['Many soft landings', [['percent', 'At least', '% of landings'], ['fpm', 'Softer than', 'feet per minute'], ['landings', 'From', 'landings']], (r) => `At least ${r.percent}% of landings softer than ${showRate(r.fpm)} feet per minute, from ${r.landings} landings.`],
+  streak: ['Flying on many days in a row', [['days', 'At least', 'days in a row']], (r) => `At least ${r.days} days in a row.`],
+  turnaround: ['Several flights on one day', [['percent', 'At least', '% of flights'], ['per_day', 'On days with', 'flights or more']], (r) => `At least ${r.percent}% of flights, on days with ${r.per_day} flights or more.`],
+  one_month: ['Much flying in a single month', [['percent', 'At least', '% of flights'], ['flights', 'From', 'flights']], (r) => `At least ${r.percent}% of flights, from ${r.flights} flights.`],
+  globetrotter: ['A long way in total', [['laps', 'At least', 'times around the Earth']], (r) => `At least ${r.laps} times around the Earth.`],
+  frequent: ['Many flights', [['flights', 'At least', 'flights']], (r) => `At least ${r.flights} flights.`],
+  every_month: ['Flying all year', [], () => 'At least one flight in each of the 12 months.'],
+  weekday: ['Many departures from Monday to Friday', [['percent', 'At least', '% of departures']], (r) => `At least ${r.percent}% of departures.`],
   specialist: ['Mostly one aircraft type', [['percent', 'At least', '% of flights']], (r) => `At least ${r.percent}% of flights.`],
   short_haul: ['Many short flights', [['percent', 'At least', '% of flights'], ['minutes', 'Under', 'minutes']], (r) => `At least ${r.percent}% of flights, under ${r.minutes} minutes.`],
+  medium_haul: ['Many medium-long flights', [['percent', 'At least', '% of flights'], ['minutes', 'From', 'minutes'], ['under', 'Under', 'minutes']], (r) => `At least ${r.percent}% of flights, from ${r.minutes} to under ${r.under} minutes.`],
   all_rounder: ['Everyone else', [], () => 'Always fits, so it stays last.'],
 };
-const LIMITS = { percent: [1, 100], minutes: [1, 2000], flights: [1, 2000] };
+/** Smallest and largest value. The server checks the same ones, in Config.php. */
+const LIMITS = { percent: [1, 100], minutes: [1, 2000], under: [2, 2000], flights: [1, 2000], per_day: [2, 20], days: [2, 366], laps: [1, 100], types: [2, 50], fpm: [-500, -10], landings: [1, 2000] };
 
 const isWhole = (value, [min, max]) => Number.isInteger(value) && value >= min && value <= max;
-const rangeText = ([min, max]) => `Use a whole number from ${String(min).replace('-', '−')} to ${max}.`;
+const rangeText = (range) => `Use a whole number from ${range.map(showRate).join(' to ')}.`;
 /** A whole number, or the text as it was typed, so the check can point at it. */
 const parse = (text) => (/^\d{1,9}$/.test(text.trim()) ? Number(text.trim()) : text);
 /** Landing rates are always negative. "50" means -50, because some phones have no minus on their number keys. */
 const parseRate = (text) => { const value = parse(text.trim().replace(/^[-−–]\s*/, '')); return Number.isInteger(value) ? -value || 0 : text; };
 const showRate = (value) => String(value).replace('-', '−');
+/** The first wrong limit of a title rule and what is wrong with it, or null. */
+function wrongLimit(entry) {
+  const limit = RULES[entry.rule][1].find(([name]) => !isWhole(entry[name], LIMITS[name]))?.[0];
+  if (limit) return [limit, rangeText(LIMITS[limit])];
+  return entry.rule === 'medium_haul' && entry.minutes >= entry.under ? ['under', `Use a number higher than ${entry.minutes}.`] : null;
+}
 /** Shows or clears a message, and returns the control if something is wrong. */
 const judge = (control, error) => { control.say(error ? 'problem' : null, error); return error ? control : null; };
 const firstWrong = (results) => results.find(Boolean) ?? null;
@@ -144,7 +164,6 @@ export const SECTIONS = {
       const list = api.draft.titles;
       const locked = api.inFile('titles');
       const standardName = (entry) => api.texts[`title.${entry.rule}`];
-      const wrongRule = (entry) => RULES[entry.rule][1].find(([limit]) => !isWhole(entry[limit], LIMITS[limit]))?.[0];
       const show = (entry) => api.show('title', { rule: entry });
       let controls = {}; // of the open row
 
@@ -170,11 +189,14 @@ export const SECTIONS = {
               const own = field('Your own title (optional)', { value: entry.name ?? '', maxlength: '40', help: `Leave it empty to use “${standardName(entry)}”.`, oninput: (value) => { entry.name = value.trim() || null; changed(); } });
               return h('div', { class: 'row-form' }, own.element,
                 limits.length > 0 && h('div', { class: 'row-limits' }, limits.map(([limit, label, unit]) => {
-                  controls[limit] = field(label, { value: String(entry[limit]), width: 'is-number', numeric: true, unit, oninput: (value) => {
-                    entry[limit] = parse(value);
-                    if (isWhole(entry[limit], LIMITS[limit])) controls[limit].say(null);
+                  const [read, write] = limit === 'fpm' ? [parseRate, showRate] : [parse, String];
+                  controls[limit] = field(label, { value: write(entry[limit]), width: 'is-number', numeric: true, unit, oninput: (value) => {
+                    entry[limit] = read(value);
+                    // Two limits can depend on each other, so a change can also solve the other one.
+                    const wrong = wrongLimit(entry)?.[0];
+                    Object.entries(controls).forEach(([name, control]) => { if (name !== wrong) control.say(null); });
                     changed();
-                  } });
+                  }, onchange: () => { if (isWhole(entry[limit], LIMITS[limit])) controls[limit].input.value = write(entry[limit]); } });
                   return controls[limit].element;
                 })),
                 moveButtons.length > 0 && h('div', { class: 'row-buttons' }, moveButtons, button('Remove this rule', () => {
@@ -200,14 +222,14 @@ export const SECTIONS = {
         if (gone.length === 0) { missing.hidden = true; add.removeAttribute('aria-expanded'); } else add.setAttribute('aria-expanded', String(!missing.hidden));
         missing.replaceChildren(...gone.map((entry) => h('li', null,
           h('div', null, h('div', { class: 'missing-name' }, standardName(entry)), h('div', { class: 'missing-about' }, RULES[entry.rule][0])),
-          button('Add again', () => {
+          button('Add', () => {
             const fresh = structuredClone(entry);
             list.splice(list.length - 1, 0, fresh);
             rows.draw();
             drawMissing();
             api.changed();
             rows.find(fresh).querySelector('.row-edit').focus();
-          }, { look: 'small', 'aria-label': `Add ${standardName(entry)} again` }))));
+          }, { look: 'small', 'aria-label': `Add ${standardName(entry)}` }))));
       }
       const landing = numberField(api, 'stats.landing_above_fpm', 'Only count landings harder than', 'feet per minute', [-500, 0], { slide: 'landing', read: parseRate, write: showRate, help: 'Very soft landings are often a technical fault. With −50, landings from −1 to −50 are left out. 0 counts every landing.' });
       if (open) rows.setOpen(list.find(({ rule }) => rule === open));
@@ -221,12 +243,12 @@ export const SECTIONS = {
           h('div', { class: 'part' }, h('h2', { class: 'part-title' }, 'Smoothest landing'), landing.element),
         ],
         check() {
-          const wrong = list.find(wrongRule);
+          const wrong = list.find(wrongLimit);
           const wrongLanding = landing.check();
           if (wrong) {
             rows.setOpen(wrong);
-            const limit = wrongRule(wrong);
-            return judge(controls[limit], rangeText(LIMITS[limit]));
+            const [limit, error] = wrongLimit(wrong);
+            return judge(controls[limit], error);
           }
           return wrongLanding;
         },
@@ -279,7 +301,8 @@ export const SECTIONS = {
       const list = h('ul', { class: 'text-list' });
       const count = h('div', { class: 'text-count', role: 'status' });
       const search = field('Search', { type: 'search', value: searched, oninput: () => draw() });
-      const show = (key) => api.show(key.split('.')[0], { withName: !key.endsWith('.no_name') });
+      const titleOf = (key) => [...api.settings.titles, ...api.standardTitles].find(({ rule }) => [`title.${rule}`, `title.${rule}.text`].includes(key));
+      const show = (key) => api.show(key.split('.')[0], { withName: !key.endsWith('.no_name'), rule: titleOf(key) });
       const placeholder = (text) => plain(text).match(/\{\w+\}/)?.[0];
       let wrongForm = null;
 

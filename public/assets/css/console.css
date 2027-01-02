@@ -128,6 +128,8 @@
 .title-rows .rows > li.is-open { padding: 8px 10px 16px; }
 .title-rows .row-line { min-height: 0; }
 .title-rows .row-number { width: 24px; letter-spacing: 0; }
+/* From the tenth rule on, the numbers need as much room as in the list of slides. */
+.title-rows .rows:has(> li:nth-child(10)) .row-number { width: 34px; letter-spacing: -0.03em; }
 .title-rows .row-handle[aria-expanded='true']:not(:focus-visible) { border-color: transparent; }
 .title-rows .row-detail { margin-top: 16px; }
 .row-form { display: flex; flex-direction: column; gap: 18px; }
@@ -245,6 +247,7 @@
   .row-line { gap: 14px; }
   .row-detail { margin-left: 58px; }
   .title-rows .row-detail { margin-left: 82px; }
+  .title-rows .rows:has(> li:nth-child(10)) .row-detail { margin-left: 92px; }
   .add-rule-place:has(.add-rule[aria-disabled]) { display: flex; }
   .activity-name { flex: 1 1 220px; }
   .is-message { height: auto; }

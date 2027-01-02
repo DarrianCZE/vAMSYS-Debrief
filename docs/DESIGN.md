@@ -284,19 +284,39 @@ Each slide is a module that states which data it needs, when it should be skippe
 
 ### Pilot titles
 
-The first matching rule wins. VAs can rename titles, change limits, reorder and switch off rules. Starting values, to be tuned in the live test:
+The first matching rule wins. VAs can rename titles, change limits, reorder and switch off rules. This is the standard order, with the standard limits, to be tuned in the live test:
 
-| Title | Rule |
-|---|---|
-| Long-Haul Legend | At least 30% of flights last 6 hours or more |
-| Night Owl | At least 40% of departures between 22:00 and 05:59 |
-| Weekend Flyer | At least 60% of departures on Saturday or Sunday |
-| Explorer | At least 10 flights, and different arrival airports equal at least 60% of flights |
-| Type Specialist | At least 80% of flights on one aircraft type |
-| Short-Haul Hero | At least 70% of flights last under 90 minutes |
-| All-Rounder | Everyone else |
+| # | Title | Rule in the settings | Fits with |
+|---|---|---|---|
+| 1 | Long-Haul Legend | `long_haul` | At least 30% of flights last 6 hours or more |
+| 2 | Night Owl | `night` | At least 40% of departures between 22:00 and 05:59 |
+| 3 | Early Bird | `early_bird` | At least 35% of departures between 06:00 and 08:59 |
+| 4 | Shuttle Star | `shuttle` | At least 10 flights, and at least 30% of them between the same two airports, in both directions together |
+| 5 | Tail Loyalist | `one_aircraft` | At least 10 flights, and at least 25% of them on one single aircraft |
+| 6 | Explorer | `explorer` | At least 10 flights, and different arrival airports equal at least 60% of flights |
+| 7 | Fleet Hopper | `fleet_hopper` | At least 6 different aircraft types |
+| 8 | Feather Touch | `soft_landing` | At least 5 landings count, and at least 60% of them are softer than −150 feet per minute |
+| 9 | Weekend Flyer | `weekend` | At least 60% of departures on Saturday or Sunday |
+| 10 | Streak Flyer | `streak` | Flights on at least 10 days in a row |
+| 11 | Turnaround Ace | `turnaround` | At least 40% of flights on days with 3 or more flights |
+| 12 | Whirlwind | `one_month` | At least 10 flights, and at least 40% of them in the busiest month |
+| 13 | Globetrotter | `globetrotter` | At least 5 times around the Earth in total |
+| 14 | Frequent Flyer | `frequent` | At least 150 flights |
+| 15 | Ever-Present | `every_month` | At least one flight in each of the 12 months |
+| 16 | Weekday Warrior | `weekday` | At least 90% of departures from Monday to Friday |
+| 17 | Type Specialist | `specialist` | At least 80% of flights on one aircraft type |
+| 18 | Short-Haul Hero | `short_haul` | At least 70% of flights last under 90 minutes |
+| 19 | Medium-Haul Maestro | `medium_haul` | At least 70% of flights last from 90 minutes to under 360 minutes |
+| 20 | All-Rounder | `all_rounder` | Everyone else |
 
 Needs at least 5 flights; otherwise skip the slide.
+
+- **Limits:** VAs can change every number in the table, except the hours of Night Owl and Early Bird, the days of the week, the 12 months, and the 5 flights for any title. `Config.php` has the smallest and largest values, and `console-sections.js` shows the same ones.
+- **The same calculations as the slides,** so a title never contradicts one: routes, aircraft types, registrations, landings that count, runs of flying days, the busiest month and the distance. Hours, weekdays and days use the pilot's time zone, and months use UTC (section 6).
+- **Whole numbers only.** A share is compared before it is rounded, so 34.9% never counts as 35%. Shown numbers are rounded down.
+- **Missing data:** the rule is skipped and the next one is tried. For aircraft types and single aircraft, this is the coverage limit in section 6.
+- **Shuttle Star:** a flight back to its departure airport is no route, but stays in the total.
+- **Feather Touch:** the share is of the landings that count, not of all flights. Negative rates harder than `landing_above_fpm` count. −149 is softer than −150, and −150 isn't.
 
 ### Few or no flights
 
@@ -365,6 +385,7 @@ Everything except the layout, the animations and how statistics are calculated c
 - **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell. Wherever a new secret is asked for, the help says: "Create a separate client in Orwell and select only ops:read. If you select nothing, the client gets full access. vAMSYS shows the secret only once."
 - **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
 - **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
+- **A VA's own list of titles is never changed by the app.** When a version brings new rules, staff find them under "Add a rule". Only installations without a list of their own get the new standard list (owner's decision; it is an exception from the rule that an update keeps everything as it was).
 - **Single texts with a plural** ("hour in the air" and "hours in the air") can be replaced, too. Both forms are then needed. The thank-you message can have up to 400 characters.
 
 ### Setup page
@@ -457,13 +478,15 @@ return [
         'landing_above_fpm' => 0,
     ],
     // First match wins, and 'all_rounder' must be the last. 'name' => null uses the language file.
+    // Your list replaces the standard one. All rules with their limits are in src/Config/Defaults.php.
     'titles' => [
         ['rule' => 'long_haul',   'name' => null, 'percent' => 30, 'minutes' => 360],
         ['rule' => 'night',       'name' => null, 'percent' => 40],
-        ['rule' => 'weekend',     'name' => null, 'percent' => 60],
-        ['rule' => 'explorer',    'name' => null, 'percent' => 60, 'flights' => 10],
-        ['rule' => 'specialist',  'name' => null, 'percent' => 80],
-        ['rule' => 'short_haul',  'name' => null, 'percent' => 70, 'minutes' => 90],
+        ['rule' => 'shuttle',     'name' => null, 'percent' => 30, 'flights' => 10],
+        ['rule' => 'streak',      'name' => 'Marathon Flyer', 'days' => 10],
+        ['rule' => 'soft_landing', 'name' => null, 'percent' => 60, 'fpm' => -150, 'landings' => 5],
+        ['rule' => 'turnaround',  'name' => null, 'percent' => 40, 'per_day' => 3],
+        ['rule' => 'medium_haul', 'name' => null, 'percent' => 70, 'minutes' => 90, 'under' => 360],
         ['rule' => 'all_rounder', 'name' => null],
     ],
     // Up to 10. The ID is the vAMSYS activity ID.
@@ -633,7 +656,9 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 | Turning Debrief on with a withdrawn version | The dialog "Remove the secret?", with the title "Turn Debrief on anyway?", the text of the band, and the buttons "Cancel" and "Turn on" (owner's decision) |
 | Why an update didn't work | "The download was incomplete." can also be one short sentence about GitHub, free space, file permissions, PHP, or what the security check found |
 | Turning Debrief on during an update | The reason below the switch: "Finish or undo the update first." |
-| A title rule was removed | "Add a rule" opens the list with "Add again". On a phone, the button appears only then |
+| A title rule was removed, or never used | "Add a rule" opens the list with "Add" (owner's decision; drawn as "Add again"). On a phone, the button appears only if a rule is missing |
+| Ten or more title rules | The number column of the slides list, because two digits don't fit into the drawn one |
+| Two times of a title rule that don't fit together | The message below the second number: "Use a number higher than 90." |
 
 Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
 

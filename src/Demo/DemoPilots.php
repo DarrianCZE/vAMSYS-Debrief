@@ -6,6 +6,7 @@ namespace Debrief\Demo;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Debrief\Config\Defaults;
 use Debrief\Stats\Names;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -69,14 +70,26 @@ final class DemoPilots
         4 => ['787-9', 'B789'],
     ];
 
+    /** Only for the pilots of fleet_hopper and specialist, who need more than three types or aircraft. */
+    private const MORE_FLEETS = [5 => ['E190-E2', 'E290'], 6 => ['ATR 72-600', 'AT76'], 7 => ['CRJ900', 'CRJ9']];
+    private const MORE_AIRCRAFT = [613 => [5, 'LIM'], 614 => [6, 'ROW'], 615 => [7, 'SKY'], 616 => [1, 'FIN'], 617 => [1, 'HAL'], 618 => [1, 'OAK']];
+
+    /** One pilot for each title, in the standard order. Their flights go through the same rules as all others. @return array<string, string> ID => rule */
+    public static function forTitles(): array
+    {
+        $rules = array_column(Defaults::all()['titles'], 'rule');
+        return array_combine(array_map(static fn (string $rule): string => "title-$rule", $rules), $rules);
+    }
+
     /** @return array<string, mixed>|null everything the statistics need */
     public static function get(string $id, int $year): ?array
     {
-        if (!isset(self::PILOTS[$id])) {
+        $title = self::forTitles()[$id] ?? null;
+        if (!isset(self::PILOTS[$id]) && $title === null) {
             return null;
         }
         $random = new Randomizer(new Mt19937(crc32($id)));
-        $pireps = match ($id) {
+        $pireps = $title !== null ? self::flightsForTitle($title, $year) : match ($id) {
             'alex' => self::flights($random, $year, 148, 0.5),
             'sam' => self::flights($random, $year, 2, 0.0),
             'kim' => [],
@@ -88,7 +101,7 @@ final class DemoPilots
             'max' => self::flights($random, $year, 1500, 0.2, true),
         };
         return [
-            'first_name' => self::PILOTS[$id][0],
+            'first_name' => self::PILOTS[$id][0] ?? 'Charlie',
             'pireps' => $id === 'kim' ? [] : [...$pireps, ...self::notCounted($year)],
             'bookings' => array_map(static fn (array $p): array => [
                 'id' => $p['booking_id'],
@@ -105,7 +118,7 @@ final class DemoPilots
                 ['name' => 'Century Club', 'earned_at' => "$year-09-12T10:00:00+00:00"],
                 ['name' => 'First Flight', 'earned_at' => ($year - 2) . '-03-01T10:00:00+00:00'],
             ],
-            'names' => $id === 'jo' ? new Names() : self::names($id === 'max'),
+            'names' => $id === 'jo' ? new Names() : self::names($id === 'max', $id === 'max' || $title === 'long_haul', $title !== null),
         ];
     }
 
@@ -127,18 +140,21 @@ final class DemoPilots
         ];
     }
 
-    public static function names(bool $long = false): Names
+    public static function names(bool $long = false, bool $world = false, bool $more = false): Names
     {
         $aircraft = [];
         foreach (['NTA', 'RVB', 'PDO', 'KEL', 'WXS', 'GHT', 'BCE', 'ZUL', 'QAF', 'JIV', 'MOR', 'TEX'] as $i => $letters) {
             $aircraft[601 + $i] = ['fleet_id' => intdiv($i, 3) + 1, 'registration' => "EX-$letters"];
         }
         $airports = array_map(static fn (array $a): array => ['icao' => $a[0], 'iata' => $a[1], 'name' => $a[2], 'lon' => $a[3], 'lat' => $a[4]], self::AIRPORTS);
-        $fleets = array_map(static fn (array $f): array => ['name' => $f[0], 'code' => $f[1]], self::FLEETS);
+        $fleets = array_map(static fn (array $f): array => ['name' => $f[0], 'code' => $f[1]], $more ? self::FLEETS + self::MORE_FLEETS : self::FLEETS);
+        foreach ($more ? self::MORE_AIRCRAFT : [] as $id => [$fleet, $letters]) {
+            $aircraft[$id] = ['fleet_id' => $fleet, 'registration' => "EX-$letters"];
+        }
+        foreach ($world ? self::WORLD : [] as $airport => [$lon, $lat]) {
+            $airports[$airport] = ['lon' => $lon, 'lat' => $lat] + $airports[$airport];
+        }
         if ($long) {
-            foreach (self::WORLD as $airport => [$lon, $lat]) {
-                $airports[$airport] = ['lon' => $lon, 'lat' => $lat] + $airports[$airport];
-            }
             foreach (self::LONG_NAMES['airports'] as $airport => $name) {
                 $airports[$airport]['name'] = $name;
             }
@@ -190,6 +206,56 @@ final class DemoPilots
                 'network' => $chance(0.8) ? 'VATSIM' : ($chance(0.5) ? 'IVAO' : 'Offline'),
             ]);
             $here = $next;
+        }
+        return $flights;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function flightsForTitle(string $rule, int $year): array
+    {
+        $first = new DateTimeImmutable("$year-01-01T00:00:00+00:00");
+        $monday = (8 - (int) $first->format('N')) % 7; // days until the first Monday
+        $october = (int) (new DateTimeImmutable("$year-10-01"))->format('z');
+        /** From the base to each of these airports, and back. */
+        $outAndBack = static fn (int ...$airports): array => array_merge(...array_map(static fn (int $airport): array => [501, $airport], $airports));
+        // A bit of everything, and nothing often enough for a title. "tour" is flown again and again, and "day" is the day of the year of a flight, from 0.
+        $usual = ['count' => 40, 'tour' => $outAndBack(506, 502, 511, 504, 503, 507, 506, 509, 511, 512), 'hours' => [7, 10, 13, 16, 19, 23], 'aircraft' => range(601, 609), 'landing' => -210, 'day' => static fn (int $i): int => 4 + 8 * $i];
+        $plan = match ($rule) {
+            'long_haul' => ['tour' => $outAndBack(504, 507, 505, 510, 512, 509), 'aircraft' => [610, 611, 612]],
+            'night' => ['hours' => [22, 23, 0, 2, 14]],
+            'early_bird' => ['hours' => [6, 7, 8, 13, 18]],
+            'shuttle' => ['tour' => $outAndBack(506, 502, 506, 504, 506, 509)],
+            'one_aircraft' => ['aircraft' => [601, 605, 601, 608, 601, 603, 607, 604]],
+            'explorer' => ['count' => 12, 'tour' => range(501, 512), 'day' => static fn (int $i): int => 4 + 25 * $i],
+            'fleet_hopper' => ['aircraft' => [601, 604, 607, 610, 613, 614, 615]],
+            'soft_landing' => ['landing' => -90],
+            'weekend' => ['day' => static fn (int $i): int => $monday + 5 + 14 * intdiv($i, 2) + $i % 2],
+            'streak' => ['count' => 30, 'day' => static fn (int $i): int => $i < 14 ? 100 + $i : 110 + 5 * $i],
+            'turnaround' => ['count' => 42, 'hours' => [9, 13, 17], 'day' => static fn (int $i): int => 3 + 20 * intdiv($i, 3)],
+            'one_month' => ['hours' => [10, 15], 'day' => static fn (int $i): int => $i < 24 ? $october + 2 * intdiv($i, 2) : 5 + 10 * ($i - 24)],
+            'globetrotter' => ['count' => 140, 'tour' => $outAndBack(505, 507, 510, 509, 512, 508, 504), 'day' => static fn (int $i): int => 3 + 5 * intdiv($i, 2)],
+            'frequent' => ['count' => 160, 'tour' => $outAndBack(506, 502, 511, 504, 503, 512, 508), 'day' => static fn (int $i): int => 3 + 4 * intdiv($i, 2)],
+            'every_month' => ['count' => 24, 'day' => static fn (int $i): int => 4 + 15 * $i],
+            'weekday' => ['day' => static fn (int $i): int => $monday + 7 * $i + $i % 5],
+            'specialist' => ['aircraft' => [601, 602, 603, 616, 617, 618, 601, 602, 603, 616, 604]],
+            'short_haul' => ['tour' => [501, 506, 511, 503, 501, 511, 506, 501, 503, 511]],
+            'medium_haul' => ['tour' => $outAndBack(502, 504, 505, 507, 508, 509, 510, 512)],
+            default => [],
+        } + $usual;
+        $of = static fn (string $list, int $i): int => $plan[$list][$i % count($plan[$list])];
+        $flights = [];
+        for ($i = 0; $i < $plan['count']; $i++) {
+            $distance = self::distance($of('tour', $i), $of('tour', $i + 1), $rule === 'long_haul');
+            $flights[] = self::pirep(900001 + $i, [
+                'aircraft_id' => $of('aircraft', $i),
+                'departure_id' => $of('tour', $i),
+                'arrival_id' => $of('tour', $i + 1),
+                'departure_time' => $first->modify('+' . $plan['day']($i) . ' days')->setTime($of('hours', $i), 7 * $i % 60)->format(DATE_ATOM),
+                'flight_time' => (int) round($distance / 7.4 + 24),
+                'distance' => $distance,
+                'landing_rate' => $plan['landing'] - 7 * $i % 50,
+                'network' => $i % 5 === 0 ? 'Offline' : 'VATSIM',
+            ]);
         }
         return $flights;
     }

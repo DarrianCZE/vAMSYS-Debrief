@@ -13,11 +13,37 @@ final class Config
     public const TITLE_LIMITS = [
         'long_haul' => ['percent', 'minutes'],
         'night' => ['percent'],
-        'weekend' => ['percent'],
+        'early_bird' => ['percent'],
+        'shuttle' => ['percent', 'flights'],
+        'one_aircraft' => ['percent', 'flights'],
         'explorer' => ['percent', 'flights'],
+        'fleet_hopper' => ['types'],
+        'soft_landing' => ['percent', 'fpm', 'landings'],
+        'weekend' => ['percent'],
+        'streak' => ['days'],
+        'turnaround' => ['percent', 'per_day'],
+        'one_month' => ['percent', 'flights'],
+        'globetrotter' => ['laps'],
+        'frequent' => ['flights'],
+        'every_month' => [],
+        'weekday' => ['percent'],
         'specialist' => ['percent'],
         'short_haul' => ['percent', 'minutes'],
+        'medium_haul' => ['percent', 'minutes', 'under'],
         'all_rounder' => [],
+    ];
+    /** Smallest and largest value. The console has the same ones, in console-sections.js. */
+    private const TITLE_RANGES = [
+        'percent' => [1, 100],
+        'minutes' => [1, 2000],
+        'under' => [2, 2000],
+        'flights' => [1, 2000],
+        'per_day' => [2, 20],
+        'days' => [2, 366],
+        'laps' => [1, 100],
+        'types' => [2, 50],
+        'fpm' => [-500, -10],
+        'landings' => [1, 2000],
     ];
 
     /** @var list<string> */
@@ -127,7 +153,20 @@ final class Config
             }
         }
         $config->check();
+        $config->addMinus();
         return $config;
+    }
+
+    /** Landing rates are negative. Written by hand, they may be without the minus. */
+    private function addMinus(): void
+    {
+        $above = &$this->values['stats']['landing_above_fpm'];
+        $above = is_int($above) ? -abs($above) : $above;
+        foreach ($this->values['titles'] as &$title) {
+            if (is_array($title) && is_int($title['fpm'] ?? null)) {
+                $title['fpm'] = -abs($title['fpm']);
+            }
+        }
     }
 
     /** @return list<string> */
@@ -256,7 +295,11 @@ final class Config
                 $this->errors[] = "The name of the title \"$rule\" must be text or null.";
             }
             foreach (self::TITLE_LIMITS[$rule] as $limit) {
-                $this->checkNumber("titles.$rule.$limit", $title[$limit] ?? null, 1, $limit === 'percent' ? 100 : 2000);
+                $value = $title[$limit] ?? null;
+                $this->checkNumber("titles.$rule.$limit", $limit === 'fpm' && is_int($value) ? -abs($value) : $value, ...self::TITLE_RANGES[$limit]);
+            }
+            if (in_array('under', self::TITLE_LIMITS[$rule], true) && is_int($title['minutes'] ?? null) && is_int($title['under'] ?? null) && $title['minutes'] >= $title['under']) {
+                $this->errors[] = "\"titles.$rule.minutes\" must be lower than \"titles.$rule.under\".";
             }
         }
     }
