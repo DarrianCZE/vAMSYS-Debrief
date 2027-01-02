@@ -43,6 +43,10 @@ function palette(primary, secondary) {
   const line = contrast(secondary, primary) >= 3 ? secondary : text;
   // An area in the text colour of another one, such as the current section or the button in the band
   const onReverse = (area) => (textOn(area) === white ? ink : white);
+  // The second colour of an area. If the VA's colours are nearly the same, it would be invisible
+  const accentOn = (area, other) => (contrast(area, other) >= 1.3 ? other : textOn(area));
+  const onPrimary = accentOn(primary, secondary);
+  const onSecondary = accentOn(secondary, primary);
   return {
     primary,
     secondary,
@@ -51,6 +55,7 @@ function palette(primary, secondary) {
     'on-secondary': textOn(secondary),
     'track-primary': mix(primary, textOn(primary), 0.35),
     'track-secondary': mix(secondary, textOn(secondary), 0.35),
+    'track-white': mix(white, ink, 0.35),
     soft: mix(ink, white, 0.2),
     'map-land': land,
     'map-route': route,
@@ -61,6 +66,10 @@ function palette(primary, secondary) {
     'on-line-primary': textOn(line),
     'on-reverse-primary': onReverse(primary),
     'on-reverse-secondary': onReverse(secondary),
+    'accent-primary': onPrimary,
+    'on-accent-primary': textOn(onPrimary),
+    'accent-secondary': onSecondary,
+    'on-accent-secondary': textOn(onSecondary),
   };
 }
 

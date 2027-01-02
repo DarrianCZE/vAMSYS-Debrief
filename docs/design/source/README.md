@@ -5,7 +5,10 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | File | Screen |
 |---|---|
 | [flights.html](flights.html) | Flights and hours |
-| [aircraft.html](aircraft.html) | Aircraft types and registrations |
+| [welcome.html](welcome.html) | Welcome: the runway |
+| [aircraft.html](aircraft.html) | Aircraft: the types, and the favourite aircraft parked side by side |
+| [title.html](title.html) | Pilot title: the rosette |
+| [slides/](slides) | More backgrounds and states of these three slides |
 | [summary.html](summary.html) | Summary |
 | [map.html](map.html) | Map of the year, with [globe.js](globe.js), [map-slide.js](map-slide.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
@@ -79,6 +82,47 @@ Approved by the owner on 2 January 2027. In `map.png`, the small text at the bot
 **Saved images and PDF:** the first view, without the sign and the buttons. If airports are on the far side, they say "2 airports beyond the horizon", as before.
 
 Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, with simulated fingers. Two fingers still need a test on real phones, above all in Safari.
+
+### Welcome, Aircraft and Pilot title
+
+Approved by the owner on 2 January 2027 ([picture](../slides-without-fins.png)). They replace the versions with a tail fin. Debrief uses no tail fins any more.
+
+| Slide | Files |
+|---|---|
+| Welcome | [Secondary background](welcome.html) · [Primary background](slides/welcome-primary.html) · [Very long name](slides/welcome-long.html) · [Without the name](slides/welcome-no-name.html) · [Saved picture and PDF](slides/welcome-saved.html) |
+| Aircraft | [Secondary background, three of each](aircraft.html) · [White background](slides/aircraft-white.html) · [Primary background](slides/aircraft-primary.html) · [Two types, two registrations](slides/aircraft-two.html) · [One type, one registration](slides/aircraft-one.html) · [No registration known](slides/aircraft-none.html) · [Long type name, fleets without a code](slides/aircraft-long.html) |
+| Pilot title | [Secondary background](title.html) · [Primary background](slides/title-primary.html) · [White background](slides/title-white.html) · [Three lines, long text](slides/title-long.html) · [Very long title](slides/title-longest.html) · [Saved picture and PDF, without the name](slides/title-saved.html) |
+
+**For all three**
+
+- The text comes first. The drawing gets the space that is left below it, so no text ever stands on a drawing by accident. Sizes of names, titles and headings are calculated as before (`fitWords`, `fitLine`, `fitTwoLines`).
+- Nothing moves, so there is nothing to change for reduced motion. The drawings are hidden from screen readers.
+- Colours: `accent-…` and `on-accent-…` of the background, as the app calculates them already. They and `track-white` are now in `palette.js` here, too. If the two colours of a VA are nearly the same, the accent is the text colour.
+- The lines between areas are white. Around the rosette, too.
+- The drawings are only `<path>`, `<rect>` and `<circle>`, some in a `<g>` with a `transform`. All were drawn from scratch.
+- Saved pictures and the PDF are the same, without the progress bar and the pause button.
+
+**Welcome**
+
+- The runway is at most 458 design pixels high and stands on the bottom edge. It stretches to the full width (`preserveAspectRatio="none"`). With a long name it gets flatter, which looks like a lower point of view.
+
+**Aircraft**
+
+- "Your favourite tails" is now "Your favourite aircraft" (text `aircraft.tails`).
+- **New: the ICAO type code** below each registration, such as "A20N". It comes from the fleet of the aircraft in the names file, so it needs no new data and no new request. The slide has to receive it with each registration. If a fleet has no code, leave the line out, and keep the planes level when another one has it.
+- The bars and the heading stay as they are, with the codes.
+- The lower area is at most 384 design pixels high and gets lower when the window is low. The planes take the height that is left between the heading and the registrations.
+- One, two or three aircraft share the width and stand in the middle. A single one may be 260 design pixels wide, the others 200.
+- **No registration known:** one large parked plane without text, and no second heading.
+- For screen readers, add the type: "EX-NTA, A20N, 23 flights".
+
+**Pilot title**
+
+- The rosette keeps its size: the drawing is as wide as the slide, 390 to 362. When the text needs more room, it moves down and the bottom edge cuts it off (`xMidYMin slice`).
+- It fits every title, also those a VA makes up. It is a general award, so it never shows what the title is about.
+- "Tail Loyalist" keeps its name.
+
+Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, in the live previews, with five colour pairs and with 30% longer texts.
 
 ### Saving and sharing ([picture](../saving.png))
 
