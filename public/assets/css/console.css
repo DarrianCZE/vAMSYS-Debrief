@@ -208,7 +208,8 @@ textarea.ui-input.is-growing.is-single { height: 46px; padding-block: 10px; line
 .ui-dialog .dialog-body p { margin: 0; font-size: 17px; }
 .ui-dialog .dialog-body .is-calm { font-size: 16px; font-weight: 600; }
 .ui-dialog .dialog-body .is-strong { font-size: 18px; font-weight: 700; }
-.box-more { display: block; margin-top: 4px; font-weight: 500; }
+/* Warnings of several versions have a line each. */
+.box-more { display: block; margin-top: 4px; font-weight: 500; white-space: pre-line; }
 .scroll-box { flex: none; padding: 16px 18px; border: 2px solid var(--soft); border-radius: 12px; font-size: 16px; line-height: 1.5; overflow-y: auto; overflow-wrap: anywhere; }
 .scroll-box.is-notes { max-height: 330px; }
 .scroll-box.is-files { max-height: 300px; }

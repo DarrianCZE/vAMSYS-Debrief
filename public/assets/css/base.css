@@ -19,6 +19,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Only seen behind the bars of the browser, see browser-bar.js. */
 html, body { background: var(--browser-bar, #ffffff); }
+@media print { html, body { background: #ffffff; } }
 body { margin: 0; font-family: Archivo, system-ui, sans-serif; font-weight: 500; }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }

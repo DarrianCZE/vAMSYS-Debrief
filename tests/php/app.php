@@ -148,7 +148,7 @@ test('comparisons with the airline are there for every VA, and off by default', 
     $page = ConsolePage::settings(Config::fromArray($valid)->values, [], 2026);
     same(false, in_array('airline', $page['settings']['slides'], true));
     same(true, in_array('airline', $page['settings']['slide_order'], true), 'staff can switch it on');
-    yes(isset($page['texts']['airline.heading'], $page['texts']['slide.airline'], $page['texts']['flights.compare'], $page['texts']['consent.compare'], $page['texts']['consent.compare.time']), 'and change its texts');
+    yes(isset($page['texts']['airline.heading'], $page['texts']['flights.compare'], $page['texts']['consent.compare'], $page['texts']['consent.compare.time']), 'and change its texts');
     $story = array_column($page['story']['slides'], 'data', 'id');
     yes($story['airline'] !== null && $story['flights']['longer'] !== null, 'the live preview has both, with made-up figures');
 });

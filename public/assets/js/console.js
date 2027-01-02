@@ -40,7 +40,7 @@ export function createConsole(root, { server, data }) {
   const stopped = new AbortController();
   const { signal } = stopped;
   const version = createVersion({ server, data, onClosed: () => focusHeading() });
-  const staffName = () => `${data.va.name || 'Your VA'} staff`;
+  const staffName = () => `${data.va.name || 'Your VA'} Staff Section`;
   const paint = () => applyPalette(document.documentElement, palette(data.va.primary, data.va.secondary));
   const phase = () => (data.today < data.dates.opens ? 'before' : data.today > data.dates.closes ? 'after' : 'open');
   const inFile = (path) => data.inFile.some((entry) => entry === path || path.startsWith(`${entry}.`) || entry.startsWith(`${path}.`));
@@ -81,19 +81,28 @@ export function createConsole(root, { server, data }) {
   function createSide(current) {
     const status = heading(current ? 'p' : 'h1', '', { class: 'c-status', 'data-heading': !current });
     const explanation = h('p', { class: 'c-explanation' });
-    const main = h('button', { class: 'c-switch', type: 'button', role: 'switch', 'aria-labelledby': 'switch-label', onclick: toggle }, h('span', { class: 'c-knob' }));
+    const main = h('button', { class: 'c-switch', type: 'button', role: 'switch', 'aria-labelledby': 'switch-label', onclick: () => toggle() }, h('span', { class: 'c-knob' }));
     const label = h('span', { id: 'switch-label', class: 'c-switch-label' });
     const reason = h('div', { class: 'c-reason' });
-    async function toggle() {
+    let busy = false; // from the click to the answer, so that a second click doesn't turn it back
+    const toggle = async () => {
+      if (busy) return;
+      busy = true;
+      await turn();
+      busy = false;
+    };
+    async function turn() {
       reason.replaceChildren();
       if (data.on && data.waiting > 0 && !(await askTurnOff())) return undefined;
       // Some fields are locked while Debrief is on, so the page is built again.
       if (!(await mayLeave())) return undefined;
       if (!data.on && !(await version.mayTurnOn())) return undefined;
-      // The server says why it can't be turned on, such as a failed security check.
+      // The security check comes first and can take several seconds, so show at once that something happens.
       main.setAttribute('aria-busy', 'true');
+      reason.replaceChildren(message('waiting', data.on ? 'Turning Debrief off ...' : 'Checking security, then turning Debrief on ...'));
       const answer = await server.turn(!data.on);
       main.removeAttribute('aria-busy');
+      // The server says why it can't be turned on, such as a failed security check.
       if (answer?.problem || answer?.error) return reason.replaceChildren(message('problem', answer.problem ?? NOT_SAVED));
       data.on = !data.on;
       if (answer?.dates) data.dates = answer.dates;

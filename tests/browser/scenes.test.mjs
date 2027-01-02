@@ -22,7 +22,7 @@ const CASES = {
   'aircraft, long': ['aircraft', { types: LONG_TYPES, tails: LONG_TAILS }, LONG_TEXT],
 };
 
-/** Draws one slide, in the story or as the page for pictures and the PDF, and measures it. */
+/** Draws one slide, in the story or as the page for pictures, and measures it. */
 const look = (id, data, texts = {}, saved = false) => `(async () => {
   const at = (file) => import(new URL('assets/' + file + '.js', location.href));
   const [{ createContext }, { createStory }, { stillPage }, { pageData }, { default: module }] = await Promise.all(['js/context', 'js/story', 'js/save', 'js/dom', 'slides/${id}'].map(at));

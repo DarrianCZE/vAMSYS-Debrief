@@ -80,13 +80,13 @@ final class UpdateWorld
         ];
     }
 
-    /** @param array<string, mixed> $options php, oldest_safe, security, privacy, manual, notes, files, pair, json, zip, draft, prerelease */
+    /** @param array<string, mixed> $options php, oldest_safe, security, privacy, manual, earlier, notes, files, pair, json, zip, draft, prerelease */
     public function publish(string $version, array $options = []): void
     {
         $file = "$this->root/release.zip";
         ($options['make'] ?? Build::zip(...))(Build::sort(self::source($version, $options['files'] ?? []), $options['oldest_safe'] ?? '0.9.0'), $file);
         $json = Build::information($version, $file, $options['oldest_safe'] ?? '0.9.0', ['php' => '8.3', 'security' => false, 'privacy' => '', 'manual' => ''] + array_intersect_key($options, ['x' => 1]));
-        $json = json_encode(array_intersect_key($options, ['php' => 1, 'security' => 1, 'privacy' => 1, 'manual' => 1, 'version' => 1, 'sha256' => 1, 'size' => 1]) + json_decode($json, true));
+        $json = json_encode(array_intersect_key($options, ['php' => 1, 'security' => 1, 'privacy' => 1, 'manual' => 1, 'earlier' => 1, 'version' => 1, 'sha256' => 1, 'size' => 1]) + json_decode($json, true));
         $place = Address::FILES . "v$version/";
         $signature = base64_encode(sodium_crypto_sign_detached($json, sodium_crypto_sign_secretkey($options['pair'] ?? $this->pair)));
         $this->github->answers["{$place}release.json"] = $options['json'] ?? $json;
@@ -179,7 +179,13 @@ test('the changelog gives the notes and the signed warnings', function (): void 
         } catch (RuntimeException) {
         }
     }
-    // The real one must fit the version in the repository.
+    $more = "# Changes\n\n## 1.2.0\n\n- Newest.\n- **Security fixes:** None.\n- **Privacy changes:** None.\n- **Manual steps:** None.\n\n" . substr($text, 11);
+    same([['version' => '1.1.0', 'security' => true, 'privacy' => '', 'manual' => 'Download the names again.']], Build::earlier($more, '1.2.0'), 'only earlier versions that say something');
+    same([], Build::earlier($more, '1.1.0'));
+    // The real one must fit the version in the repository, with everything that the signed information may hold.
+    $file = (string) tempnam(sys_get_temp_dir(), 'zip');
+    yes(strlen(Build::information(DEBRIEF_VERSION, $file, '0.9.0', ['php' => '8.3', 'earlier' => Build::earlier((string) file_get_contents(DEBRIEF_ROOT . '/CHANGELOG.md'), DEBRIEF_VERSION)] + Build::changes((string) file_get_contents(DEBRIEF_ROOT . '/CHANGELOG.md'), DEBRIEF_VERSION))) < Signed::MOST_BYTES, 'room in release.json');
+    unlink($file);
     yes(Build::changes((string) file_get_contents(DEBRIEF_ROOT . '/CHANGELOG.md'), DEBRIEF_VERSION)['notes'] !== '', 'the entry of this version');
 });
 test('a key file works only with its password', function (): void {
@@ -216,7 +222,7 @@ test('the states of the row: up to date, new, withdrawn, couldn\'t check, and ne
     $w->publish('1.9.0');
     $w->updater()->check();
     $s = $w->updater()->status();
-    same(['new', '1.10.0', "New\nthings", true, '', 'Do it', ['needs' => '8.5', 'has' => '8.4']], [$s['state'], $s['latest']['version'], $s['latest']['notes'], $s['latest']['security'], $s['latest']['privacy'], $s['latest']['manual'], $s['latest']['php']]);
+    same(['new', '1.10.0', "## Version 1.10.0\n\nNew\nthings\n\n## Version 1.9.0\n\nNotes of 1.9.0\n\n## Version 1.0.1\n\nNotes of 1.0.1", true, '', 'Do it', ['needs' => '8.5', 'has' => '8.4']], [$s['state'], $s['latest']['version'], $s['latest']['notes'], $s['latest']['security'], $s['latest']['privacy'], $s['latest']['manual'], $s['latest']['php']]);
     same(['off', 'dev'], [$w->updater()->status(false)['state'], (new Updater($w->store, $w->root, '1.0.0', $w->github, $w->keys, $w->now, isRelease: false))->status()['state']]);
     // Withdrawn, and a fixed version is there
     $w->withdraw('1.0.0');
@@ -293,6 +299,41 @@ test('an update: the new version runs, the one before stays, and settings and se
     $w->updater()->check();
     same('installed', $w->run('1.2.0')['result']);
     same([false, false, true, false, '<?php // index'], [is_dir("$w->root/app/1.0.0"), is_dir("$w->root/public/assets/1.0.0"), is_dir("$w->root/app/1.1.0"), is_file("$w->root/public/new.php"), file_get_contents("$w->root/public/index.php")]);
+});
+test('an update over several versions brings everything at once, and shows what the skipped ones say', function (): void {
+    $entry = static fn (string $version, bool $security = false, string $privacy = '', string $manual = ''): array => ['version' => $version, 'security' => $security, 'privacy' => $privacy, 'manual' => $manual];
+    $w = new UpdateWorld();
+    $before = $w->store->read('settings');
+    // One file comes and goes between, one changes twice, and one leaves for good.
+    $w->publish('1.1.0', ['files' => ['public/short.php' => '<?php // short', 'public/index.php' => '<?php // second index'], 'manual' => 'Download again.']);
+    $w->publish('1.2.0', ['files' => ['public/new.php' => '<?php // new', 'public/index.php' => '<?php // third index'], 'security' => true]);
+    $earlier = [$entry('1.2.0', true), $entry('1.1.0', manual: 'Download again.'), $entry('1.0.0', true, 'Long ago.', 'Long ago.')];
+    $w->publish('1.3.0', ['files' => ['public/new.php' => '<?php // new', 'public/index.php' => '<?php // fourth index'], 'privacy' => 'Add a line.', 'manual' => 'Switch it on.', 'earlier' => $earlier]);
+    $w->updater()->check();
+    $latest = $w->updater()->status()['latest'];
+    same(['1.3.0', true, 'Add a line.', "Version 1.1.0: Download again.\nVersion 1.3.0: Switch it on."], [$latest['version'], $latest['security'], $latest['privacy'], $latest['manual']]);
+    same("## Version 1.3.0\n\nNotes of 1.3.0\n\n## Version 1.2.0\n\nNotes of 1.2.0\n\n## Version 1.1.0\n\nNotes of 1.1.0", $latest['notes']);
+    same(false, $w->updater()->start('1.2.0', []), 'the newest one has everything');
+    same('installed', $w->run('1.3.0')['result']);
+    same(['1.3.0', $before, '<?php // fourth index', '<?php // new', false], [$w->active(), $w->store->read('settings'), file_get_contents("$w->root/public/index.php"), file_get_contents("$w->root/public/new.php"), is_file("$w->root/public/short.php")]);
+    same([true, false, false, true], array_map(static fn (string $v): bool => is_dir("$w->root/app/$v"), ['1.0.0', '1.1.0', '1.2.0', '1.3.0']));
+    // From the version right before, only the new one counts.
+    $w = new UpdateWorld('1.2.0');
+    $w->publish('1.3.0', ['manual' => 'Switch it on.', 'earlier' => $earlier]);
+    $w->updater()->check();
+    $latest = $w->updater()->status()['latest'];
+    same([false, '', 'Switch it on.', 'Notes of 1.3.0'], [$latest['security'], $latest['privacy'], $latest['manual'], $latest['notes']]);
+    // A warning only from a skipped version says which one it is. A list in the wrong form isn't guessed.
+    $w = new UpdateWorld();
+    $w->publish('1.3.0', ['earlier' => $earlier]);
+    $w->updater()->check();
+    same('Version 1.1.0: Download again.', $w->updater()->status()['latest']['manual']);
+    foreach (['none', [['version' => '1.1.0']], [['version' => 'x'] + $entry('1.1.0')], ['a' => $entry('1.1.0')]] as $wrong) {
+        $w = new UpdateWorld();
+        $w->publish('1.3.0', ['earlier' => $wrong]);
+        $w->updater()->check();
+        same('failed', $w->updater()->status()['state'], json_encode($wrong));
+    }
 });
 test('changed and unknown files are left alone and reported', function (): void {
     $w = new UpdateWorld();

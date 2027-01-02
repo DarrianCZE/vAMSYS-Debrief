@@ -1,13 +1,11 @@
-// Saves the story: one picture, all pictures in a ZIP, or a PDF from the browser's print window.
+// Saves the story as a picture: the summary alone, or all slides together.
 // Everything happens on the pilot's device. Nothing is sent.
 import { h } from './dom.js';
-import { drawStage } from './draw.js';
-import { brand } from './shapes.js';
-import { createZip } from './zip.js';
+import { drawStage, startPicture } from './draw.js';
+import { backdrop, brand, fitLine, path, planeOnBand, sized } from './shapes.js';
 
 /** A VA can have any name, but a file can't. */
 const safe = (name) => name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
-const fileName = (ctx) => safe(ctx.t('file.name', { va_name: ctx.va.name, year: ctx.year }));
 
 /** One slide in its final state. @param still leaves out what only makes sense on screen, such as buttons */
 export function stillPage({ data, module }, tone, ctx, still = true) {
@@ -18,13 +16,10 @@ export function stillPage({ data, module }, tone, ctx, still = true) {
     h('div', { class: `chrome tone-${chromeTone}` }, h('div', { class: 'bars' }), h('div', { class: 'header' }, brand(ctx.va, ctx.isDark(chromeTone)), h('span', null, String(ctx.year))))));
 }
 
-/** Puts the slides where the browser lays them out, but nobody sees them. @param className press, or print-pages for the PDF */
-async function layOut(className, slides, ctx, withName) {
-  document.querySelector(`.${className}`)?.remove();
-  const pageCtx = withName ? ctx : ctx.withoutName();
-  const stages = slides.map(({ slide, tone }) => stillPage(slide, tone, pageCtx));
-  // Pages for printing are hidden on the screen, and then nothing can be measured. So they get that name only at the end.
-  const host = h('div', { class: 'press', 'aria-hidden': 'true', inert: true }, stages.map((stage) => h('div', { class: 'print-page' }, stage)));
+/** Puts something where the browser lays it out, but nobody sees it. Returns the way to remove it. */
+async function layOut(content) {
+  document.querySelector('.press')?.remove();
+  const host = h('div', { class: 'press', 'aria-hidden': 'true', inert: true }, content);
   document.body.append(host);
   const arrange = () => host.querySelectorAll('.slide').forEach((slide) => slide.layOut?.());
   arrange();
@@ -32,28 +27,18 @@ async function layOut(className, slides, ctx, withName) {
   await document.fonts.load('800 16px Archivo'); // for the codes on the globe
   await document.fonts.ready; // fonts for other alphabets are requested only once their letters are laid out
   arrange();
-  host.className = className;
-  return { host, stages };
+  return () => host.remove();
 }
 
-const png = (canvas) => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no picture'))), 'image/png'));
-
-function download(blob, name) {
-  const link = h('a', { href: URL.createObjectURL(blob), download: name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+async function png(canvas) {
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  canvas.width = canvas.height = 0; // phones have little memory for pictures, and would keep this one for a while
+  return blob ?? Promise.reject(new Error('no picture'));
 }
 
-/** The summary as a picture: the phone's share menu, or a download. */
-export async function shareImage(story, ctx, withName) {
-  const { host, stages: [stage] } = await layOut('press', [story.current()], ctx, withName);
-  let blob;
-  try {
-    blob = await png(drawStage(stage));
-  } finally {
-    host.remove();
-  }
-  const file = new File([blob], `${fileName(ctx)}.png`, { type: 'image/png' });
+/** The phone's share menu, or a download. */
+async function handOver(blob, name) {
+  const file = new File([blob], `${safe(name)}.png`, { type: 'image/png' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -62,43 +47,76 @@ export async function shareImage(story, ctx, withName) {
       if (error.name === 'AbortError') return 'cancelled';
     }
   }
-  download(blob, file.name);
+  const link = h('a', { href: URL.createObjectURL(blob), download: file.name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   return 'saved';
 }
 
-/** Every slide as a picture, in one ZIP file. */
-export async function saveImages(story, ctx, withName, onProgress) {
-  const slides = story.all();
-  const { host, stages } = await layOut('press', slides, ctx, withName);
-  const files = [];
+/** The summary as a picture. */
+export async function shareSummary(story, ctx, withName) {
+  const pageCtx = withName ? ctx : ctx.withoutName();
+  const { slide, tone } = story.current();
+  const stage = stillPage(slide, tone, pageCtx);
+  const remove = await layOut(stage);
   try {
-    const canvas = document.createElement('canvas');
+    return await handOver(await png(drawStage(stage)), ctx.t('file.name', { va_name: ctx.va.name, year: ctx.year }));
+  } finally {
+    remove();
+  }
+}
+
+/**
+ * Three rows that are always full: a title at the top left, the slides in their order, and the summary
+ * four times as large at the bottom right. The title is as wide as needed to leave no gap.
+ * @param slides how many there are, with the summary
+ */
+export function posterPlan(slides) {
+  const columns = Math.max(3, Math.ceil((slides + 5) / 3));
+  return { columns, title: Math.min(columns, 3 * columns - slides - 3) };
+}
+
+const TILE = 390;
+const GAP = 24;
+/** Some phones refuse pictures with more than 16.7 million pixels. */
+const MOST_PIXELS = 15e6;
+
+function posterTitle(ctx, columns) {
+  const space = columns * TILE + (columns - 1) * GAP - 112;
+  const text = ctx.t('poster.title', { first_name: ctx.firstName ?? '', year: ctx.year });
+  return h('div', { class: 'poster-title tone-primary', vars: { span: columns } },
+    backdrop(path('M0 700 C130 716 280 690 390 600 L390 844 L0 844 Z', 'fill-accent'), path('M0 676 C130 692 280 666 390 576 L390 600 C280 690 130 716 0 700 Z', 'fill-white')),
+    planeOnBand([[0, 688], [130, 704], [280, 678], [390, 588]], 0.84, 150, 'fill-white outline'),
+    h('div', { class: 'header' }, brand(ctx.va, ctx.isDark('primary'))),
+    sized('p', 'number', fitLine(String(ctx.year), 400, space * 1.14), String(ctx.year)),
+    sized('p', 'huge', fitLine(text, 92, space * 0.8), text)); // a long name ends before the plane
+}
+
+/** All slides of this pilot's story in one picture. */
+export async function sharePoster(story, ctx, withName, onProgress) {
+  const pageCtx = withName ? ctx : ctx.withoutName();
+  const slides = story.all();
+  const plan = posterPlan(slides.length);
+  // The summary is the slide that this was opened from.
+  const last = story.current().slide;
+  const stages = [...slides.filter(({ slide }) => slide !== last), story.current()].map(({ slide, tone }) => stillPage(slide, tone, pageCtx));
+  const title = posterTitle(pageCtx, plan.title);
+  const poster = h('div', { class: 'poster', vars: { columns: plan.columns } }, title, stages);
+  const remove = await layOut(poster);
+  try {
+    const { width, height } = poster.getBoundingClientRect();
+    const picture = startPicture(poster, Math.min(1.25, Math.sqrt(MOST_PIXELS / (width * height))));
+    picture.draw(title);
     for (const [i, stage] of stages.entries()) {
       onProgress(i + 1, stages.length);
       await new Promise((resolve) => setTimeout(resolve)); // lets the page show the progress
-      const key = `slide.${slides[i].slide.id}`;
-      const name = safe(ctx.t(key) === key ? slides[i].slide.id : ctx.t(key));
-      files.push({ name: `${fileName(ctx)} - ${String(i + 1).padStart(2, '0')} ${name}.png`, bytes: new Uint8Array(await (await png(drawStage(stage, canvas))).arrayBuffer()) });
+      picture.draw(stage);
     }
+    return await handOver(await png(picture.canvas), ctx.t('file.poster', { va_name: ctx.va.name, year: ctx.year }));
   } finally {
-    host.remove();
+    remove();
   }
-  download(createZip(files, new Date()), `${fileName(ctx)}.zip`);
-  return 'saved';
 }
 
-export const canPrint = () => typeof window.print === 'function';
 export const canDraw = () => typeof Path2D === 'function' && 'roundRect' in (window.CanvasRenderingContext2D?.prototype ?? {});
-
-/** All slides as pages of a PDF, through the browser's print window. */
-export async function printStory(story, ctx, withName) {
-  await layOut('print-pages', story.all(), ctx, withName);
-  // Browsers print the title on the page and suggest it as the file name.
-  const title = document.title;
-  document.title = fileName(ctx);
-  addEventListener('afterprint', () => { document.title = title; }, { once: true });
-  // The pages stay until the panel closes: some phones still need them after print() has returned.
-  window.print();
-  return 'printed';
-}
-export const clearPages = () => document.querySelectorAll('.press, .print-pages').forEach((host) => host.remove());
+export const clearPages = () => document.querySelectorAll('.press').forEach((host) => host.remove());

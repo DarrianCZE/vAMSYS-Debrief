@@ -24,7 +24,7 @@ Then look at the draft on GitHub and select **Publish release**. The script need
   - **Security fixes**
   - **Privacy changes:** does the consent text or the privacy policy need a change?
   - **Manual steps**
-- The console shows the privacy changes and manual steps as warnings before an update, in exactly these words, so write them as complete sentences for VA staff. "None." shows nothing.
+- The console shows the privacy changes and manual steps as warnings before an update, in exactly these words, so write them as complete sentences for VA staff. "None." shows nothing. Airlines can skip versions and then see the lines of every version they skipped, so never change these lines of a published version.
 
 ## The keys
 
@@ -42,7 +42,7 @@ If both keys are lost, no installed copy can be updated any more. Every VA would
 | File | Content |
 |---|---|
 | `debrief-1.2.3.zip` | The app, with a list of all its files and their checksums |
-| `release.json` | Version, SHA-256 and size of the ZIP, minimum PHP version, oldest safe version, and the warnings for staff |
+| `release.json` | Version, SHA-256 and size of the ZIP, minimum PHP version, oldest safe version, and the warnings for staff, also those of all earlier versions |
 | `release.json.sig` | The signature of `release.json` |
 
 - **Oldest safe version:** the oldest version without a known serious security hole. After fixing such a hole, set it to the version with the fix. Installed copies never go below the highest value they have seen, so never set it higher than necessary.

@@ -71,7 +71,7 @@ This feature replaces code on the server, so it is the most sensitive part of th
 1. A staff member started it in the console and confirmed it, with a valid session, request token and origin.
 2. Debrief is off, and no other update is running.
 3. The signed information has a valid Ed25519 signature from one of the two public keys in the app, the main key or the spare.
-4. The signature covers the version, the SHA-256 and size of the ZIP, the minimum PHP version, the oldest safe version, and the warnings for staff. The signed version is the one that was offered.
+4. The signature covers the version, the SHA-256 and size of the ZIP, the minimum PHP version, the oldest safe version, and the warnings for staff, also those of earlier versions. The signed version is the one that was offered.
 5. The ZIP matches the signed SHA-256, and every file matches the list inside it.
 
 Each check happens before the next step, and nothing is unpacked before 3 to 5 are done. If one fails, or PHP's sodium or zip extension is missing, the updater refuses. There is no switch, setting or hidden way to skip a check.
@@ -131,7 +131,7 @@ These can't be fully solved in the app, and the VA should know them:
 - **The updater.** A host where the app can change its own files also lets a future hole in the app do so. Many shared hosts work like this anyway, with or without an updater. Someone with both the signing key and the GitHub account could send code to every VA that installs the update. Someone with only the GitHub account can't: they could hide new releases or make a version look withdrawn, but never install something unsigned or unsafe.
 - **The setup code is only as safe as the server's files.** Whoever can read them can take over the installation, but could also simply change the code.
 - **Staff can change texts and links.** A stolen staff account could put a misleading text or link into Debrief. Consent texts are excluded, and links must be HTTPS.
-- **Shared pictures.** Images and PDFs can be edited, so a Debrief is never proof of anything, such as hours, rank or a smooth landing.
+- **Shared pictures.** Pictures can be edited, so a Debrief is never proof of anything, such as hours, rank or a smooth landing.
 - **Backups.** The host's backups may contain the settings and the secret, another reason to revoke it after use. The updater's own backup is protected like the original and deleted after the next successful update.
 
 ## Before release

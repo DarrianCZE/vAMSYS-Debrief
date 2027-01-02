@@ -80,7 +80,7 @@ function createServer(d) {
       return {};
     },
     async turn(on) {
-      await wait(200);
+      await wait(d.standStill ? 15000 : on ? 1500 : 200);
       if (!on) return {};
       if (d.va.name.trim() === '') return { problem: 'Enter the VA name first. The consent text needs it.' };
       return d.security === 'failed' ? { problem: PRIVATE_FILES } : {};
@@ -131,6 +131,7 @@ const noSecret = (d) => { d.secret.saved = null; };
 const STATES = {
   overview: ['Overview', overview()],
   on: ['Overview: Debrief is on, 4 pilots waiting', overview((d) => { d.on = true; d.waiting = 4; })],
+  'turning-on': ['Overview: turning Debrief on (waits 15 seconds)', (c, d) => { d.standStill = true; c.showOverview(); document.querySelector('.c-switch').click(); }],
   'on-before': ['Overview: on, before the opening date', overview((d) => { d.on = true; d.today = `${d.year + 1}-01-03`; })],
   'on-after': ['Overview: on, after the closing date', overview((d) => { d.on = true; d.today = `${d.year + 1}-02-02`; })],
   'no-name': ['Overview: no VA name yet', overview((d) => { d.va.name = ''; })],
@@ -159,6 +160,9 @@ const STATES = {
   'version-off': ['Version: updates switched off', version({ ...upToDate('1.2.3'), state: 'off' })],
   'version-dev': ['Version: development copy', version({ ...upToDate('1.2.3'), state: 'dev' })],
   'update-warnings': ['Update: two warnings', version(newer(WARNINGS), first)],
+  'update-several': ['Update: three versions at once', version(newer({
+    notes: `## Version 1.3.0\n\n${SHORT_NOTES}\n\n## Version 1.2.5\n\n- The map of the year shows airports that are close together.\n- Security fixes: One in the staff login.\n\n## Version 1.2.4\n\n- New pilot titles.`,
+    security: true, privacy: `Version 1.2.4: ${WARNINGS.privacy}`, manual: `Version 1.2.4: ${WARNINGS.manual}\nVersion 1.3.0: Switch the new slide on, if you want to use it.` }), first)],
   'update-long': ['Update: very long notes', version(newer({ notes: NOTES }), first)],
   'update-on': ['Update: while Debrief is on', version(newer(), first, (d) => { d.on = true; })],
   'update-php': ['Update: PHP is too old', version(newer({ php: { needs: '8.4', has: '8.3' } }), first)],

@@ -43,7 +43,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 22 | Each installation gets its own subdomain | On a shared address, a hole in the VA's website could read results or act as staff. See SECURITY.md |
 | 23 | The staff login uses `GET /profile`, not `GET /user` | It gives the pilot ID without name or email |
 | 24 | Landings that are too soft don't count. Each VA sets the limit in feet per minute | Owner requirement; very soft landings are often a technical fault, and some VAs penalise them. G-force isn't possible, see section 6 |
-| 25 | Pilots can save the summary as an image, all slides as images in a ZIP file, and all slides as a PDF, each with or without their name | Owner requirement; all are made in the browser only |
+| 25 | Pilots can share two pictures: the summary, and all slides together in one. Each with or without their name | Owner requirement; both are made in the browser only. The ZIP file and the PDF of earlier versions are gone since 0.12.0, by the owner's decision |
 | 26 | Staff can update Debrief in the console, and go back if a release was withdrawn. Nothing is ever installed automatically | Owner requirement; VA owners should get security fixes without FTP |
 | 27 | Every release is signed with a key that exists only on the owner's computer | Someone who takes over the GitHub account still can't send code to the VAs' servers |
 | 28 | Settings are stored as data in `var/`, never as code. `custom/config.php` stays optional | The app must never run a file it wrote |
@@ -65,7 +65,7 @@ If Debrief is closed, visitors see only the closed screen. The server then refus
    4. adds names from the stored names file
    5. returns only the finished slide data
 6. **The request ends.** Token and raw flights disappear with the PHP process. If the pilot closes the page while loading, the server notices it before the next vAMSYS call and stops.
-7. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed. Only what the pilot saves as an image or PDF remains, on the pilot's own device (section 9).
+7. **Slides.** The browser holds the slide data in JavaScript memory only. Closing or reloading the page discards it, and a new login is needed. Only a picture that the pilot saves remains, on the pilot's own device (section 9).
 
 "No thanks" and refusing at vAMSYS both lead to a friendly page that says nothing was loaded. So do the vAMSYS answers `no_pilot` (no pilot account at this VA) and `account_banned`, each with its own text.
 
@@ -326,7 +326,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 - **Guess first:** the answers are the pilot's own top types in random order, as ICAO type codes, such as "B738", like on the aircraft slide and in the summary. No aircraft name or code is built into the app. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
 - **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name. Skip the slide if the pilot took part in none. The slide and its settings stay when the slide with all activities comes, because here the VA decides what to celebrate, and it also works without airline data (owner's decision). Staff pick them from the downloaded activities. They can still type an ID, for an activity that isn't in the airline data, or without airline data (section 8, "Settings").
 - **Thank you:** skipped if the VA hasn't written a message.
-- **Summary:** "Save and share" opens the panel for the images and the PDF (section 9). The VA's own button, for example to its Discord or website, is an optional setting with its own switch. Without it, the last slide has only "Save and share".
+- **Summary:** "Save and share" opens the panel for the two pictures (section 9). The VA's own button, for example to its Discord or website, is an optional setting with its own switch. Without it, the last slide has only "Save and share".
 - **Badge images** come from another server, so start with text only.
 
 ### Pilot titles
@@ -633,6 +633,7 @@ Staff start every update and every rollback in the console. Nothing is ever inst
 | Updates switched off | The VA switched the updater off |
 
 - **Before installing,** show the version, the release notes as plain text, and clear warnings about a newer PHP version, a privacy policy change or other manual steps. The warnings, and the note that a version fixes a security problem, come from the signed information, because release notes can be edited later on GitHub. So the check also loads the signed information of a newer release. If its signature is wrong, say "Couldn't check".
+- **An update can skip versions.** It always installs the newest one, which contains everything of the versions between. The dialog shows the notes of every skipped version under its own heading, newest first. The signed information of a release repeats the warnings of all earlier versions (`earlier`), and the console shows those that are newer than the installed version, each with its number. A security fix in a skipped version counts, too. Versions before 0.12.0 don't know this yet, and show only the newest release.
 - Updates and rollbacks need Debrief to be off, and it stays off afterwards, so staff can test first.
 - **Going back** is offered only when the installed version was withdrawn. Each release states the oldest version that is still safe. Never go below the highest such value this installation has seen. If no safe version is left, tell staff to keep Debrief off and wait for a fix.
 
@@ -653,7 +654,7 @@ Progress is written down before every step. The console continues or undoes an i
 
 ## 9. Look and behaviour
 
-**Who designs.** Claude Design makes all visual design, and the owner approves it. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
+**Who designs.** Claude Design makes all visual design, and the owner approves it. Agents that can open the owner's design canvas work on it directly. The approved designs are the pictures in `docs/design/` and the files in `docs/design/source/`. Some slides and screens have no drawing there. The owner approved them as they are built, and they are listed below. Everything new, and every visible change, needs a design first. The rule is in `AGENTS.md`.
 
 **Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Curves and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
@@ -724,7 +725,7 @@ The look is approved. In `map.png`, the small text at the bottom left is the old
 - **Airports without a position** aren't drawn. Their routes still count in the number at the bottom.
 - **One route:** the text says "route" instead of "different routes", and shows its airports without "Most flown".
 
-**Saved images and PDF** always show the first view, without the sign and the buttons. It is the same view as on the slide, so it also leaves the room for the buttons. Only codes may stand in that room, because no button covers them there. If airports are on the far side, they say "2 airports beyond the horizon".
+**Saved pictures** always show the first view, without the sign and the buttons. It is the same view as on the slide, so it also leaves the room for the buttons. Only codes may stand in that room, because no button covers them there. If airports are on the far side, they say "2 airports beyond the horizon".
 
 **Screen readers** get a text with the number of routes, the most flown one and the main base. Nothing important is available only by turning or zooming the globe, so nothing is announced then.
 
@@ -732,18 +733,20 @@ The look is approved. In `map.png`, the small text at the bottom left is the old
 
 ### Saving and sharing
 
-![The panel, the saved image, and PDF pages in their own size and on A4](design/saving.png)
+![All slides in one picture: 15 slides, 20 slides with a long name, and without the name](design/all-slides.png)
 
-The look is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html`, `saved-image.html` and `pdf.html`.
+![The panel and the saved image](design/saving.png)
 
-- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share as image", the quieter "Save all as images" and "Save all as PDF", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. "Save all as images" was added after the picture was approved, so that button and the messages about progress have no drawn design yet. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there. The globe is already a canvas and is copied as it is.
+The look of the panel and of the summary is approved. Exact shapes are in [design/source/](design/source/README.md): `share-panel.html` and `saved-image.html`. In `saving.png`, the PDF pages and the texts of the two buttons are out of date. The owner left the size and the layout of the picture with all slides to the agent on 2 January 2027, and hasn't looked at the result yet.
+
+- **Panel "Keep your Debrief".** "Save and share" on the last slide opens it over the darkened slide: title, close button, "Show my name" (on by default), "Share the summary", the quieter "Share all slides as one picture", and the note that the file stays on the pilot's device. The last slide itself gets no extra buttons. The saved pictures are drawn by our own code (`draw.js`), which reads the finished layout from the page. It knows only what our slides use, so a new kind of shape or style needs a test there. The globe is already a canvas and is copied as it is.
 - It works with a keyboard and a screen reader. The focus moves into it, stays there, and returns to "Save and share" when it closes. Escape closes it. The slides are paused while it is open.
-- **Image:** the summary as a PNG, in the proportions of a slide. Use the phone's share menu where available, and a download otherwise.
-- **All images:** every slide of this pilot's story as a PNG, in the same look as the single image, packed into one ZIP file such as `Example Virtual Debrief 2026.zip`. Every picture has the VA's name, too, and a number, such as `Example Virtual Debrief 2026 - 01 Welcome.png`. The guess slide shows its answer. The app draws the pictures and writes the ZIP file itself, without a library. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
-- **PDF:** the browser's print window with a print stylesheet. Every slide of this pilot's story, one per page, in order and in its final state, with background colours and our font. Without progress bars, buttons and other things that only make sense on screen. The guess slide shows its answer.
-- PDF pages are 291 × 630 points, a little smaller than a slide, so that no white line shows at the edges. Firefox needs its own rule for the height of a page; the reason is in `save.css`. If the browser ignores that size, centre each slide on A4 without cutting anything off. If a browser can't print, hide the PDF button.
-- **Without the name:** with "Show my name" off, the name is nowhere in the file, its title or its file name. Every text with a name has a version without it (`.no_name` in the language file). A translation that lacks one falls back to the English version, never to the one with the name.
-- File name and page title contain the VA and the year, such as "Example Virtual Debrief 2026", but never the pilot's name, because browsers can print them on the page.
+- **The summary:** a PNG in the proportions of a slide. Use the phone's share menu where available, and a download otherwise. The same goes for the other picture.
+- **All slides in one picture:** one PNG for chats and social networks, in the same look as the slides. Every slide of this pilot's story is in it, in order and in its final state. The guess slide shows its answer. Show the progress, because this can take a few seconds on a phone. If a browser can't do it, hide the button.
+- **Its layout:** three rows that are always full. At the top left is a title in the primary colour, with the logo or name of the VA, the year, and "Alex's Debrief". The slides follow in their order, and the summary is at the bottom right, four times as large, so it can be read in a small preview, too. The title is 2 to 4 slides wide, just as needed to leave no gap for any number of slides. The ground is the pale tint of the darker colour, so that primary, secondary and white slides all stand out.
+- **Its size:** each slide is 390 × 844, with 24 between them, 48 around them and round corners, drawn at 1.25 times that size. 15 slides make 3713 × 3345 pixels and about 1.5 MB. It never has more than 15 million pixels, because some phones refuse more than 16.7 million. It is the same on every screen.
+- **Without the name:** with "Show my name" off, the name is nowhere in the picture or its file name. Every text with a name has a version without it (`.no_name` in the language file). A translation that lacks one falls back to the English version, never to the one with the name.
+- File names contain the VA and the year, such as "Example Virtual Debrief 2026" and "Example Virtual Debrief 2026 - all slides", but never the pilot's name.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
 ### Setup page, console settings and "Version" row
@@ -829,7 +832,8 @@ Also approved as built:
 - **Queue:** how "You're next" and the note about a lost connection look, and the sentence about the vAMSYS page above "Log in with vAMSYS"
 - **Logo:** its place and size in the header, and its white or dark shape when only one logo exists
 - **Long names:** the airport code with a small name below it in the bars, and two lines for long aircraft names
-- **Panel:** "Save all as images" and the messages about progress
+- **Panel:** the messages about progress
+- **Console:** the message below the main switch while Debrief is turned on or off. It uses the approved line with the "Checking" symbol
 - **Staff console:** the question before turning off, and the logo fields after a choice
 - **Colours:** the neutral pair until a VA sets its own (`#24425c` and `#c9d6df`)
 - **Pages without a VA look:** the list of wrong settings. "Debrief isn't set up yet" is replaced by the setup page in phase 3

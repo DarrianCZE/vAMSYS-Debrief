@@ -1,7 +1,7 @@
 // The aircraft fly exactly on their lines, on every shape of screen.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { clean, open, servers, slideId, start } from './helpers.mjs';
+import { KEEP_PAGES, clean, open, servers, slideId, start, pictureOfAll } from './helpers.mjs';
 
 start('demo');
 
@@ -44,13 +44,14 @@ describe('aircraft on their lines', () => {
       clean(page);
     });
   }
-  test('also in saved pictures and the PDF', async () => {
+  test('also in saved pictures', async () => {
     const page = await open('demo', '#screen=panel', { width: 393, height: 660 });
     await page.until(`document.querySelector('.panel') !== null`);
-    await page.run(`window.print = () => {}; [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Save all as PDF').click()`);
-    await page.until(`document.querySelectorAll('.print-pages .stage').length === 15`);
+    await page.run(KEEP_PAGES);
+    await pictureOfAll(page);
+    assert.equal(await page.run(`pages.querySelectorAll('.stage').length`), 15);
     // Only one page at a time, in its real size.
-    const result = await page.run(`(() => { const all = [...document.querySelectorAll('.print-pages .stage')]; const out = []; const frame = document.createElement('div'); frame.className = 'press';
+    const result = await page.run(`(() => { const all = [...pages.querySelectorAll('.stage')]; const out = []; const frame = document.createElement('div'); frame.className = 'press';
       const wanted = all.filter((stage) => [...stage.querySelectorAll('.slide path')].some((p) => p.getAttribute('d').startsWith('M0 -17')));
       document.body.replaceChildren(frame);
       for (const stage of wanted) { frame.replaceChildren(stage); out.push(${LOOK}); } return out; })()`);

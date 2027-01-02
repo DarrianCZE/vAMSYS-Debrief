@@ -174,20 +174,19 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A VA's own version of the old text `map.look` is no mistake
 - With reduced motion, the map is finished at once, doesn't roll on, and zooms in one step; the sign stands still
 - When nothing moves, nothing is drawn; turning makes no request and stores nothing
-- Saved images and the PDF show the first view, also after turning, with the airports in the same places as on the slide, with "beyond the horizon" and without the sign and buttons
+- Saved pictures show the first view, also after turning, with the airports in the same places as on the slide, with "beyond the horizon" and without the sign and buttons
 - The browser gets no dates, times or single flights; screen readers get the routes, the most flown one and the main base
 - Text on land and sea is readable with thousands of colour pairs
 
 **Saving and sharing**
-- Saving and printing cause no network request, and the page address has no login code or other parameters
-- With "Show my name" off, the name is in neither file, title nor file name, also with a translation that lacks the version without it
-- The PDF has one page per slide, in order, no white line at the edges, and nothing is cut off on A4
+- Saving causes no network request, and nothing stays behind in the page
+- With "Show my name" off, the name is in neither picture nor file name, also with a translation that lacks the version without it
+- The picture of all slides has no gap for any number of slides, keeps the order, has the summary at the bottom right, and is the same on every screen
+- It looks like its layout, a long name ends before the plane, and the file is small enough for chats
 - The guess slide shows its answer; progress bars and buttons are missing
-- The ZIP file opens in Windows, macOS, iOS and Android, has one picture per slide in order, and the name is in no file name
-- In Firefox, which the automatic tests don't cover, check by hand that the PDF has no empty pages. This went wrong once
 - The pictures match the slides on screen, with long names, all colour pairs and a logo
 - The panel: the focus moves in, stays in, and returns; Escape closes it; the slides are paused
-- Without the phone's share menu, the image is downloaded; without printing, the PDF button is hidden
+- Without the phone's share menu, the picture is downloaded
 
 **Setup page**
 - Without the right code, nothing can be read or saved: no code, a wrong, expired, used and guessed one, and after many wrong attempts the right one still works
@@ -250,6 +249,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - A failing health check or security check switches back and restores the settings
 - `custom/`, the settings, the secret and the archive of consent texts are unchanged after an update and a rollback
 - Setup, update and rollback together: settings, the landing limit and the secret survive all three, also with fields only the newer version knows
+- An update over several versions: the newest one is installed, files of the versions between come and go correctly, and the notes, warnings and security fixes of the skipped ones are shown
 - Changed and unknown files are reported, not deleted
 - Updating and going back are refused while Debrief is on, without a session, and without a confirmation
 - No pilot visit ever causes a request to GitHub
@@ -269,7 +269,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Two neighbouring slides never have the same background, whichever slides are skipped
 - All slides work with the keyboard, with reduced motion and at 320 px width
 - Long names and long translations don't break the layout, and no word breaks in the middle
-- All 20 title names and texts fit the title slide, the summary, the pictures and the PDF
+- All 20 title names and texts fit the title slide, the summary and the pictures
 - Airports show the IATA code, and the ICAO code only if there is no other
 - Without the VA's own button, no screen shows an empty one
 
@@ -305,7 +305,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn and zoom the globe on an old phone: it stays smooth, and taps and swipes still change the slide
 - [x] Zoom the map with two fingers on a real phone (2 January 2027, in the live version)
-- [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
+- [ ] Share the summary and the picture of all slides on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari. Does the phone's share menu open for both?
 - [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
 - [ ] On the real hosting: go back after a release was withdrawn, and repair an interrupted update by hand
 

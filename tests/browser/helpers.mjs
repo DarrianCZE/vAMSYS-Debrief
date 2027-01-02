@@ -127,3 +127,11 @@ export async function checkEveryState(path, atLeast, [width, height]) {
 }
 export const SIZES = [[320, 568], [390, 844], [1000, 700], [1280, 900]];
 export const slideId = '(document.querySelector(".stage")?.dataset.slide ?? "")';
+
+/** The slides for a picture are removed once it is there. This keeps them in window.pages to look at. */
+export const KEEP_PAGES = `window.pages = null; new MutationObserver((changes) => changes.forEach((c) => c.removedNodes.forEach((n) => { if (n.className === 'press') window.pages = n; }))).observe(document.body, { childList: true }); 1;`;
+/** Makes the picture of all slides, and waits for it. */
+export async function pictureOfAll(page) {
+  await page.run(`window.pages = null; HTMLAnchorElement.prototype.click = () => {}; [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Share all slides as one picture').click()`);
+  await page.until(`window.pages && !document.querySelector('.panel .button[aria-disabled]')`);
+}

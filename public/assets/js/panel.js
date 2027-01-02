@@ -1,6 +1,6 @@
 // "Keep your Debrief": the panel over the last slide.
 import { h, s } from './dom.js';
-import { canDraw, canPrint, clearPages, printStory, saveImages, shareImage } from './save.js';
+import { canDraw, clearPages, sharePoster, shareSummary } from './save.js';
 
 /** Makes everything except the panel unreachable, so the focus stays inside. Returns the way back. */
 function keepFocusIn(panel) {
@@ -31,7 +31,7 @@ export function openPanel(stage, story, ctx, opener) {
       status.textContent = t('keep.working');
       try {
         const result = await work();
-        status.textContent = result === 'saved' ? t('keep.saved') : result === 'printed' ? t('keep.printed') : '';
+        status.textContent = result === 'saved' ? t('keep.saved') : '';
       } catch {
         status.textContent = t('keep.failed');
       }
@@ -47,9 +47,8 @@ export function openPanel(stage, story, ctx, opener) {
     h('div', { class: 'panel-head' }, h('h2', { id: 'keep-title', tabindex: '-1' }, t('keep.heading')), closeButton),
     h('label', { class: 'panel-check' }, named, t('keep.name')),
     h('div', { class: 'actions' },
-      canDraw() && action(t('keep.image'), 'button', () => shareImage(story, ctx, named.checked)),
-      canDraw() && action(t('keep.images'), 'button is-outline', () => saveImages(story, ctx, named.checked, progress)),
-      canPrint() && action(t('keep.pdf'), 'button is-outline', () => printStory(story, ctx, named.checked))),
+      canDraw() && action(t('keep.image'), 'button', () => shareSummary(story, ctx, named.checked)),
+      canDraw() && action(t('keep.poster'), 'button is-outline', () => sharePoster(story, ctx, named.checked, progress))),
     status,
     h('p', { class: 'panel-note' }, t('keep.note')));
   const layer = h('div', { class: 'canvas panel-layer tone-white' }, h('div', { class: 'panel-shade', onclick: () => close() }), panel);

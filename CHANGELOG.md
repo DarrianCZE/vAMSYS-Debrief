@@ -11,6 +11,11 @@ What changed in each version, in plain language for the staff of virtual airline
 - The hours on "Flights and hours" and "Summary" are now the ones vAMSYS credits. Before, they were only the time from takeoff to landing, so they were lower than in vAMSYS in airlines that also credit taxiing.
 - New slide "You and the airline": it tells pilots how much softer their landings were than the airline's average, and how many of the airline's flights were theirs. It is off until you switch it on under "Slides".
 - While that slide is on, five other slides can get one more line: "Flights and hours", "Distance", "Passengers", "Cargo" and "Longest flight". For example, "Your flights were 20% longer than the average at Example Virtual."
+- Pilots can share all their slides in one picture, with the summary in large. It is made for chats and social networks. "Share the summary" gives the picture of the last slide, as before. The ZIP file with single pictures and the PDF are gone.
+- If you have your own version of a text for the ZIP file, the PDF or the names of the slides in the ZIP file, it isn't used any more. Search for "keep." and "poster." under "Texts" to change the new ones.
+- The top of the console says "Example Virtual Staff Section" now, instead of "Example Virtual staff".
+- When you turn Debrief on or off, the console shows at once that it is working. The security check can take a few seconds.
+- If you skip versions, the console shows what changed in each of them before you install, with everything you have to do. This works for updates from version 0.12.0 on.
 - Only good news is shown. Nothing is compared in airlines with fewer than 20 pilots or 500 accepted PIREPs in the year, or for a pilot who flew more than 20% of them.
 - **Security fixes:** None.
 - **Privacy changes:** This matters only if you switch on "You and the airline", which is off after the update. Debrief then compares the pilot's flights, flight time, distance and average landing rate with the totals of your airline, and with their slides also passengers and cargo. It loads nothing more about the pilot. The consent text says so by itself, and pilots agree to the new text. The airline data download also keeps your airline's flight time, distance, passengers and cargo of the year.

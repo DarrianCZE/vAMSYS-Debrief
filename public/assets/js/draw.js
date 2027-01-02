@@ -147,15 +147,35 @@ function drawElement(c, element) {
   c.restore();
 }
 
-/** @returns a canvas with the slide, 1080 pixels wide */
-export function drawStage(stage, canvas = document.createElement('canvas')) {
-  shortenLongTexts(stage);
-  const box = stage.getBoundingClientRect();
-  const scale = 1080 / box.width;
-  canvas.width = 1080;
-  canvas.height = Math.round(box.height * scale); // also empties a canvas that is used again
+/**
+ * Starts a picture of something on the page, with its background. What is in it is drawn part by
+ * part, so that the page can show the progress. Nothing of a part is seen outside its edges.
+ */
+export function startPicture(element, scale) {
+  const canvas = document.createElement('canvas');
+  const box = element.getBoundingClientRect();
+  canvas.width = Math.round(box.width * scale);
+  canvas.height = Math.round(box.height * scale);
   const c = canvas.getContext('2d');
   c.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
-  drawElement(c, stage);
+  c.fillStyle = getComputedStyle(element).backgroundColor;
+  c.fillRect(box.left, box.top, box.width, box.height);
+  return {
+    canvas,
+    draw(part) {
+      shortenLongTexts(part);
+      c.save();
+      roundedBox(c, part.getBoundingClientRect(), getComputedStyle(part));
+      c.clip();
+      drawElement(c, part);
+      c.restore();
+    },
+  };
+}
+
+/** @returns a canvas with the slide, 1080 pixels wide */
+export function drawStage(stage) {
+  const { canvas, draw } = startPicture(stage, 1080 / stage.getBoundingClientRect().width);
+  draw(stage);
   return canvas;
 }

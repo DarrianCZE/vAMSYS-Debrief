@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { clean, open, servers, slideId, start, text } from './helpers.mjs';
+import { KEEP_PAGES, clean, open, servers, slideId, start, text, pictureOfAll } from './helpers.mjs';
 
 start('demo', 'long');
 
@@ -18,7 +18,7 @@ const PILOTS = {
 /** Notes how large the globe of the last picture is, and where its airports and codes are, in design pixels. They can't be read from the page. */
 const WATCH = (pilot) => `(() => {
   const P = CanvasRenderingContext2D.prototype; const { clearRect, arc, fillText } = P;
-  const seen = (c) => c.canvas.isConnected && c.canvas.classList.contains('globe-canvas') && !c.canvas.closest('.print-pages, .press') ? window : window.saved ??= {};
+  const seen = (c) => c.canvas.isConnected && c.canvas.classList.contains('globe-canvas') && !c.canvas.closest('.press') ? window : window.saved ??= {};
   P.clearRect = function (...a) { Object.assign(seen(this), { dots: [], codes: [] }); return clearRect.apply(this, a); };
   P.arc = function (x, y, r, ...a) { const w = seen(this); if (r > 60 && a[0] === 0) w.size = r; else if (r === 9) w.dots?.unshift([x, y]); else if (r === 3.4) w.dots?.push([x, y]); return arc.call(this, x, y, r, ...a); };
   P.fillText = function (text, x, y) { seen(this).codes?.push([text, x, y, this.measureText(text).width]); return fillText.call(this, text, x, y); };
@@ -408,26 +408,24 @@ describe('saved files', () => {
     for (const pilot of Object.keys(PILOTS)) {
       const page = await map('&still=1', { pilot });
       const onSlide = await dots(page);
-      await page.run('window.print = () => {}; 1');
+      await page.run(KEEP_PAGES);
       for (let i = 0; i < 12 && (await page.run(slideId)) !== 'summary'; i++) await page.key('ArrowRight');
       await page.run(`document.querySelector('.summary .button').click()`);
-      await page.run(`[...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Save all as PDF').click()`);
-      await page.until(`document.querySelector('.print-pages') && !document.querySelector('.panel .button[aria-disabled]')`);
+      await pictureOfAll(page);
       const inFile = await page.run('window.saved.dots');
       assert.equal(inFile.length, onSlide.length);
       inFile.forEach((d, i) => near(d, onSlide[i], `${pilot}, airport ${i}`, 0.5));
-      assert.deepEqual(await page.run(`[...document.querySelectorAll('.print-pages .map-slide :is(button, .map-hand)')].length`), 0);
+      assert.deepEqual(await page.run(`[...pages.querySelectorAll('.map-slide :is(button, .map-hand)')].length`), 0);
     }
   });
   test('they show the first view, also after turning, and name what is beyond the horizon', async () => {
     const page = await map('&still=1&pilot=max');
-    await page.run('window.print = () => {}; 1');
+    await page.run(KEEP_PAGES);
     const saved = async () => {
       for (let i = 0; i < 12 && (await page.run(slideId)) !== 'summary'; i++) await page.key('ArrowRight');
       await page.run(`document.querySelector('.summary .button').click()`);
-      await page.run(`[...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Save all as PDF').click()`);
-      await page.until(`document.querySelector('.print-pages') && !document.querySelector('.panel .button[aria-disabled]')`);
-      const result = await page.run(`(() => { const p = document.querySelectorAll('.print-pages .map-slide'); return [p.length, p[0].querySelector('canvas').toDataURL(), p[0].querySelector('.map-hint').textContent, p[0].querySelector('.map-reset') === null]; })()`);
+      await pictureOfAll(page);
+      const result = await page.run(`(() => { const p = pages.querySelectorAll('.map-slide'); return [p.length, p[0].querySelector('canvas').toDataURL(), p[0].querySelector('.map-hint').textContent, p[0].querySelector('.map-reset') === null]; })()`);
       await page.run(`document.querySelector('.panel-close').click()`);
       for (let i = 0; i < 14 && (await page.run(slideId)) !== 'map'; i++) await page.key('ArrowLeft');
       return result;

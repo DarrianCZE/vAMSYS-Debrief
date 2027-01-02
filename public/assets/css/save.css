@@ -1,28 +1,14 @@
-/* Slides for saved files. On screen they are laid out far outside the page, in their design size. */
+/* Slides for saved pictures. They are laid out far outside the page, in their design size. */
 .press { position: fixed; top: 0; left: -10000px; width: 390px; }
 .press .stage { width: 390px; height: 844px; border-radius: 0; }
-.print-pages { display: none; }
 
-/*
- * A little under 390 x 844 pixels, so that the slide covers the page to the very edge. This is a
- * whole number of points and of pixels (388 x 840), because some browsers round it.
- */
-@page { size: 291pt 630pt; margin: 0; }
-@media print {
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  html, body { margin: 0; background: #ffffff; }
-  body > * { display: none !important; }
-  body > .print-pages { display: block !important; }
-  /* 100vh is the height of the paper, so the slide is also centred if a browser insists on A4. */
-  .print-page { display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; break-inside: avoid; }
-  .print-page + .print-page { break-before: page; }
-  .print-page .stage { flex: none; width: 390px; height: 844px; border-radius: 0; }
-}
-
-/*
- * Firefox always uses our page size, but measures 100vh on the paper chosen in its print window.
- * That would add an empty page after each slide.
- */
-@supports (-moz-appearance: none) {
-  @media print { .print-page { height: 840px; } }
-}
+/* All slides in one picture: the title, the slides, and the summary four times as large. Nothing here changes with the screen. */
+.poster { --u: 1px; display: grid; grid-template-columns: repeat(var(--columns), 390px); grid-auto-rows: 844px; gap: 24px; width: max-content; padding: 48px; background: var(--tint); }
+.poster .stage { border-radius: 28px; }
+.poster .stage:last-child { grid-area: 2 / -3 / span 2 / span 2; width: auto; height: auto; border-radius: 56px; }
+.poster-title { position: relative; grid-column: span var(--span); container-type: size; padding: 44px 56px; border-radius: 28px; background: var(--bg); color: var(--fg); overflow: hidden; }
+.poster-title > :not(svg) { position: relative; }
+.poster-title .header { height: 72px; margin: 0; font-size: 40px; font-weight: 800; }
+.poster-title .brand-logo { max-width: 460px; max-height: 72px; }
+.poster-title .number { margin-top: 48px; }
+.poster-title .huge { margin-top: 32px; white-space: nowrap; }

@@ -23,7 +23,7 @@ How Debrief handles personal data, and what each VA must do itself. Written for 
 3. The pilot logs in at vAMSYS and approves the listed permissions.
 4. The VA's server receives the data, calculates the results and discards the data when the request ends.
 5. The browser shows the results until the page is closed.
-6. If the pilot saves images or a PDF, they are created in the browser and belong to the pilot. The server never sees them. The pilot can leave out their name.
+6. If the pilot saves pictures, they are created in the browser and belong to the pilot. The server never sees them. The pilot can leave out their name.
 
 Handling data for a few seconds still counts as processing, so GDPR applies even though nothing is stored.
 

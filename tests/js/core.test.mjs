@@ -6,6 +6,7 @@ import { createTexts } from '../../public/assets/js/texts.js';
 import { chooseTones } from '../../public/assets/js/story.js';
 import { activityDates, readActivities } from '../../public/assets/js/activities.js';
 import { exampleTitle, titleText } from '../../public/assets/js/titles.js';
+import { posterPlan } from '../../public/assets/js/save.js';
 import { readNotes } from '../../public/assets/js/version.js';
 
 // Always the same "random" colours, so a failure can be repeated.
@@ -154,4 +155,11 @@ test('release notes: only headings and lists are recognised', () => {
   ]);
   assert.deepEqual(readNotes('#hash\n\n-5 degrees\n\n**bold** <b>x</b>').map(({ type, text }) => [type, text]), [['text', '#hash'], ['text', '-5 degrees'], ['text', '**bold** <b>x</b>']]);
   for (const empty of ['', '\n \n', null, undefined]) assert.deepEqual(readNotes(empty), []);
+});
+test('the picture of all slides is always full, whatever the number of slides', () => {
+  for (let slides = 3; slides <= 40; slides++) {
+    const { columns, title } = posterPlan(slides);
+    assert.equal(title + (slides - 1) + 4, 3 * columns, `${slides} slides`);
+    assert.ok(title >= 2 && title <= Math.min(columns, 4), `${slides} slides`);
+  }
 });

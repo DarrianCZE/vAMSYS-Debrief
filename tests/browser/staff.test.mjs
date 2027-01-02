@@ -148,7 +148,7 @@ describe('inside', () => {
     await page.until(`document.querySelector('.c-dates button').textContent === 'Saved!'`);
     assert.deepEqual([servers.live2.stored('status').opens, servers.live2.stored('status').closes], [`${YEAR}-01-05`, `${YEAR}-02-05`]);
     await page.run(fill('VA name', '<b>Example</b>')); await page.run(fill('Primary colour', '#5b1a6e')); await page.run(press('Save appearance'));
-    await page.until(`document.querySelector('.c-va').textContent === '<b>Example</b> staff'`);
+    await page.until(`document.querySelector('.c-va').textContent === '<b>Example</b> Staff Section'`);
     assert.deepEqual([servers.live2.stored('look').name, servers.live2.stored('look').primary], ['<b>Example</b>', '#5b1a6e']);
     await page.run(press('More')); await page.until(`${heading} === 'More'`);
     await page.run(fill('Most pilots', '150')); await page.run(press('Save'));

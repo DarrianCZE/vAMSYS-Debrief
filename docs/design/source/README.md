@@ -15,8 +15,7 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [summary.html](summary.html) | Summary |
 | [map.html](map.html) | Map of the year, with [globe.js](globe.js), [map-slide.js](map-slide.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
-| [saved-image.html](saved-image.html) | The image that "Share as image" creates |
-| [pdf.html](pdf.html) | Sample PDF with three slides. Print it to see the result |
+| [saved-image.html](saved-image.html) | The image that "Share the summary" creates |
 | [queue-waiting.html](queue-waiting.html) | Waiting in the queue |
 | [queue-turn.html](queue-turn.html) | Your turn |
 | [closed.html](closed.html) | Closed |
@@ -188,7 +187,7 @@ Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on 
 
 - Saved files leave out the progress bar and buttons. Only the summary gets new spacing, to fill the free space.
 - With "Show my name" off, "Alex, your 2026 title is" becomes "Your 2026 title is", and "flights, Alex." becomes "flights". Every text with a name needs such a version.
-- `pdf.html` was tested only in Chromium, with its own page size and on A4. Test the other browsers. The app uses another page size and a rule for Firefox, because `100vh` adds empty pages there; see `public/assets/css/save.css`.
+- All slides in one picture ([picture](../all-slides.png)) have no file here. The app lays them out itself, see `posterPlan` in `public/assets/js/save.js` and `public/assets/css/save.css`. The rules are in `docs/DESIGN.md`, "Saving and sharing". In `saving.png`, the PDF pages and the texts of the two buttons are out of date.
 
 ## Setup page, console settings and "Version" row
 

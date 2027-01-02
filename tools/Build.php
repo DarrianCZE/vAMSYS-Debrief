@@ -67,11 +67,32 @@ final class Build
         $zip->close() || throw new RuntimeException('The ZIP can\'t be written.');
     }
 
-    /** @param array{php: string, security: bool, privacy: string, manual: string} $info */
+    /** @param array{php: string, security: bool, privacy: string, manual: string, earlier?: list<array<string, mixed>>} $info */
     public static function information(string $version, string $zip, string $oldestSafe, array $info): string
     {
-        return json_encode(['version' => $version, 'sha256' => hash_file('sha256', $zip), 'size' => filesize($zip), 'php' => $info['php'], 'oldest_safe' => $oldestSafe,
-            'security' => $info['security'], 'privacy' => $info['privacy'], 'manual' => $info['manual']], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        $json = json_encode(['version' => $version, 'sha256' => hash_file('sha256', $zip), 'size' => filesize($zip), 'php' => $info['php'], 'oldest_safe' => $oldestSafe,
+            'security' => $info['security'], 'privacy' => $info['privacy'], 'manual' => $info['manual'], 'earlier' => $info['earlier'] ?? []], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+        // Installed copies refuse anything larger.
+        return strlen($json) <= Signed::MOST_BYTES ? $json : throw new RuntimeException('release.json is too large. Shorten the warnings in CHANGELOG.md.');
+    }
+
+    /**
+     * The warnings of all earlier versions that have one, newest first. Airlines can skip versions, and
+     * must still see them.
+     *
+     * @return list<array{version: string, security: bool, privacy: string, manual: string}>
+     */
+    public static function earlier(string $changelog, string $version): array
+    {
+        preg_match_all('/^## (\d+\.\d+\.\d+)(?: .*)?\r?$/m', $changelog, $found);
+        $list = [];
+        foreach ($found[1] as $one) {
+            if (version_compare($one, $version, '<')) {
+                $entry = ['version' => $one] + array_diff_key(self::changes($changelog, $one), ['notes' => 1]);
+                $entry['security'] || $entry['privacy'] !== '' || $entry['manual'] !== '' ? $list[] = $entry : null;
+            }
+        }
+        return $list;
     }
 
     /**

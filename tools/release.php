@@ -93,7 +93,8 @@ $version = DEBRIEF_VERSION;
 echo "Debrief $version\n";
 trim($run(['git', 'status', '--porcelain'])) === '' || $stop('There are changes that aren\'t committed.');
 $settings = json_decode((string) file_get_contents(__DIR__ . '/release.json'), true, 4, JSON_THROW_ON_ERROR);
-$changes = Build::changes((string) file_get_contents(DEBRIEF_ROOT . '/CHANGELOG.md'), $version);
+$changelog = (string) file_get_contents(DEBRIEF_ROOT . '/CHANGELOG.md');
+$changes = Build::changes($changelog, $version) + ['earlier' => Build::earlier($changelog, $version)];
 if ($isDraft) {
     Keys::PUBLIC !== [] || $stop('There are no keys yet. Make them first: php tools/release.php keys');
     $run(['gh', 'auth', 'status']);

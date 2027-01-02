@@ -75,9 +75,10 @@ final readonly class Updater
             ? Signed::read($signed['json'], $signed['signature'], $this->keys, $versions[0]) : null;
         if ($latest !== null) {
             $short = implode('.', array_slice(explode('.', $this->php), 0, 2));
+            $since = $latest->since($this->installed);
             $status['latest'] = [
-                'version' => $latest->version, 'notes' => $notes[$latest->version], 'security' => $latest->security || version_compare($latest->oldestSafe, $this->installed, '>'),
-                'privacy' => $latest->privacy, 'manual' => $latest->manual, 'php' => version_compare($this->php, $latest->php, '<') ? ['needs' => $latest->php, 'has' => $short] : null,
+                'version' => $latest->version, 'notes' => $this->notesSince($notes), 'security' => $since['security'] || version_compare($latest->oldestSafe, $this->installed, '>'),
+                'privacy' => $since['privacy'], 'manual' => $since['manual'], 'php' => version_compare($this->php, $latest->php, '<') ? ['needs' => $latest->php, 'has' => $short] : null,
                 'zip' => self::address($latest->version, "debrief-$latest->version.zip"),
             ];
         }
@@ -91,6 +92,13 @@ final readonly class Updater
             default => 'current',
         };
         return $status;
+    }
+
+    /** The notes of every version that the update brings, newest first. @param array<string, string> $notes */
+    private function notesSince(array $notes): string
+    {
+        $new = array_filter($notes, fn (string $text, string $version): bool => $text !== '' && version_compare($version, $this->installed, '>'), ARRAY_FILTER_USE_BOTH);
+        return count($new) < 2 ? (string) reset($notes) : implode("\n\n", array_map(static fn (string $version, string $text): string => "## Version $version\n\n" . trim($text), array_keys($new), $new));
     }
 
     /** The latest earlier version that is still published and safe. @param list<string> $versions newest first */
@@ -162,7 +170,8 @@ final readonly class Updater
                 uksort($releases, static fn (string $a, string $b): int => version_compare($b, $a));
                 $place = 0;
                 foreach ($releases as $version => $notes) {
-                    $releases[$version] = $place++ < 10 ? self::shorten($notes) : '';
+                    // Everything that an update would bring, and a few versions to go back to.
+                    $releases[$version] = $place++ < 10 || version_compare((string) $version, $this->installed, '>') ? self::shorten($notes) : '';
                 }
                 return $releases === [] ? null : $releases;
             }

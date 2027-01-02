@@ -45,6 +45,17 @@ describe('main switch and first page', () => {
     await on.until(`${text('.c-status')} === 'Off'`);
     for (const one of [page, failed, on]) clean(one);
   });
+  test('while it is turned on, the page shows that it works, and a second click does nothing', async () => {
+    const page = await show('turning-on', { reducedMotion: false });
+    await page.until(`${text('.c-reason')}.includes('then turning Debrief on ...')`);
+    assert.deepEqual(await page.run(`(() => { const s = document.querySelector('.c-switch'), m = document.querySelector('.c-reason [role=status]'); s.click(); return [s.getAttribute('aria-busy'), document.querySelectorAll('.c-reason .message-line').length, getComputedStyle(m.querySelector('.sym-dashed')).animationName, document.querySelector('.c-status').textContent]; })()`), ['true', 1, 'ui-turn', 'Off']);
+    const other = await show('overview');
+    await other.run(`document.querySelector('.c-switch').click(); document.querySelector('.c-switch').click()`);
+    await other.until(`${text('.c-status')} === 'On'`);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    assert.deepEqual([await other.run(text('.c-status')), await other.run(text('.c-reason'))], ['On', ''], 'the second click turned it off again');
+    for (const one of [page, other]) clean(one);
+  });
   test('the VA name is locked while Debrief is on, but colours and logos are open', async () => {
     const page = await show('on');
     assert.deepEqual(await page.run(`[...document.querySelectorAll('.look input:not([type=file])')].map((i) => i.readOnly || i.disabled)`), [true, false, false, false, false]);
