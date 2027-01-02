@@ -302,7 +302,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Compare distance, passengers and networks with Phoenix. It shows them only for the whole career, so a year can't be compared exactly. They are plausible: the distance is close to the shortest way of all routes, and the passengers to the pilot's usual number per flight (2 January 2027)
 - [x] Check the top airports, smoothest landing and longest flight by hand (2 January 2027, in the same comparison, together with routes, months, records and the title)
 - [x] Check aircraft types, registrations and activities against the logbook (2 January 2027)
-- [ ] Reload: the app asks for a new login
+- [x] Reload: the app asks for a new login (2 January 2027)
 - [ ] Refuse consent: a friendly message appears
 - [ ] Revoke access in vAMSYS, then try again
 - [ ] Test with a pilot who has many flights; note the time and number of requests
@@ -316,7 +316,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
 - [x] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS (2 January 2027: they are right, and the banner appears)
 - [x] Look at the own slides in 0.12.2: a completed tour with a registration says "Completed", and the bars have the colours of the airline (2 January 2027)
-- [ ] Note how long the download of the airline data takes with the banners
+- [x] Note how long the download of the airline data takes with the banners (2 January 2027: one to two minutes)
 - [x] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the lines (2 January 2027: recalculated from the list of PIREPs and the airline's totals, and right)
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
