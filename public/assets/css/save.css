@@ -13,7 +13,7 @@
 .poster-title .number { margin-top: 48px; }
 .poster-title .huge { margin-top: 32px; white-space: nowrap; }
 
-/* The picture that other apps show for a link to Debrief, 1200 x 630 pixels. */
+/* The picture that other apps show for a link to Debrief. It is laid out with 1200 x 630 pixels, and drawn twice as large. */
 .link-picture { --u: 1px; position: relative; width: 1200px; height: 630px; background: var(--bg); color: var(--fg); overflow: hidden; }
 .link-picture > * { position: absolute; margin: 0; }
 .link-picture > svg { inset: 0; width: 1200px; height: 630px; }

@@ -2,6 +2,14 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.13.2
+
+- The picture that Discord and other apps show for a link is sharper now, above all your logo. The console makes the new one by itself. Apps can keep showing the old one for a while.
+- Logos in saved pictures are smoother, too.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.13.1
 
 - vAMSYS marks a finished activity as "Complete" with a capital letter, and Debrief only knew small letters. So some completed activities still said "Taken part" where Debrief has to ask vAMSYS, for example if an activity needs a certain rank. Now they say "Completed".

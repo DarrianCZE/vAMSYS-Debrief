@@ -23,12 +23,12 @@ export function linkPicture({ va, year, language, text }) {
   return element;
 }
 
-/** @returns a PNG, 1200 x 630 */
+/** @returns a PNG, 2400 x 1260: twice as large as it is laid out, so that it stays sharp when an app makes it smaller */
 export async function drawLinkPicture(wanted) {
   const element = linkPicture(wanted);
   const remove = await layOut(element);
   try {
-    const picture = startPicture(element, 1);
+    const picture = startPicture(element, 2);
     picture.draw(element);
     return await png(picture.canvas);
   } finally {

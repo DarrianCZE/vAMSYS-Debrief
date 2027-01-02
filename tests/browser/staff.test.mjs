@@ -536,11 +536,12 @@ describe('links', () => {
     const page = await inside('live2');
     const first = await drawn();
     const tags = await head();
-    assert.deepEqual([tags['og:image'], tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], [`${servers.live2.url}api/asset.php?link&amp;v=${first.print}`, '1200', '630', 'summary_large_image']);
+    assert.deepEqual([tags['og:image'], tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], [`${servers.live2.url}api/asset.php?link&amp;v=${first.print}`, '2400', '1260', 'summary_large_image']);
     const picture = await fetch(tags['og:image'].replace('&amp;', '&'));
     const bytes = Buffer.from(await picture.arrayBuffer());
-    assert.deepEqual([picture.status, picture.headers.get('content-type'), bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [200, 'image/png', 1200, 630]);
-    const colour = await page.run(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${bytes.toString('base64')}'; await i.decode(); const c = new OffscreenCanvas(1200, 630).getContext('2d'); c.drawImage(i, 0, 0); return [[5, 5], [5, 625], [110, 250]].map(([x, y]) => [...c.getImageData(x, y, 1, 1).data.slice(0, 3)].join()); })()`);
+    assert.deepEqual([picture.status, picture.headers.get('content-type'), bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [200, 'image/png', 2400, 1260]);
+    assert.ok(bytes.length < 300000, `${bytes.length} bytes: some apps skip large pictures`);
+    const colour = await page.run(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${bytes.toString('base64')}'; await i.decode(); const c = new OffscreenCanvas(2400, 1260).getContext('2d'); c.drawImage(i, 0, 0); return [[10, 10], [10, 1250], [220, 500]].map(([x, y]) => [...c.getImageData(x, y, 1, 1).data.slice(0, 3)].join()); })()`);
     assert.deepEqual(colour.slice(0, 2), ['0,89,79', '255,199,44'], 'both colours of the airline');
     const secret = await page.run(token);
     const send = async (values) => (await page.run(act({ action: 'link-picture', token: secret, ...values })))[1].ok;

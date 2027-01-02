@@ -16,10 +16,11 @@ use Debrief\Web\App;
 final readonly class LinkPicture
 {
     private const FILE = 'link-picture';
-    private const SIZE = [1200, 630];
+    /** Twice the usual 1200 x 630, because apps make it smaller, and thin letters of a logo would suffer. */
+    private const SIZE = [2400, 1260];
     private const BYTES = 1048576;
     /** Change it with the drawing in link-picture.js, so that every airline gets the new one. */
-    private const DRAWING = 1;
+    private const DRAWING = 2;
 
     public function __construct(private App $app)
     {

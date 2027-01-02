@@ -314,7 +314,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [x] Run the check under "Debug tools" in the live version, with both parts (2 January 2027: both logins work, nothing is missing, and it showed how vAMSYS spells "Complete")
 - [ ] Answer the rest of question 17 in VAMSYS-API.md. Progress of activities that have ended needs a pilot who took part in some
-- [ ] Post a link to Debrief in Discord and another app. Do the picture and the text appear? A firewall of the host could block these apps
+- [x] Post a link to Debrief in Discord. Do the picture and the text appear? A firewall of the host could block such apps (2 January 2027: both appear)
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
 - [x] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS (2 January 2027: they are right, and the banner appears)
 - [x] Look at the own slides in 0.12.2: a completed tour with a registration says "Completed", and the bars have the colours of the airline (2 January 2027)

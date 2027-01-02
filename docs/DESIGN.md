@@ -777,7 +777,7 @@ The look of the panel and of the summary is approved. Exact shapes are in [desig
 What apps such as Discord show for a link to Debrief (owner's choice of 2 January 2027). Only the page for pilots has it.
 
 - **The text** is the same whether Debrief is open or closed (owner's decision), because these apps keep an old preview for a while: `link.title` and `link.text` in the language file. The VA can change both, and `link.picture`, the line in the picture.
-- **The picture** is 1200 × 630: the title of "All slides in one picture", with the name or logo of the VA, the year and "Your Debrief". It never shows anything about a pilot. A long translation gets smaller, so that it ends before the plane.
+- **The picture** is laid out with 1200 × 630 and drawn twice as large, so that a logo stays sharp when an app makes it smaller: the title of "All slides in one picture", with the name or logo of the VA, the year and "Your Debrief". It never shows anything about a pilot. A long translation gets smaller, so that it ends before the plane.
 - **The browser of a staff member draws it** (`link-picture.js`), because most apps want a PNG, and our server can't draw with our font. That happens by itself when the console is opened, and after a change of the look, the texts or the main switch. It needs PHP's gd extension, which draws it again, like a logo.
 - **Out of date means not shown.** `LinkPicture.php` compares the name, colours, logos, year and text with the saved picture. If one is different, other apps get only the text until staff open the console again.
 - The addresses in it come from the redirect URI in the settings, never from the request.

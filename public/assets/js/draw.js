@@ -118,6 +118,7 @@ function drawLogo(c, image, style, box) {
     return;
   }
   const scale = Math.min(space.width / image.naturalWidth, space.height / image.naturalHeight);
+  c.imageSmoothingQuality = 'high'; // logos are often much larger than here
   const height = image.naturalHeight * scale;
   c.drawImage(image, space.left, space.top + (space.height - height) / 2, image.naturalWidth * scale, height);
 }
