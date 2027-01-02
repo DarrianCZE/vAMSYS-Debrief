@@ -23,7 +23,7 @@ Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 - **A subdomain only for Debrief,** such as `debrief.example.com`. In a folder of your website, a security hole in the website could also affect Debrief.
 - **Access to the files on your server,** through FTP or your host's file manager.
 - **The VA Owner of your airline in vAMSYS.** Nobody else can activate the API client.
-- **A public privacy policy** that you can change.
+- **A public privacy policy** of your airline that you can change. Debrief gets one section in it, and the text for that is ready to copy.
 
 ## Installation
 
@@ -31,7 +31,13 @@ Do the steps in this order: vAMSYS asks for the address of your privacy policy b
 
 ### 1. Update your privacy policy
 
-Add the section about Debrief to your public privacy policy: [choose the finished text](docs/privacy-policy/README.md) for your slides, copy it, and fill in the square brackets. For the start, take the first one, "None of them". The [privacy policy guide](docs/PRIVACY-POLICY.md) says what else your policy needs. It must be online before the VA Owner activates the client, also if you only want to test.
+Your privacy policy needs one more section, about Debrief:
+
+1. [Choose the finished text](docs/privacy-policy/README.md) for the slides you want to use. If you don't know yet, take the first one, "None of them". You can replace it later.
+2. Copy the whole text into your policy, and fill in the square brackets.
+3. Check that the rest of your policy has everything it needs, with the list in the [privacy policy guide](docs/PRIVACY-POLICY.md#2-what-the-rest-of-your-policy-must-contain).
+
+The new section must be online before the VA Owner activates the client, also if you only want to test.
 
 ### 2. Upload the files
 
@@ -52,7 +58,7 @@ Your progress is saved. If you come back later, enter the setup code again.
 | Step | What you do |
 |---|---|
 | 1. Server | Debrief checks your server, and says how to fix what is missing |
-| 2. Connect | In Orwell, open **Settings → API** and create a **Pilot API** client. Copy the redirect URI from the page, and tick only the four scopes it shows. Then the VA Owner selects **Attest & Activate** |
+| 2. Connect | In Orwell, open **Settings → API** and create a **Pilot API** client. Copy the redirect URI from the page, and tick only the four scopes it shows. Enter the address of your privacy policy both there and in Debrief. Then the VA Owner selects **Attest & Activate** |
 | 3. Client ID | Copy the client ID from Orwell. This client has no secret |
 | 4. Staff | Select "Log in with vAMSYS to add yourself". Add others by their pilot ID |
 | 5. Airport and aircraft names (optional) | In Orwell, create an **Operations API** client with **only `ops:read`**, and copy its ID and secret. Without it, several slides are left out, such as the map of the year and the aircraft |
@@ -74,7 +80,7 @@ Select **Download now** in the row "Airline data". It contains airports, aircraf
 
 ## Opening it to your pilots
 
-1. Go through the [checklist for each VA](docs/GDPR.md#checklist-for-each-va).
+1. Go through the [checklist for each VA](docs/GDPR.md#checklist-for-each-va), and check once more that the text in your privacy policy is the one for the slides that are on now.
 2. Set the dates, and turn Debrief on. Debrief runs a security check first, and stays off if it finds a serious problem.
 3. Give your pilots the link. January and February are the best months, because Debrief then has the fewest flights to load.
 
@@ -90,7 +96,7 @@ Debrief always shows the last full calendar year, and closes by itself on the da
 
 1. Install the latest version.
 2. Create a new Operations API client, enter its secret in the console, and select **Download now**. Then remove the secret and revoke the client again.
-3. Choose the activities of the year.
+3. Choose the activities of the year. If you use the slide "Activities" for the first time, [replace the text](docs/privacy-policy/README.md) in your privacy policy first.
 4. Look at your own Debrief, set the dates, and turn it on.
 
 ## Updates
@@ -104,6 +110,8 @@ If your host doesn't let Debrief change its own files, or the console doesn't op
 | You see | What helps |
 |---|---|
 | "Your private files can be opened from the web" | Point the subdomain to the folder `public`. On servers without Apache or LiteSpeed, such as nginx, this is necessary. If it already points to `debrief`, check that the file `.htaccess` was uploaded |
+| The same message after an update, and the old version is back | If the security check finds nothing, try the update again. Updates from 0.13.1 and older can stop like this by mistake |
+| The file with the setup code isn't there | Keep the page with the code open, and load the list of files again in your FTP program. Many show an old list |
 | "Debrief can't save files" | Allow the web server to write to the folder `var` inside `debrief`. If there is none yet, create it. Your host can help you with that |
 | "Debrief also opens without HTTPS" | Switch on "Force HTTPS" at your host |
 | "PHP shows errors to visitors" | Switch off `display_errors` in your host's PHP settings |
