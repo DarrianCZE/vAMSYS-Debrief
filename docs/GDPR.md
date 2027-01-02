@@ -104,8 +104,8 @@ The owner chose this approach knowing that a regulator might ask for more. VAs s
 
 ## Checklist for each VA
 
-- [ ] Update the VA's public privacy policy with a section about Debrief, **before** the VA Owner activates the Pilot API client, also for a test. Starting text is in [VAMSYS-SETUP.md](VAMSYS-SETUP.md). The consent screen doesn't replace it
-- [ ] Before opening Debrief, check that the policy still matches the slides in use, and that vAMSYS and `privacy_url` in the settings point to the same page
+- [ ] Update the VA's public privacy policy with a section about Debrief, **before** the VA Owner activates the Pilot API client, also for a test. Text to copy is in [PRIVACY-POLICY.md](PRIVACY-POLICY.md). The consent screen doesn't replace it
+- [ ] Before opening Debrief, check that the policy still matches the slides in use ([the lines for each slide](PRIVACY-POLICY.md#2-lines-for-the-slides-you-use)), and that vAMSYS and `privacy_url` in the settings point to the same page
 - [ ] Check that the consent text matches the slides in use, and keep old versions
 - [ ] Have a data processing agreement with the hosting provider
 - [ ] Choose hosting in the EU or EEA, or check the rules for transfers

@@ -197,7 +197,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 
 ## Live test checklist (owner only)
 
-- [ ] Before anything else: the privacy policy is updated and online, as described in GDPR.md
+- [ ] Before anything else: the privacy policy is updated and online, as described in PRIVACY-POLICY.md
 - [ ] Run the security check, and try to open the private files in a browser yourself
 - [ ] Log in to the console with a staff and a non-staff account
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen

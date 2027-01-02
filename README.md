@@ -20,6 +20,7 @@ Each virtual airline hosts its own copy and registers its own vAMSYS API client.
 | [docs/DESIGN.md](docs/DESIGN.md) | What is built and why: architecture, slides, configuration, security |
 | [docs/VAMSYS-API.md](docs/VAMSYS-API.md) | The vAMSYS API facts this project depends on |
 | [docs/VAMSYS-SETUP.md](docs/VAMSYS-SETUP.md) | Registering API clients, privacy policy requirements, vAMSYS rules |
+| [docs/PRIVACY-POLICY.md](docs/PRIVACY-POLICY.md) | For VA owners: text to copy into your own privacy policy, and when to change it |
 | [docs/GDPR.md](docs/GDPR.md) | Privacy: what the app does and what each VA must do |
 | [docs/SECURITY.md](docs/SECURITY.md) | How data, tokens and secrets are protected, and the remaining risks |
 | [docs/TESTING.md](docs/TESTING.md) | Automated tests and the live test checklist |

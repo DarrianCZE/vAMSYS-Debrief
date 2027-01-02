@@ -14,9 +14,7 @@ vAMSYS shows your own privacy policy to pilots when they log in, and its address
 - pilots' rights, and how to complain to an authority
 - international transfers
 
-A starting point to adapt and check. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
-
-> **Year in review (Debrief).** When you log in with vAMSYS to view your year in review, we receive your name and email address, your flights and activity progress at our airline and, if enabled, your bookings, profile and badges. Your browser also tells us its time zone. We use your first name, flight and activity data only to create your personal presentation. We discard your surname and email address immediately. We do not store any of this data: our server discards it when the request ends, and your browser discards it when you close the page. If you save or share your Debrief, that copy is yours and stays wherever you put it. Our web server keeps normal access logs for [period]. The lawful basis is your consent, which you give before anything is loaded. You can withdraw it at any time by closing the page, or by removing access in your vAMSYS account.
+**[PRIVACY-POLICY.md](PRIVACY-POLICY.md) has the text to copy,** with extra lines for each slide that needs them, and tells you when to change it. The full list of GDPR tasks is in [GDPR.md](GDPR.md).
 
 ## 2. Choose the address
 

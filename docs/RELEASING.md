@@ -43,7 +43,7 @@ If both keys are lost, no installed copy can be updated any more. Every VA would
 
 - [ ] All tests pass, and none was skipped
 - [ ] A separate security review found no open problems. Required for every change to login, tokens, setup, staff, storage or the updater
-- [ ] GDPR.md, the consent text and the sample privacy policy match the code
+- [ ] GDPR.md, the consent text and PRIVACY-POLICY.md match the code
 - [ ] No secrets, personal information or details of a real VA in the code, documents, pictures or history
 - [ ] `VERSION` and `CHANGELOG.md` are right, with all three lines filled in
 - [ ] The oldest safe version is right

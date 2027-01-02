@@ -131,6 +131,20 @@ test('the guess has the right answer, and no tie', function () use ($story): voi
     $slides = $story('alex');
     same(['A20N', 'A20N', 'A20N'], [$slides['aircraft']['types'][0]['name'], $slides['guess']['options'][$slides['guess']['answer']], $slides['summary']['aircraft']], 'all three agree');
 });
+test('the privacy policy guide covers everything a slide can load', function () use ($registry): void {
+    $guide = (string) file_get_contents(DEBRIEF_ROOT . '/docs/PRIVACY-POLICY.md');
+    // Names come from the airline data and aren't about people.
+    $lines = ['FirstName' => 'first name', 'Pireps' => 'flights (PIREPs)', 'Bookings' => '**Bookings:**', 'Activities' => '**Activities:**', 'Badges' => '**Badges:**', 'AirportNames' => '', 'AircraftNames' => ''];
+    foreach (Need::cases() as $need) {
+        yes(isset($lines[$need->name]) && ($lines[$need->name] === '' || str_contains($guide, $lines[$need->name])), "$need->name is missing in docs/PRIVACY-POLICY.md");
+    }
+    $extra = ['passengers' => 'Passengers', 'cargo' => 'Cargo', 'badges' => 'Badges', 'activities' => 'Activities'];
+    foreach ($registry->ids() as $id) {
+        if (array_intersect(['Bookings', 'Activities', 'Badges'], array_column($registry->get($id)->needs(), 'name')) !== []) {
+            yes(isset($extra[$id]) && str_contains($guide, "**$extra[$id]**"), "the slide $id is missing in docs/PRIVACY-POLICY.md");
+        }
+    }
+});
 test('no thank-you message, no slide; no button, no button', function () use ($story): void {
     $slides = $story('alex', ['thanks' => ['message' => ' ', 'signed' => 'x'], 'button' => ['label' => 'x', 'url' => '']]);
     yes(!isset($slides['thanks']), 'thanks');

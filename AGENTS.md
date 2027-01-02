@@ -11,7 +11,7 @@ The design is approved and phase 1 (plan) is done. Demo mode (phase 2) is built,
 1. `docs/DESIGN.md`: the source of truth for what is built and how
 2. `docs/VAMSYS-API.md`: API facts, including what is still unverified
 3. `docs/VAMSYS-SETUP.md`: vAMSYS rules the app must respect
-4. `docs/GDPR.md`: privacy rules; binding for every change
+4. `docs/GDPR.md`: privacy rules; binding for every change. If a change affects what is loaded, stored or shared, also update `docs/PRIVACY-POLICY.md`, which VAs copy from
 5. `docs/SECURITY.md`: security rules; binding for every change
 6. `docs/TESTING.md`: what must be tested
 7. `docs/RELEASING.md`: how releases are made, and what agents must leave to the owner
