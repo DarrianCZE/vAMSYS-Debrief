@@ -22,6 +22,20 @@ const CASES = {
   'aircraft, long': ['aircraft', { types: LONG_TYPES, tails: LONG_TAILS }, LONG_TEXT],
 };
 
+/** The colours of the bars of one slide on one background, as the app's colour names. */
+const BARS = (id, tone, data, bars) => `(async () => {
+  const at = (file) => import(new URL('assets/' + file + '.js', location.href));
+  const [{ createContext }, { stillPage }, { pageData }, { applyPalette }, { default: module }] = await Promise.all(['js/context', 'js/save', 'js/dom', 'js/palette', 'slides/${id}'].map(at));
+  const page = pageData(), ctx = createContext(page);
+  const stage = stillPage({ data: ${JSON.stringify(data)}, module }, '${tone}', ctx);
+  applyPalette(stage, ctx.colours);
+  document.body.append(stage);
+  const colour = (name) => { const e = document.createElement('i'); e.style.color = ctx.colours[name]; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+  const found = [...stage.querySelectorAll('${bars}')].map((e) => getComputedStyle(e)).map((c) => [c.backgroundColor, c.color]);
+  stage.remove();
+  return { found, colours: Object.fromEntries(Object.keys(ctx.colours).filter((name) => ctx.colours[name]).map((name) => [name, colour(name)])) };
+})()`;
+
 /** Draws one slide, in the story or as the page for pictures, and measures it. */
 const look = (id, data, texts = {}, saved = false) => `(async () => {
   const at = (file) => import(new URL('assets/' + file + '.js', location.href));
@@ -88,5 +102,19 @@ describe('drawings at the bottom edge', () => {
     const empty = await page.run(look(...CASES['aircraft, no registrations']));
     assert.deepEqual([empty.parked.length, empty.lines, empty.headings], [1, [], []], 'one aircraft, and no heading without a list');
     assert.doesNotMatch(empty.spoken, /favourite/);
+  });
+  test('bars on white have the other colour of the airline, and the busiest month stands out on every background', async () => {
+    const page = await open('demo', '#screen=story&still=1');
+    for (const [id, data, bars] of [['networks', { networks: [{ name: 'VATSIM', count: 9 }, { name: 'IVAO', count: 4 }, { name: 'Offline', count: 1 }] }, '.pill:not(.pill-1)'], ['distance', { distance: 90000, laps: 4, one_in: 70 }, '.comparison']]) {
+      const { found, colours } = await page.run(BARS(id, 'white', data, bars));
+      assert.ok(found.length > 0);
+      for (const bar of found) assert.deepEqual(bar, [colours['bars-white'], colours['on-bars-white']], id);
+      assert.equal(colours['bars-white'], colours.secondary);
+    }
+    for (const tone of ['primary', 'secondary', 'white']) {
+      const { found, colours } = await page.run(BARS('month', tone, { month: 2, count: 9, months: [3, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2] }, '.month-bar'));
+      assert.deepEqual(found.map(([colour]) => colour), Array.from({ length: 12 }, (_, i) => colours[`${i === 1 ? 'best' : 'months'}-${tone}`]), tone);
+    }
+    clean(page);
   });
 });

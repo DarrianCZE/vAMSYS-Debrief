@@ -13,6 +13,7 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [comparison/](comparison) | The line with a comparison on five other slides |
 | [comparison.js](comparison.js) | How both make room for long texts |
 | [participation/](participation) | All activities, in every state |
+| [bars/](bars) | The colours of the bars on white slides and of the busiest month |
 | [summary.html](summary.html) | Summary |
 | [map.html](map.html) | Map of the year, with [globe.js](globe.js), [map-slide.js](map-slide.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
@@ -159,7 +160,7 @@ The lower area is the accent colour of the background. On white, it is the butto
 **The line**
 
 - A rounded bar that runs off the right edge, like those of the aircraft slide, 18 px below the number and its label. On "Longest flight" it is below the distance. 17 px, weight 700, as many lines as it needs, never cut off.
-- White with ink on a coloured background. On white: `track-white` with black, as in the other bars.
+- White with ink on a coloured background. On white: `bars-white` with `on-bars-white`, as in the other bars.
 - It is no button, and nothing moves.
 - **Without a comparison** the bar isn't there, and the slide is exactly as before. Never leave an empty place.
 
@@ -201,6 +202,13 @@ Approved by the owner on 2 January 2027. All names and the banner are made up.
 - **From seven kinds on,** the number, the heading and the distances are smaller, so that nine fit.
 - **Stripe at the bottom:** with up to six kinds and no banner, or with one kind only.
 - Nothing moves except the digits of the number.
+
+### Bars in the airline's colours ([picture](../bars.png))
+
+Chosen by the owner on 2 January 2027. Only the colours are new. The app's own slides are binding for the shapes.
+
+- **On white:** [Airports](bars/airports.html) · [Online networks](bars/networks.html) · [Distance](bars/distance.html). The second and later bars, and the line with a comparison, are `bars-white` with `on-bars-white`. The same goes for Aircraft, Cargo, Passengers and Longest flight.
+- **Busiest month:** [Primary background](bars/month-primary.html) · [Secondary background](bars/month-secondary.html) · [White background](bars/month-white.html). The best month is `best-…` and the others are `months-…` of the background.
 
 ### Saving and sharing ([picture](../saving.png))
 

@@ -19,9 +19,9 @@
 .body > * { flex: none; position: relative; }
 
 /* Colours of an area */
-.tone-primary { --bg: var(--primary); --fg: var(--on-primary); --track: var(--track-primary); --accent: var(--accent-primary); --on-accent: var(--on-accent-primary); --field: var(--field-primary); --own: var(--own-primary); }
-.tone-secondary { --bg: var(--secondary); --fg: var(--on-secondary); --track: var(--track-secondary); --accent: var(--accent-secondary); --on-accent: var(--on-accent-secondary); --field: var(--field-secondary); --own: var(--own-secondary); }
-.tone-white { --bg: #ffffff; --fg: var(--ink); --track: var(--track-white); --accent: var(--button); --on-accent: var(--on-button); --field: var(--field-white); --own: var(--own-white); }
+.tone-primary { --bg: var(--primary); --fg: var(--on-primary); --track: var(--track-primary); --accent: var(--accent-primary); --on-accent: var(--on-accent-primary); --field: var(--field-primary); --own: var(--own-primary); --months: var(--months-primary); --best: var(--best-primary); }
+.tone-secondary { --bg: var(--secondary); --fg: var(--on-secondary); --track: var(--track-secondary); --accent: var(--accent-secondary); --on-accent: var(--on-accent-secondary); --field: var(--field-secondary); --own: var(--own-secondary); --months: var(--months-secondary); --best: var(--best-secondary); }
+.tone-white { --bg: #ffffff; --fg: var(--ink); --track: var(--track-white); --accent: var(--button); --on-accent: var(--on-button); --field: var(--field-white); --own: var(--own-white); --months: var(--months-white); --best: var(--best-white); }
 .on-primary { color: var(--on-primary); }
 .on-secondary { color: var(--on-secondary); }
 .on-accent { color: var(--on-accent); }
@@ -123,7 +123,7 @@
 .pills { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u) * 8); margin: calc(var(--u) * 30) calc(var(--u) * -24) 0 0; }
 .section + .pills { margin-top: calc(var(--u) * 14); }
 .pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 calc(var(--u) * 32) 0 calc(var(--u) * 28); background: #ffffff; color: var(--ink); border-radius: 999px 0 0 999px; }
-.tone-white .pill:not(.pill-1) { background: var(--track); color: #000000; }
+.tone-white .pill:not(.pill-1) { background: var(--bars-white); color: var(--on-bars-white); }
 .pill-1 { width: 100%; height: calc(var(--u) * 92); background: var(--accent); color: var(--on-accent); }
 .pill-2 { width: 82%; height: calc(var(--u) * 76); }
 .pill-3 { width: 70%; height: calc(var(--u) * 64); }
@@ -155,7 +155,7 @@
 
 /* The pilot and the airline: the line on other slides, and a slide of its own. */
 .comparison { margin: calc(var(--u) * 18) calc(var(--u) * -24) 0 0; padding: calc(var(--u) * 13) calc(var(--u) * 24) calc(var(--u) * 13) calc(var(--u) * 30); border-radius: calc(var(--u) * 44) 0 0 calc(var(--u) * 44); background: #ffffff; color: var(--ink); text-align: left; font-size: max(14px, var(--u) * 17); line-height: 1.3; font-weight: 700; text-wrap: balance; }
-.tone-white .comparison { background: var(--track); color: #000000; }
+.tone-white .comparison { background: var(--bars-white); color: var(--on-bars-white); }
 /* With the line, these slides start as high as in its drawings. Without it, they stay as they were. */
 .split:has(.comparison) > :first-child { padding-top: 0; }
 .split:has(.comparison) > :first-child > .lead:first-child { margin-top: 0; }
@@ -197,8 +197,8 @@
 
 .months { display: flex; align-items: flex-end; gap: calc(var(--u) * 6); flex: 1 !important; min-height: calc(var(--u) * 200); margin-top: calc(var(--u) * 40); }
 .month { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 8); height: 100%; text-align: center; font-weight: 700; }
-.month-bar { height: calc(var(--share) * 88%); min-height: calc(var(--u) * 6); border-radius: 999px 999px 0 0; background: var(--track); }
-.is-best .month-bar { background: var(--accent); }
+.month-bar { height: calc(var(--share) * 88%); min-height: calc(var(--u) * 6); border-radius: 999px 999px 0 0; background: var(--months); }
+.is-best .month-bar { background: var(--best); }
 
 .route-arc { display: block; width: 100%; overflow: visible; }
 .route { padding-bottom: calc(var(--u) * max(0, 60 - var(--down, 0))); margin-bottom: calc(var(--u) * min(0, 60 - var(--down, 0))); }

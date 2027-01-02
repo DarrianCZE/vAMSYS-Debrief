@@ -15,10 +15,14 @@ const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return s
 const colour = () => '#' + Math.floor(random() * 0x1000000).toString(16).padStart(6, '0');
 const check = (a, b) => {
   const c = palette(a, b);
-  const pairs = [['ink', '#ffffff'], ['soft', '#ffffff'], ['on-primary', c.primary], ['on-secondary', c.secondary], ['on-button', c.button], ['on-primary', c['map-land']], ['on-accent-primary', c['accent-primary']], ['on-accent-secondary', c['accent-secondary']]];
+  const pairs = [['ink', '#ffffff'], ['soft', '#ffffff'], ['on-primary', c.primary], ['on-secondary', c.secondary], ['on-button', c.button], ['on-primary', c['map-land']], ['on-accent-primary', c['accent-primary']], ['on-accent-secondary', c['accent-secondary']], ['on-bars-white', c['bars-white']]];
   for (const [name, area] of pairs) assert.ok(contrast(c[name], area) >= 4.5, `${name} with ${a} and ${b}: ${contrast(c[name], area)}`);
   assert.ok(contrast(c.ink, '#ffffff') >= 9);
-  assert.ok(contrast('#000000', c['track-white']) >= 4.5, 'text on grey bars');
+  assert.ok(contrast(c['bars-white'], '#ffffff') >= 1.3, 'bars on white must be visible');
+  for (const [tone, area] of [['white', '#ffffff'], ['primary', c.primary], ['secondary', c.secondary]]) {
+    for (const bar of ['months', 'best']) assert.ok(contrast(c[`${bar}-${tone}`], area) >= 1.2, `${bar} on ${tone} with ${a} and ${b}`);
+    assert.notEqual(c[`months-${tone}`], c[`best-${tone}`], `the busiest month on ${tone} with ${a} and ${b}`);
+  }
   assert.ok(contrast(c['accent-primary'], c.primary) >= 1.3 && contrast(c['accent-secondary'], c.secondary) >= 1.3, 'the second colour must be visible');
 };
 
@@ -30,6 +34,19 @@ test('a wrong answer is red only where it can\'t be taken for a colour of the ai
 });
 test('text is readable with difficult colour pairs', () => {
   for (const pair of [['#1f2a5c', '#4a1d3f'], ['#ffe9a8', '#cdeccf'], ['#e2602c', '#e2602c'], ['#000000', '#ffffff'], ['#ffffff', '#000000'], ['#ffffff', '#ffffff'], ['#000000', '#000000'], ['#a8dcf2', '#1b2940'], ['#777777', '#767676']]) check(...pair);
+});
+test('bars have the colours of the airline, not a mix', () => {
+  const bars = (a, b) => { const c = palette(a, b); return [c['bars-white'], c['on-bars-white']]; };
+  assert.deepEqual(bars('#00594f', '#ffc72c'), ['#ffc72c', palette('#00594f', '#ffc72c').ink]);
+  assert.equal(bars('#5b1a6e', '#7fe0b0')[0], '#7fe0b0');
+  assert.equal(bars('#a8d8f0', '#1b2a41')[0], '#a8d8f0', 'the large shape is navy, so the bars are light blue');
+  assert.equal(bars('#00594f', '#ffffff')[0], '#00594f', 'white on white can\'t be seen');
+  assert.equal(bars('#f3ead2', '#f1e6cc')[0], palette('#f3ead2', '#f1e6cc').button, 'two pale colours');
+  const months = (a, b) => { const c = palette(a, b); return ['primary', 'secondary', 'white'].map((tone) => [c[`months-${tone}`], c[`best-${tone}`]]); };
+  assert.deepEqual(months('#00594f', '#ffc72c'), [['#ffc72c', '#ffffff'], ['#00594f', '#ffffff'], ['#ffc72c', '#00594f']]);
+  // White beside light grey, or on a very light area, wouldn't stand out. There, the other months step back instead.
+  const red = palette('#b8172f', '#c9d5de');
+  assert.deepEqual([red['months-primary'], red['best-primary']], [red['track-primary'], '#c9d5de']);
 });
 test('the calculation matches the approved design', () => {
   const source = readFileSync(new URL('../../docs/design/source/palette.js', import.meta.url), 'utf8');

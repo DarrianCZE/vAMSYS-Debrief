@@ -81,6 +81,15 @@ export function palette(primary, secondary) {
   const field = (area) => mix(area, textOn(area), 0.35);
   const own = (area, other) => (contrast(other, area) >= 3 ? other : textOn(area));
 
+  // Bars on a white slide have the VA's colour that the large shape beside them doesn't have.
+  const shape = button === primary ? primary : darker;
+  const second = shape === primary ? secondary : primary;
+  const bars = contrast(second, WHITE) >= 1.3 ? second : button;
+  // "Busiest month": the best one is white among bars in the VA's other colour. Where that wouldn't stand out, the others step back.
+  const months = (area, other) => (contrast(WHITE, area) >= 1.3 && difference(other, WHITE) >= 0.18 ? [other, WHITE] : [mix(area, textOn(area), 0.35), other]);
+  const [monthsPrimary, bestPrimary] = months(primary, onPrimary);
+  const [monthsSecondary, bestSecondary] = months(secondary, onSecondary);
+
   return {
     primary,
     secondary,
@@ -104,6 +113,14 @@ export function palette(primary, secondary) {
     'on-accent-primary': textOn(onPrimary),
     'accent-secondary': onSecondary,
     'on-accent-secondary': textOn(onSecondary),
+    'bars-white': bars,
+    'on-bars-white': textOn(bars),
+    'months-white': difference(bars, button) >= 0.18 ? bars : mix(WHITE, ink, 0.35),
+    'best-white': button,
+    'months-primary': monthsPrimary,
+    'best-primary': bestPrimary,
+    'months-secondary': monthsSecondary,
+    'best-secondary': bestSecondary,
     'field-white': field(button),
     'field-primary': field(onPrimary),
     'field-secondary': field(onSecondary),

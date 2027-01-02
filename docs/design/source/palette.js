@@ -25,6 +25,16 @@ const contrast = (a, b) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
+// How different two colours look, from 0 to 1 (OKLab). Contrast only compares how light they are.
+const difference = (a, b) => {
+  const [x, y] = [a, b].map((hex) => {
+    const [r, g, b2] = toRgb(hex).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0514 * b2, 0.2119 * r + 0.6807 * g + 0.1074 * b2, 0.0883 * r + 0.2817 * g + 0.63 * b2].map(Math.cbrt);
+    return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+  });
+  return Math.hypot(...x.map((v, i) => v - y[i]));
+};
+
 function palette(primary, secondary) {
   const white = '#ffffff';
   const black = '#000000';
@@ -47,6 +57,14 @@ function palette(primary, secondary) {
   const accentOn = (area, other) => (contrast(area, other) >= 1.3 ? other : textOn(area));
   const onPrimary = accentOn(primary, secondary);
   const onSecondary = accentOn(secondary, primary);
+  // Bars on a white slide have the VA's colour that the large shape beside them doesn't have.
+  const shape = button === primary ? primary : darker;
+  const second = shape === primary ? secondary : primary;
+  const bars = contrast(second, white) >= 1.3 ? second : button;
+  // "Busiest month": the best one is white among bars in the VA's other colour. Where that wouldn't stand out, the others step back.
+  const months = (area, other) => (contrast(white, area) >= 1.3 && difference(other, white) >= 0.18 ? [other, white] : [mix(area, textOn(area), 0.35), other]);
+  const [monthsPrimary, bestPrimary] = months(primary, onPrimary);
+  const [monthsSecondary, bestSecondary] = months(secondary, onSecondary);
   return {
     primary,
     secondary,
@@ -70,6 +88,14 @@ function palette(primary, secondary) {
     'on-accent-primary': textOn(onPrimary),
     'accent-secondary': onSecondary,
     'on-accent-secondary': textOn(onSecondary),
+    'bars-white': bars,
+    'on-bars-white': textOn(bars),
+    'months-white': difference(bars, button) >= 0.18 ? bars : mix(white, ink, 0.35),
+    'best-white': button,
+    'months-primary': monthsPrimary,
+    'best-primary': bestPrimary,
+    'months-secondary': monthsSecondary,
+    'best-secondary': bestSecondary,
   };
 }
 

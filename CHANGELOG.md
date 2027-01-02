@@ -5,6 +5,8 @@ What changed in each version, in plain language for the staff of virtual airline
 ## 0.12.2
 
 - The slide "Activities" said "Taken part" for some tours and rosters that the pilot had completed, while "All activities" showed the tick. This could happen where pilots have to register. Now it also says "Completed" when the pilot's flights cover every leg.
+- Bars on white slides now have your airline's other colour instead of a pale mix, for example on "Airports", "Aircraft" and "Online networks". The same goes for the lines that compare a pilot with the airline.
+- "Busiest month" has bars in your airline's other colour, and the best month is white. Where that would be hard to see with your colours, it looks as before.
 - **Security fixes:** None.
 - **Privacy changes:** None.
 - **Manual steps:** None.

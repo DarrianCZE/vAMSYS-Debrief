@@ -815,8 +815,16 @@ Date fields, drop-down lists and the colour picker are the browser's own, so dat
 
 The README in [design/source/](design/source/README.md), "You and the airline, and the line with a comparison", is binding for every detail. In the app, `field.js` places the aircraft, and `layout.js` measures the texts and makes room.
 
+In `airline.png`, the bars on white slides have their old colour. `bars.png` below replaces it.
+
 - **With the line, a slide starts as high as in its drawing. Without it, it stays as it was.** The drawings of Flights and hours, Distance and Longest flight start 24 to 36 pixels higher than the app, and the boxes of Cargo stand 12 pixels higher.
 - **Not drawn:** a phone on its side. There, the numbers stay large, and the slide scrolls.
+
+### Bars in the airline's colours
+
+![Airports, online networks and distance on white, and the busiest month on every background, in several colours](design/bars.png)
+
+Chosen by the owner on 2 January 2027. Before, bars on white slides and the quiet months were a mix of a VA colour with white or black, which looked like a colour that the airline doesn't have. The rules are in the table of calculated colours below.
 
 ### Approved as built
 
@@ -830,7 +838,7 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 | Guess first | Three large rounded bars as buttons; the right one fills with colour. A wrong answer turns red, unless the red is too similar to one of the VA's colours, such as red, orange, magenta or brown. It then has only its border, as before (owner's decision of 2 January 2027). The text says it in both cases |
 | Activities | One luggage tag for each activity, with a tick if completed |
 | All activities | The number in large, the top activity as a ticket that comes in from the right with its banner, and the kinds below |
-| Busiest month | The month's name across the screen, above twelve bars with one highlighted |
+| Busiest month | The month's name across the screen, above twelve bars with one highlighted. Its colours are in the table below |
 | Records | Two areas split by the curve, like the flights slide |
 | Longest flight | Two airport codes joined by one sweeping arc, with the time below |
 | Smoothest landing | The curve flattens into a runway line beneath the number |
@@ -901,7 +909,9 @@ A VA sets only `primary` and `secondary`. Every other colour is calculated, so a
 | Text on primary, text on secondary | Text on coloured areas | White if its contrast is at least 4.5:1, otherwise ink, otherwise black |
 | Soft | Labels on white | Ink mixed with 20% white |
 | Button | Main button on white | Primary if its contrast with white is at least 3:1, otherwise ink |
-| Track | Unfilled progress bars | The area's colour mixed with 35% of its text colour |
+| Track | Unfilled progress bars, and single cabin windows on white | The area's colour mixed with 35% of its text colour |
+| Bars on white, and text on them | The second and later bars, and the line with a comparison, on a white slide | The VA's colour that the large shape on the slide doesn't have. If its contrast with white is below 1.3:1, the colour of the large shape. Text as on every area |
+| Busiest month | The best month, and the other ones | On a coloured slide: white among bars in the VA's other colour. On white: the button colour among "bars on white". Where the two would look too similar (less than 0.18 apart in OKLab), or white can't be seen on the area (below 1.3:1), the other months get the track colour, and the best one the VA's other colour |
 | Map: land | Land on the globe; the sea is primary | Primary mixed with 16% of its text colour. If text on it would fall below 4.5:1, mixed with 16% of the opposite (black or white) instead |
 | Tint | Calm boxes, locked fields and the chosen option | Ink mixed with 92% white |
 | Line on primary, and text on it | Lines, buttons and symbols on primary in the setup and the console | Secondary if its contrast with primary is at least 3:1, otherwise the text colour on primary |
