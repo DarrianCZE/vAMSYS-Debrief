@@ -6,8 +6,8 @@ Debrief is a self-hosted PHP web app that shows a virtual airline pilot their ye
 
 Phases 1 to 3 (plan, demo mode, real setup, login, queue, live data, console and airline data) are built. Phase 4 (updates and hardening) is nearly done. Development follows `docs/DESIGN.md`, section 11. Note the current phase here as the work moves on.
 
-- **Published:** 0.12.0, on 2 January 2027. The owner updates a live copy in the console. **Prepared:** 0.12.1, which keeps both answers of the consent screen in view.
-- **Waiting for the owner's choice on the design canvas:** the console page "Debug tools" for the check of the vAMSYS API, which is built except for its page, and the picture and text that other apps show for a link to Debrief.
+- **Published:** 0.12.1, on 2 January 2027. The owner updates a live copy in the console. **Prepared:** 0.12.2, in which a tour with a registration counts as completed when every leg was flown.
+- **Waiting for the owner's choice on the design canvas:** the console page "Debug tools" for the check of the vAMSYS API, which is built except for its page; the picture and text that other apps show for a link to Debrief; and the colours of the bars and comparison lines on white slides and of "Busiest month".
 - **Built and approved, but not yet seen by the owner with real flights:** the slides "You and the airline" (with its line on five other slides) and "All activities". Both are off by default.
 - **Owner's decisions to remember:** no tail fins any more (2 January 2027).
 - **Open live tests:** the checklist at the end of `docs/TESTING.md`.

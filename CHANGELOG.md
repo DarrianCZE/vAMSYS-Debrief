@@ -2,6 +2,13 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.12.2
+
+- The slide "Activities" said "Taken part" for some tours and rosters that the pilot had completed, while "All activities" showed the tick. This could happen where pilots have to register. Now it also says "Completed" when the pilot's flights cover every leg.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.12.1
 
 - The buttons "Agree and continue" and "No thanks" are always on the screen now. With a long text or on a small phone, pilots had to scroll to find them, and nothing showed that they could.

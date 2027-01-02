@@ -480,6 +480,23 @@ test('featured activities are compared with the flights, and only the others nee
     same([1, 2, 3, 4, 5, 6], $stats([pirep()], 'UTC', $featured)->featuredQuestions(), 'without airline data, all are asked as before');
     same([6], $stats([pirep(['arrival_id' => 77])], 'UTC', $featured, airline: $airline)->featuredQuestions(), 'what can\'t fit isn\'t asked');
 });
+test('a featured tour with a registration is completed when every leg was flown, whatever vAMSYS calls it', function () use ($activity, $stats): void {
+    $leg = static fn (int $from, int $to): array => ['from' => [$from], 'to' => [$to], 'or' => false];
+    $tour = static fn (array $rule = []): array => [7 => $activity(['kind' => 'tour', 'every_leg' => true, 'registration' => true], $rule + ['legs' => [$leg(1, 2), $leg(2, 3)]])];
+    $both = [pirep(), pirep(['departure_id' => 2, 'arrival_id' => 3])];
+    $entry = ['created_at' => '2026-06-10T14:00:00+00:00', 'updated_at' => '2026-06-10T14:00:00+00:00'];
+    $year = static fn (array $pireps, array $airline, array $progress): YearStats => $stats($pireps, 'UTC', ['activities' => [['id' => 7, 'name' => 'Tour']]], progress: $progress, airline: $airline);
+    $completed = static fn (array $pireps, array $airline, ?string $status): ?bool => $year($pireps, $airline, [7 => ['status' => $status] + $entry])->activities()[0]['completed'] ?? null;
+    foreach ([null, 'in_progress', 'something new'] as $status) {
+        same(true, $completed($both, $tour(), $status), 'every leg was flown');
+        same(false, $completed([pirep()], $tour(), $status), 'one leg is missing');
+        same(false, $completed($both, $tour(['ask' => true]), $status), 'a condition that the flights can\'t answer');
+    }
+    same(true, $completed([pirep()], $tour(), 'completed'), 'vAMSYS knows better');
+    same([7], $year($both, $tour(), [])->featuredQuestions(), 'vAMSYS still has to say whether the pilot was registered');
+    same([], $year($both, $tour(), [])->activities(), 'no progress: not registered');
+    same(true, $year($both, $tour(), [])->participation($tour(), [7], [])['top']['completed'], 'the slide with all activities says the same');
+});
 test('a personal roster counts if it was made in the year and one leg was flown afterwards', function () use ($took): void {
     $roster = static fn (string $made, int $to = 2): array => ['id' => 1, 'details' => [['departure' => ['airport_id' => 1], 'arrival' => ['airport_id' => $to]], ['departure' => ['airport_id' => 8], 'arrival' => ['airport_id' => 9]]], 'created_at' => $made];
     $count = static fn (array ...$rosters): ?array => $took([], [pirep()], [], $rosters);

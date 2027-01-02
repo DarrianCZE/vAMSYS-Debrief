@@ -428,7 +428,8 @@ final class YearStats
             }
             $entry = $this->progress[$activity['id']] ?? null;
             if ($entry !== null && ($this->inYear($entry['created_at'] ?? null) || $this->inYear($entry['updated_at'] ?? null))) {
-                $flown[] = ['name' => $activity['name'], 'completed' => in_array($entry['status'] ?? null, self::DONE, true)];
+                // The status isn't always "completed" after the last leg, so the flights count as well, as on the slide with all activities.
+                $flown[] = ['name' => $activity['name'], 'completed' => $completed === true || in_array($entry['status'] ?? null, self::DONE, true)];
             }
         }
         return $flown;

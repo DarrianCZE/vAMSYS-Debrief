@@ -177,7 +177,7 @@ Confirm these in a live test. Until then, the app must handle either answer.
 8. Whether `landing_rate` can be 0, positive or empty. In two live tests it was always set and negative.
 9. Whether token requests count towards the rate limit. Probably: 98 requests were left after one token request and one call, but another tool of the VA could have used one. Count them until this is certain.
 10. The exact `scope` value for a read-only Operations API token. The documentation lists the scope `ops:read`, but the OpenAPI file says to send `*`. Send `ops:read`, and stop with an error if it is refused. Never fall back to `*`.
-11. The `status` values of activity progress, and which one means completed. The Operations API file uses `completed` as its example.
+11. The `status` values of activity progress, and which one means completed. The Operations API file uses `completed` as its example. After the last leg of a tour it isn't always `completed` or `complete`: in a live test on 2 January 2027, a finished tour was shown as only taken part. Which value vAMSYS sent wasn't seen. So the flights decide as well, where they can.
 12. How the rate limit resets: at a fixed minute or gradually. Both headers do appear on Pilot API responses.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.

@@ -281,7 +281,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Most flown route | The pair with the most flights |
 | Registration | PIREP `aircraft_id` → names file → registration |
 | Aircraft type | PIREP `aircraft_id` → names file → ICAO type code of the fleet. All fleets with the same code count as one type and are shown by the code, never by the name of one fleet. Only a fleet without a code is shown by its name |
-| Activity participation | A flight fits the dates, airports and other conditions of the activity (owner's decision, see "All activities" in section 7). Where a flight can't tell, a registration is needed, or the activity isn't in the airline data: the activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
+| Activity participation | A flight fits the dates, airports and other conditions of the activity (owner's decision, see "All activities" in section 7). Where a flight can't tell, a registration is needed, or the activity isn't in the airline data: the activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count. It is completed if the `status` of the entry says so, or if the flights fit everything and every leg was flown. So the slides "Activities" and "All activities" never disagree about a tour with a registration |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
 | Smoothest landing | The negative `landing_rate` closest to zero that is harder than the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. |
