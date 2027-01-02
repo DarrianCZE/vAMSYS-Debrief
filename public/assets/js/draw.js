@@ -111,6 +111,12 @@ function drawLogo(c, image, style, box) {
     left: box.left + parseFloat(style.paddingLeft), top: box.top + parseFloat(style.paddingTop),
     width: box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), height: box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
   };
+  if (style.objectFit === 'cover') {
+    const fill = Math.max(space.width / image.naturalWidth, space.height / image.naturalHeight);
+    const [width, height] = [space.width / fill, space.height / fill];
+    c.drawImage(image, (image.naturalWidth - width) / 2, (image.naturalHeight - height) / 2, width, height, space.left, space.top, space.width, space.height);
+    return;
+  }
   const scale = Math.min(space.width / image.naturalWidth, space.height / image.naturalHeight);
   const height = image.naturalHeight * scale;
   c.drawImage(image, space.left, space.top + (space.height - height) / 2, image.naturalWidth * scale, height);
@@ -129,6 +135,10 @@ function drawElement(c, element) {
       roundedBox(c, box, style);
       c.fillStyle = style.backgroundColor;
       c.fill();
+    }
+    if (style.overflowX === 'hidden' && parseFloat(style.borderTopLeftRadius) > 0) {
+      roundedBox(c, box, style);
+      c.clip();
     }
     const border = parseFloat(style.borderTopWidth);
     if (border > 0 && style.borderTopStyle === 'solid' && seen(style.borderTopColor)) {

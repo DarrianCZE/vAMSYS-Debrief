@@ -130,18 +130,18 @@ test('landing rates without a minus in config.php are shown with one, and don\'t
 test('slides that are off keep their place', function () use ($registry): void {
     $place = static fn (array $active, array $saved = []): array => Order::complete($active, $saved, $registry->ids());
     $all = $place(Defaults::all()['slides']);
-    same(20, count($all));
+    same(21, count($all));
     same(['distance', 'passengers', 'cargo', 'airports'], array_slice($all, 2, 4), 'passengers and cargo after distance');
-    same(['title', 'networks', 'badges', 'thanks'], array_slice($all, 15, 4), 'networks and badges after the title');
+    same(['title', 'networks', 'badges', 'thanks'], array_slice($all, 16, 4), 'networks and badges after the title');
     same($all, $place(Defaults::all()['slides'], $all), 'a saved order stays');
     $moved = ['badges', ...array_diff($all, ['badges'])];
     same($moved, $place(Defaults::all()['slides'], array_values($moved)));
     same(['summary', 'welcome'], array_values(array_intersect($place(['summary', 'welcome'], $all), ['summary', 'welcome'])), 'what pilots see always wins');
-    same(20, count($place([])));
-    same(20, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
+    same(21, count($place([])));
+    same(21, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
 });
 test('comparisons with the airline are there for every VA, and off by default', function () use ($registry, $valid): void {
-    same(['landing', 'airline', 'title'], array_slice(Order::complete([], [], $registry->ids()), 13, 3), 'right after the smoothest landing');
+    same(['landing', 'airline', 'title'], array_slice(Order::complete([], [], $registry->ids()), 14, 3), 'right after the smoothest landing');
     same(['summary', 'landing', 'airline'], array_slice(Order::complete(['summary', 'landing'], ['summary', 'landing'], ['summary', 'landing', 'airline']), 0, 3), 'also in a list that staff have changed');
     same([false, true], [in_array('airline', Defaults::all()['slides'], true), in_array('airline', $registry->ids(), true)]);
     same(false, Comparisons::areIn($registry->needs(Defaults::all()['slides'])), 'an update changes neither the consent text nor what is loaded');
@@ -202,9 +202,10 @@ test('the consent text names everything the slide with all activities loads', fu
     yes(str_contains($build([Need::Pireps, Need::Participation]), 'your first name, flights, activity progress, activity registrations and personal rosters from vAMSYS'), $build([Need::Pireps, Need::Participation]));
     same(1, substr_count($build([Need::Activities, Need::Participation]), 'activity progress'), 'named once');
     yes(!str_contains($build([Need::Activities]), 'personal rosters'), 'only with that slide');
-    same(['activities', 'participation', 'month'], array_slice(Order::complete([], [], [...$registry->ids(), 'participation']), 9, 3));
+    same(['activities', 'participation', 'month'], array_slice(Order::complete([], [], $registry->ids()), 9, 3));
     $page = ConsolePage::settings(Config::fromArray(['app' => ['demo' => true]])->values, [], 2026);
-    same([], array_filter(array_keys($page['texts']), static fn (string $key): bool => preg_match('/participation|registrations|rosters/', $key) === 1), 'not in the console before the slide is built');
+    yes(isset($page['texts']['participation.heading'], $page['texts']['consent.data.registrations'], $page['texts']['consent.data.rosters']), 'staff can change the texts');
+    yes(!in_array('participation', $page['settings']['slides'] ?? Config::fromArray([])->values['slides'], true), 'off by default');
 });
 test('the comparison says "average" and never ranks anybody', function (): void {
     $texts = Texts::load('en')->all();
@@ -285,7 +286,7 @@ test('the year shown follows the time zone of the VA', function (): void {
     same(2025, $year('2027-01-01T09:59:59Z', 'Pacific/Honolulu'), 'UTC-10');
 });
 test('every slide works, and knows its needs', function () use ($registry, $story): void {
-    same(20, count($registry->ids()));
+    same(21, count($registry->ids()));
     foreach ($registry->ids() as $id) {
         yes(is_file(DEBRIEF_ROOT . "/public/assets/slides/$id.js"), "$id has no drawing");
     }
@@ -321,9 +322,9 @@ test('the privacy policy guide covers everything a slide can load', function () 
     foreach (Need::cases() as $need) {
         yes(isset($lines[$need->name]) && ($lines[$need->name] === '' || str_contains($guide, $lines[$need->name])), "$need->name is missing in docs/PRIVACY-POLICY.md");
     }
-    $extra = ['passengers' => 'Passengers', 'cargo' => 'Cargo', 'badges' => 'Badges', 'activities' => 'Activities'];
+    $extra = ['passengers' => 'Passengers', 'cargo' => 'Cargo', 'badges' => 'Badges', 'activities' => 'Activities', 'participation' => 'All activities'];
     foreach ($registry->ids() as $id) {
-        if (array_intersect(['Bookings', 'Activities', 'Badges'], array_column($registry->get($id)->needs(), 'name')) !== []) {
+        if (array_intersect(['Bookings', 'Activities', 'Participation', 'Badges'], array_column($registry->get($id)->needs(), 'name')) !== []) {
             yes(isset($extra[$id]) && str_contains($guide, "**$extra[$id]**"), "the slide $id is missing in docs/PRIVACY-POLICY.md");
         }
     }

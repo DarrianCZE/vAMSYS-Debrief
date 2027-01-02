@@ -21,8 +21,6 @@ final class ActivitiesFile
     private const LISTS = ['events', 'focus-airports', 'rosters', 'tours', 'slotted-events', 'community-goals', 'community-challenges'];
     private const KINDS = ['Event' => 'event', 'FocusAirport' => 'focus_airport', 'Roster' => 'roster', 'CuratedRoster' => 'curated_roster', 'Tour' => 'tour', 'SlottedEvent' => 'slotted_event', 'CommunityGoal' => 'community_goal', 'CommunityChallenge' => 'community_challenge'];
     private const PAGES = 30;
-    /** Pictures from anywhere else are placeholders. */
-    private const PICTURES = 'https://cdn.vamsys.xyz/';
     /** How many requests the first page of every list needs. */
     public const LEAST = 7;
 
@@ -92,10 +90,10 @@ final class ActivitiesFile
             'community_challenge' => array_map(static fn (mixed $team): array => self::filters(is_array($team) && array_key_exists('filters', $team) ? $team['filters'] ?? [] : null), is_array($entry['teams'] ?? null) && $entry['teams'] !== [] ? array_values($entry['teams']) : [null]),
             default => [self::restrictions($entry['restrictions'] ?? [], self::legs($kind, $entry))],
         };
-        $picture = $entry['image'] ?? null;
+        $picture = $entry['image'] ?? null; // from anywhere else, it is only a placeholder
         return [
             'kind' => $kind, 'name' => $name, 'start' => $start, 'end' => $end, 'leeway' => is_int($entry['time_leeway'] ?? null) ? max(0, min(1440, $entry['time_leeway'])) : 0,
-            'registration' => ($entry['registration_required'] ?? false) === true, 'picture' => is_string($picture) && str_starts_with($picture, self::PICTURES) ? $picture : null,
+            'registration' => ($entry['registration_required'] ?? false) === true, 'picture' => is_string($picture) && Address::isPicture($picture) ? $picture : null,
             // An event is over after one of its routes. A tour or roster needs them all.
             'every_leg' => in_array($kind, ['tour', 'roster', 'curated_roster'], true), 'rules' => $rules,
         ];

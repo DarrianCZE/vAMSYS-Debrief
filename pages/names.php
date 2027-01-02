@@ -9,7 +9,7 @@ declare(strict_types=1);
 PHP_SAPI === 'cli' || exit;
 
 use Debrief\Names\{Download, NamesFile};
-use Debrief\Vamsys\{CurlHttp, Failure};
+use Debrief\Vamsys\{CurlHttp, CurlPictures, Failure};
 use Debrief\Web\App;
 
 defined('DEBRIEF_PAGE') || exit;
@@ -24,7 +24,7 @@ if ($pair === null) {
 $report = static function (int $left) use ($app): void {
     $app->queue()->report($left, time());
 };
-$download = new Download($app->store, $app->get('vamsys.rate_reserve'));
+$download = new Download($app->store, $app->get('vamsys.rate_reserve'), new CurlPictures());
 try {
     for ($step = 0; $step < 1000; $step++) {
         $answer = $download->step(Download::client(new CurlHttp(), $report), $pair[0], $pair[1], $app->today(), $app->year());

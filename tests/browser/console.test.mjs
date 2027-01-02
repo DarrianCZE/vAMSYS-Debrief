@@ -123,7 +123,7 @@ describe('sections', () => {
     await page.until(`${preview} === 'Distance'`);
     await page.key('ArrowDown');
     assert.equal(await page.run(focused), 'Move Distance', 'the focus moves along');
-    assert.equal(await page.run(text('.rows + [role=status]')), 'Distance, place 4 of 20');
+    assert.equal(await page.run(text('.rows + [role=status]')), 'Distance, place 4 of 21');
     await page.key('ArrowUp'); await page.key('ArrowUp');
     assert.deepEqual((await page.run(names)).slice(0, 3), ['Welcome', 'Distance', 'Flights and hours']);
     assert.equal(await page.run(bar), 'dirty');
@@ -133,7 +133,7 @@ describe('sections', () => {
     assert.equal(await page.run(bar), null, 'back at the start: nothing to save');
     await tabTo(page, 'Passengers'); await page.key(' ');
     assert.equal(await page.run(`document.activeElement.getAttribute('aria-checked')`), 'true');
-    assert.equal(await page.run(`[...document.querySelectorAll('.row-number')].map((e) => e.textContent).join(' ')`), '1 2 3 4 Off 5 6 7 8 9 10 11 12 13 Off 14 Off Off 15 16');
+    assert.equal(await page.run(`[...document.querySelectorAll('.row-number')].map((e) => e.textContent).join(' ')`), '1 2 3 4 Off 5 6 7 8 9 Off 10 11 12 13 Off 14 Off Off 15 16');
     await tabTo(page, 'Save'); await page.key('Enter');
     await page.until(`${bar} === 'saved'`);
     assert.equal(await page.run(focused), 'Saved!', 'the button says so and keeps the focus');
@@ -143,7 +143,7 @@ describe('sections', () => {
   test('a slide that needs a line in the privacy policy says so while it is off', async () => {
     const page = await show('slides', WIDE);
     const notes = await page.run(`[...document.querySelectorAll('.row-note')].map((e) => [e.parentElement.querySelector('.row-name').textContent, e.textContent])`);
-    assert.deepEqual(notes.map(([name]) => name).sort(), ['Badges', 'Cargo', 'Passengers', 'You and the airline']);
+    assert.deepEqual(notes.map(([name]) => name).sort(), ['All activities', 'Badges', 'Cargo', 'Passengers', 'You and the airline']);
     for (const [name, note] of notes) assert.match(note, /Your privacy policy must mention (it|them)\.$/, name);
     clean(page);
   });

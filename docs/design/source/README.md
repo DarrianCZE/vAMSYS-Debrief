@@ -12,6 +12,7 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [airline.html](airline.html) | You and the airline. More states are in [airline/](airline) |
 | [comparison/](comparison) | The line with a comparison on five other slides |
 | [comparison.js](comparison.js) | How both make room for long texts |
+| [participation/](participation) | All activities, in every state |
 | [summary.html](summary.html) | Summary |
 | [map.html](map.html) | Map of the year, with [globe.js](globe.js), [map-slide.js](map-slide.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
@@ -182,6 +183,24 @@ The lower area is the accent colour of the background. On white, it is the butto
 **Saved pictures and the PDF** are the same, without the progress bar and the pause button.
 
 Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, in the live previews, with five colour pairs, a very long name and 50% longer texts.
+
+### All activities ([picture](../participation.png))
+
+Approved by the owner on 2 January 2027. All names and the banner are made up.
+
+- **The three backgrounds, and the saved picture:** [Primary background](participation/primary.html) · [White background](participation/white.html) · [Secondary background](participation/secondary.html) · [In the picture of all slides](participation/saved.html)
+- **What can be missing:** [Highlight not completed](participation/taken.html) · [Highlight without a banner](participation/no-picture.html) · [One kind only, without a highlight](participation/no-top.html) · [One kind only: a single tour](participation/one.html)
+- **All nine kinds, long names and long translations:** [All nine kinds](participation/nine.html) · [Very long name](participation/nine-long.html) · [Very long name, no banner](participation/nine-long-none.html) · [Long translation](participation/german.html)
+- **Banners of every shape:** [Very wide, 4 to 1: whole](participation/wide.html) · [3 to 1: whole](participation/three.html) · [16 to 9: whole](participation/tv.html) · [Square: beside the name, whole](participation/square.html)
+- **Sizes:** [Small phone, 320 x 568](participation/small.html) · [Small phone, all nine kinds](participation/small-nine.html) · [Phone on its side: it scrolls](participation/low.html) · [Desktop](participation/desk.html)
+- **Other colours:** [Plum and mint](participation/plum.html) · [Light primary, dark secondary](participation/sky.html) · [Two pale colours](participation/pale.html) · [Two nearly identical colours](participation/same.html)
+
+- **Banner:** it keeps its own shape and is never distorted. Above the name, at least 85% of its height can be seen; what is cut goes equally at the top and bottom. Without the room for that, it stands beside the name, whole. Anything wider than 4 to 1 is cut at the sides.
+- **Without a banner,** the ticket has only the name. Without a highlight, there is no ticket.
+- **One kind only:** its name stands below the number, and there is no list.
+- **From seven kinds on,** the number, the heading and the distances are smaller, so that nine fit.
+- **Stripe at the bottom:** with up to six kinds and no banner, or with one kind only.
+- Nothing moves except the digits of the number.
 
 ### Saving and sharing ([picture](../saving.png))
 

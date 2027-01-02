@@ -6,7 +6,7 @@ namespace Debrief\Visit;
 
 use Closure;
 use DateTimeZone;
-use Debrief\Names\{ActivitiesFile, FiguresFile, NamesFile};
+use Debrief\Names\{ActivitiesFile, Banners, FiguresFile, NamesFile};
 use Debrief\Slides\{Need, Registry, SlideContext, Story};
 use Debrief\Stats\YearStats;
 use Debrief\Vamsys\{Client, Http, PilotApi};
@@ -57,6 +57,9 @@ final readonly class Visit
 
         $stats = new YearStats($data['pireps'], $year, $names, $timezone, $settings, $data['bookings'], $data['progress'], $data['badges'], $activities);
         $participation = $all ? $stats->participation($activities, $data['registered'], $data['rosters'], $data['answers']) : null;
+        if (isset($participation['top'])) {
+            $participation['top']['picture'] = Banners::read($app->store, $participation['top']['picture']);
+        }
         $context = new SlideContext($data['first_name'], $year, $settings, $names, static fn (array $items): array => (new Randomizer())->shuffleArray($items), FiguresFile::read($app->store, $year), $participation);
         return ['first_name' => $data['first_name'], 'year' => $year, 'slides' => Story::build(Registry::standard(), $settings['slides'], $stats, $context)];
     }

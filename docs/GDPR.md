@@ -44,6 +44,8 @@ Staff can download airports, fleets, aircraft, the airline's activities and a fe
 
 **The activities** are events, tours and the like, with their dates and conditions, not who took part. Pilots can also make personal rosters. vAMSYS mixes them into its general list of activities, so Debrief never downloads that list, only the separate ones without them. Whether a pilot took part is worked out during their own visit, from flights they have agreed to, and isn't saved. In the console, staff choose the featured activities from a list with their kinds, names and dates. It contains nothing about pilots.
 
+**The banners** of the activities are downloaded by our server, together with the lists. The pilot's browser never contacts the picture server, so nobody else learns who opens Debrief. A pilot gets the one banner of their slide inside the slide's data. It has no address of its own, because the log of the web server would then show who took part in what.
+
 **The totals** are the number of accepted PIREPs in the year, the average landing rate, the flight time, the distance, the passengers and the cargo, for the comparisons with the airline. vAMSYS calculates them; Debrief never receives the flights or pilots behind them. Nothing else of the answers is kept, and of the number of pilots only whether it is large enough.
 
 **An average of few people can reveal one of them.** In an airline with two pilots, each could work out the other's figures. So nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. VAs can't change these limits. Rankings, percentiles and positions stay out: they would need the data of pilots who never agreed.

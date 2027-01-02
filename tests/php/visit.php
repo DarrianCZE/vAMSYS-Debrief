@@ -152,7 +152,7 @@ $airline = static function () use ($pages): array {
     }
     return $answers;
 };
-$step = static fn (Debrief\Store\Store $store, FakeHttp $http): array => (new Download($store, 20))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05', 2026);
+$step = static fn (Debrief\Store\Store $store, FakeHttp $http): array => (new Download($store, 20, new FakePictures()))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05', 2026);
 test('the airline data: complete lists, only the fields we need, read-only', function () use ($airline, $step): void {
     $store = temporaryStore();
     $http = new FakeHttp($airline());
@@ -417,7 +417,7 @@ test('a large airline gets its activities, too: the download waits for free requ
             $http->remaining = $remaining;
             return $list($r);
         };
-        return (new Download($store, 20))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05', 2026);
+        return (new Download($store, 20, new FakePictures()))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05', 2026);
     };
     $answer = $run(20);
     same([false, 20, null], [$answer['done'], $answer['wait'], ActivitiesFile::read($store, 2026)]);

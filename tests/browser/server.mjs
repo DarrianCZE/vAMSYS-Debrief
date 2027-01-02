@@ -34,7 +34,7 @@ async function runPhp(args, env = {}, path = '') {
  * copy, together with the rule that addresses start with https://.
  */
 const CHANGES = (fake) => [
-  ['src/Vamsys/Address.php', "'https://vamsys.io'", `'${fake.replace(/\/$/, '')}'`], ['src/Vamsys/Address.php', 'CURLPROTO_HTTPS', 'CURLPROTO_HTTP'],
+  ['src/Vamsys/Address.php', "'https://vamsys.io'", `'${fake.replace(/\/$/, '')}'`], ['src/Vamsys/Address.php', 'CURLPROTO_HTTPS', 'CURLPROTO_HTTP'], ['src/Vamsys/Address.php', "'https://cdn.vamsys.xyz/'", `'${fake}pictures/'`],
   ['src/Config/Config.php', "SECURE = 'https://'", "SECURE = 'http'"], ['public/assets/js/ui.js', "value.startsWith('https://')", "value.startsWith('http')"],
 ];
 

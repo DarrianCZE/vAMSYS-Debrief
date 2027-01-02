@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Debrief\Names;
 
 use Debrief\Store\Store;
-use Debrief\Vamsys\{Address, Client, Failure, PilotApi, Request, Response};
+use Debrief\Vamsys\{Address, Client, Failure, PilotApi, Pictures, Request, Response};
 
 /**
  * Downloads the complete lists of airports, fleets and aircraft, and then the airline's totals and
- * activities of the year, in short steps, so that shared hosts don't stop it. Every step gets its own token,
+ * activities of the year with their pictures, in short steps, so that shared hosts don't stop it. Every step gets its own token,
  * because tokens are never saved.
  */
 final readonly class Download
@@ -19,8 +19,10 @@ final readonly class Download
     private const WAIT = 20;
     /** So often the lists of activities are started again when other tools need the requests. */
     private const TRIES = 5;
+    /** After an interruption of so many seconds, everything is loaded again. */
+    private const FRESH = 3600;
 
-    public function __construct(private Store $store, private int $reserve)
+    public function __construct(private Store $store, private int $reserve, private Pictures $pictures)
     {
     }
 
@@ -64,8 +66,12 @@ final readonly class Download
     public function step(Client $client, int $id, #[\SensitiveParameter] string $secret, string $today, int $year): array
     {
         return $this->store->alone('names-run', function () use ($client, $id, $secret, $today, $year): array {
-            $token = self::token($client, $id, $secret);
             $work = $this->store->read('names-download');
+            if (is_int($work['extras'] ?? null) && abs(time() - $work['extras']) < self::FRESH) {
+                return $this->banners($work, $year, microtime(true) + self::SECONDS);
+            }
+            $work = isset($work['extras']) ? null : $work;
+            $token = self::token($client, $id, $secret);
             if (!is_array($work['airports'] ?? null) || !is_array($work['fleets'] ?? null) || !is_array($work['aircraft'] ?? null) || !is_int($work['fleet'] ?? null)) {
                 $work = ['stage' => 'airports', 'cursor' => null, 'fleet' => 0, 'airports' => [], 'fleets' => [], 'aircraft' => []];
             }
@@ -81,16 +87,31 @@ final readonly class Download
             if ($work['stage'] === 'done') {
                 // First the names: whatever happens to the totals, these are safe.
                 $this->finish($work, $today);
-                if ($client->remaining() === null || $client->remaining() >= $this->reserve + 2 + ActivitiesFile::LEAST) {
-                    if ($this->extras($client, $token, $year, $work) || $work['tries'] >= self::TRIES) {
-                        return ['done' => true];
-                    }
+                if (($client->remaining() === null || $client->remaining() >= $this->reserve + 2 + ActivitiesFile::LEAST)
+                    && ($this->extras($client, $token, $year, $work) || $work['tries'] >= self::TRIES)
+                ) {
+                    return $this->banners(['extras' => time()], $year, $end);
                 }
                 $wait = self::WAIT;
             }
             $this->store->write('names-download', $work);
             return ['done' => false, 'wait' => $wait] + self::progress($work);
         }) ?? ['done' => false, 'wait' => self::WAIT];
+    }
+
+    /** The pictures come last, in steps of their own. They need neither a token nor requests to vAMSYS. @param array<string, mixed> $work @return array<string, mixed> */
+    private function banners(array $work, int $year, float $end): array
+    {
+        $work['failed'] = is_array($work['failed'] ?? null) ? $work['failed'] : [];
+        $activities = ActivitiesFile::read($this->store, $year);
+        // Without the activities, the old pictures stay, too.
+        $progress = $activities === null ? null : Banners::load($this->store, $this->pictures, $activities, $work['failed'], $end);
+        if ($progress === null) {
+            $this->store->delete('names-download');
+            return ['done' => true];
+        }
+        $this->store->write('names-download', $work);
+        return ['done' => false, 'wait' => 0, 'label' => "Banners: $progress[0] of $progress[1]", 'progress' => $progress];
     }
 
     /** The totals and the activities are extras. If they can't be loaded, the download is still complete, and older ones stay. @return bool false if it has to wait for free requests */

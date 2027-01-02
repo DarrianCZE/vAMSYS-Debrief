@@ -10,6 +10,7 @@ const WHILE_ON = 'Turn Debrief off to change this. Pilots agree to a text that d
 const IN_FILE = 'Set in config.php';
 const fileBox = () => box('locked', ['These settings come from the file ', h('strong', null, 'custom/config.php'), '. Change them there.']);
 const SLIDE_NOTES = {
+  participation: 'Also loads registrations and personal rosters. Your privacy policy must mention them.',
   passengers: 'Also loads the bookings. Your privacy policy must mention them.',
   cargo: 'Also loads the bookings. Your privacy policy must mention them.',
   badges: 'Also loads the pilot profile. Your privacy policy must mention it.',

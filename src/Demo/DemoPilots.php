@@ -128,6 +128,22 @@ final class DemoPilots
         return $id === 'jo' ? null : new AirlineYear($year, 12432, -254.0, true, seconds: 89_200_000, distance: 8_701_000, passengers: 1_225_000, cargo: 24_000_000);
     }
 
+    /** Every kind of activity the pilot took part in. @return array<string, mixed>|null */
+    public static function participation(string $id): ?array
+    {
+        $kinds = static fn (array $counts, string $more = ''): array => array_map(static fn (string $kind, int $count): array => ['kind' => $kind, 'count' => $count, 'more' => $kind === $more], array_keys($counts), $counts);
+        $file = DEBRIEF_ROOT . '/public/' . DEBRIEF_ASSETS . '/demo/banner.svg';
+        $banner = ['src' => 'data:image/svg+xml;base64,' . base64_encode((string) @file_get_contents($file)), 'width' => 1800, 'height' => 1200];
+        return match ($id) {
+            'jo' => null,
+            'max' => ['kinds' => $kinds(['event' => 96, 'focus_airport' => 31, 'tour' => 18, 'roster' => 12, 'personal_roster' => 11, 'community_challenge' => 8, 'curated_roster' => 6, 'slotted_event' => 4, 'community_goal' => 1], 'roster'),
+                'top' => ['name' => 'Around the Northern Lights and the Midnight Sun Challenge', 'completed' => false, 'picture' => $banner]],
+            'robin' => ['kinds' => $kinds(['personal_roster' => 4]), 'top' => null],
+            'sam' => ['kinds' => $kinds(['event' => 3, 'tour' => 1]), 'top' => ['name' => 'Bush Trip', 'completed' => true, 'picture' => null]],
+            default => ['kinds' => $kinds(['event' => 12, 'tour' => 5, 'focus_airport' => 3, 'roster' => 2, 'community_goal' => 1]), 'top' => ['name' => 'Summer Island Tour', 'completed' => true, 'picture' => $banner]],
+        };
+    }
+
     /** Settings a demo VA would have. @return array<string, mixed> */
     public static function settings(): array
     {

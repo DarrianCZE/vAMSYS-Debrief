@@ -84,6 +84,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Figures of the airline for one year: the year, accepted PIREPs, average landing rate, flight time, distance, passengers, cargo, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
 | Shape of the vAMSYS API: names and types of fields, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
 | Activities of the airline in one year: kind, name, dates, conditions and address of the banner; and which of them flights alone can answer | `var/activities.php` and `var/activity-costs.php` on the server | The next download; contains no pilot data |
+| Banners of the airline's activities, as small copies, and which ones failed in a running download | `var/` on the server | A download in which no activity of the year uses them any more; contains no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
 | Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
@@ -197,6 +198,12 @@ Only these may be called, and nothing else on the internet.
 | Signed information and signature of a newer release | 2, right after the list, and only if there is one |
 | Signed information, signature and ZIP of one release | 3, only when staff start an update or a rollback |
 
+**For the banners, from our server to the picture server of vAMSYS** (`cdn.vamsys.xyz`). No pilot data and no token, never because of a visit, and they don't count for the limit below.
+
+| Call | Count |
+|---|---|
+| The banner of an activity of the year | 1 for each new one, when staff download the airline data, at most 300 |
+
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
 
 - **Send our own `User-Agent`** with every request, also to `/oauth/token`: `Debrief/` and the version, without any details of the VA. vAMSYS blocks the default names of some libraries.
@@ -307,6 +314,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 6 | Guess first | "Which aircraft did you fly most?" with up to 3 answers | Skipped |
 | 7 | Aircraft | Top 3 types and top 3 registrations with their type codes, with flight counts | Skipped |
 | 8 | Activities | Featured activities flown, and whether completed | Works |
+| – | All activities (off by default) | How many activities of every kind, and the top one with its banner | Skipped |
 | 9 | Busiest month | Month and number of flights | Works |
 | 10 | Records | Most flights in one day, longest run of flying days | Works |
 | 11 | Longest flight | Time, distance and airports | Works without the airports |
@@ -365,9 +373,11 @@ Needs at least 5 flights; otherwise skip the slide.
 - **Shuttle Star:** a flight back to its departure airport is no route, but stays in the total.
 - **Feather Touch:** the share is of the landings that count, not of all flights. Negative rates harder than `landing_above_fpm` count. −149 is softer than −150, and −150 isn't.
 
-### All activities (planned)
+### All activities
 
-Requested by the owner: besides the featured activities, a slide with every kind of vAMSYS activity and how many the pilot took part in: events, focus airports, tours, rosters, curated rosters, personal rosters, community goals, community challenges and slotted events. Kinds without one aren't shown. The top activity appears with its banner, if it has one. Not built yet, because of these facts:
+![All activities: normal, all nine kinds, without a banner, one kind, small phones and other colours](design/participation.png)
+
+The slide `participation`, right after the featured activities and off by default (owner's wish; the design was approved on 2 January 2027). Besides the featured activities, it is a slide with every kind of vAMSYS activity and how many the pilot took part in: events, focus airports, tours, rosters, curated rosters, personal rosters, community goals, community challenges and slotted events. Kinds without one aren't shown. The top activity appears with its banner, if it has one. The look of every state is in [design/source/](design/source/README.md).
 
 - **How it is counted (owner's decision):** staff download the activities once with the airline data. They aren't about people and don't change any more, so they stay on the server. During a visit, Debrief compares them with the pilot's flights, which are loaded anyway, and counts every activity that fits. It doesn't ask vAMSYS about each one: that would be one request per activity, and all VA tools together have 100 a minute.
 - **One flight that fits is enough** to have taken part. With legs, the activity is completed when every leg was flown.
@@ -386,10 +396,11 @@ Requested by the owner: besides the featured activities, a slide with every kind
 - **Conditions that can't be checked** differ from airline to airline. Only for those activities, and only if everything else fits, a visit asks vAMSYS with `GET /activities/{id}/progress`: at most 10, those with the latest flights first. If there are more, the number of that kind is marked with `more`, so that it can be shown as "12+". The same goes for conditions that can't be read, for example after a change of vAMSYS.
 - **The top activity** is a completed one with the most legs, otherwise the one with the most flown legs, then the latest. Personal rosters are only counted: they have no name or banner of the airline.
 - **A personal roster counts** if it was made in the year and at least one of its legs was flown afterwards.
-- **Built, and not visible yet:** the download (`ActivitiesFile.php`) and the counting (`Participation.php`). The same counting is used for the featured activities, which saves most of their requests. Loading the registrations, personal rosters and the few answers is built, too, with the consent text that the owner approved, but it happens only while the slide is on. Still missing are the slide (ID `participation`, right after the featured activities) and the banners.
+- **Only while the slide is on,** a visit loads the registrations, the personal rosters and the few answers, and the consent text says so. The counting in `Participation.php` is also used for the featured activities, which saves most of their requests.
 - Only the separate lists of each kind are downloaded, never the general list `GET /activities`: it also has the personal rosters of other pilots.
 - It is unverified whether registrations and personal rosters stay after they were flown, and whether vAMSYS counts a flight on the same airports with another route.
-- Banners are on another server. The browser must not load them from there, because that server would learn who opens Debrief. So our server would download them together with the list.
+- **Banners** (`Banners.php`) are on the picture server of vAMSYS. The browser must not load them from there, because that server would learn who opens Debrief. So our server downloads them with the airline data, in steps of their own after everything else. They need PHP's gd extension; without it, or if one fails, the slide has no banner. Each is drawn again, at most 1098 pixels wide or high. At most 300 are kept, those of the latest activities, and those that no activity uses any more are deleted. A banner that was loaded once isn't loaded again, so a changed picture is noticed only under a new address.
+- **A pilot gets the banner as part of the slide's data,** never with an address of its own. Otherwise the log of the web server would show which pilot took part in which activity.
 
 ### You and the airline
 
@@ -818,6 +829,7 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 | Airports | The number visited, the main base as a large airport sign, and the top 3 as the bars of the aircraft slide |
 | Guess first | Three large rounded bars as buttons; the right one fills with colour. A wrong answer turns red, unless the red is too similar to one of the VA's colours, such as red, orange, magenta or brown. It then has only its border, as before (owner's decision of 2 January 2027). The text says it in both cases |
 | Activities | One luggage tag for each activity, with a tick if completed |
+| All activities | The number in large, the top activity as a ticket that comes in from the right with its banner, and the kinds below |
 | Busiest month | The month's name across the screen, above twelve bars with one highlighted |
 | Records | Two areas split by the curve, like the flights slide |
 | Longest flight | Two airport codes joined by one sweeping arc, with the time below |

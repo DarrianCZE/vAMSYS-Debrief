@@ -63,6 +63,9 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Registrations are needed where the activity asks for one; personal rosters only with a flown leg
 - Several pages, an endless list, and a list that fails: older activities stay, and never a part as the whole
 - The general list with the personal rosters of other pilots is never downloaded
+- Every state of the design on a phone, a small phone, a phone on its side and a desktop: nothing is cut off, and at least 85% of a banner is seen, or all of it beside the name
+- Banners: only from the picture server, without a token; wrong, broken and huge files, and a file that hides something; known ones aren't loaded again and old ones go; an interrupted download continues
+- A visit loads no banner, and the browser asks only our own server
 
 **Check of the vAMSYS API**
 - A missing field, another type, a new field and a new word are found, and reported once; a small or empty sample is no change
@@ -298,6 +301,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
+- [ ] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS. Do the banners appear, and how long does the download take?
 - [ ] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the five lines. Is the longer flight time believable?
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background

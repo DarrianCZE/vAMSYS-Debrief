@@ -1,5 +1,7 @@
 // The real staff console, with a made-up vAMSYS behind the server.
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
 import { open, servers, slideId, start, text } from './helpers.mjs';
 import { GD } from './server.mjs';
@@ -316,7 +318,36 @@ describe('inside', () => {
     await pilot.key('ArrowRight');
     assert.match(await pilot.run(text('.slide')), /You took part in 2 activities.*Summer Island Tour.*Northern Lights/s);
     await pilot.key('ArrowRight');
-    assert.deepEqual(JSON.parse(await pilot.run(text('.joined'))), { kinds: [{ kind: 'event', count: 2, more: false }, { kind: 'roster', count: 1, more: false }], top: { name: 'Flown', completed: true, picture: null } });
+    assert.deepEqual(await pilot.run(`[...document.querySelectorAll('.joined > :is(p, h1), .ticket-label, .ticket-name, .joined-kinds li')].map((e) => e.textContent)`), ['3', 'activities joined', 'Your highlight', 'Flown', '2Events', '1Roster']);
+    own(pilot);
+  });
+  test('banners come with the airline data, and a pilot gets one without an address of its own', { skip: GD ? false : 'PHP’s gd extension isn’t installed' }, async () => {
+    const s = servers.compared;
+    reset('compared');
+    // Known banners aren't loaded again.
+    const banners = () => readdirSync(join(s.app, 'var')).filter((file) => file.startsWith('banner-')).map((file) => file.slice(0, -4));
+    s.forget('activities', 'activity-costs', ...banners());
+    s.store('settings', { slides: ['welcome', 'participation', 'summary'] });
+    s.store('secret', { client: 57, secret: 'OPS-SECRET-VALUE', saved: '2027-01-01' });
+    const page = await inside('compared');
+    await page.run(press('Download now'));
+    await page.until(`${message}.includes('You no longer need the secret')`, 20000);
+    const pictures = () => s.asked().filter(({ path }) => path.startsWith('/pictures/'));
+    assert.deepEqual(pictures().map(({ path, token: sent, agent }) => [path, sent, agent.startsWith('Debrief/')]), [['/pictures/focus.png', '', true]]);
+    own(page);
+    s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` });
+    const pilot = await open('compared', '');
+    await pilot.until(`document.querySelector('[data-screen=consent]') !== null`);
+    await pilot.run(press('Agree and continue'));
+    await pilot.until(`document.querySelector('#yes') !== null`);
+    await pilot.run(`document.querySelector('#yes').click()`);
+    await pilot.until(`${slideId} === 'welcome'`);
+    await pilot.key('ArrowRight');
+    await pilot.until(`document.querySelector('.ticket-picture')?.complete`);
+    assert.deepEqual(await pilot.run(`(() => { const i = document.querySelector('.ticket-picture'); return [i.src.slice(0, 23), i.naturalWidth, i.naturalHeight, document.querySelector('.ticket-name').textContent]; })()`), ['data:image/jpeg;base64,', 1098, 732, 'Focus on Northport']);
+    assert.equal(pictures().length, 0, 'a visit loads no picture');
+    assert.equal(banners().length, 1);
+    assert.ok(pilot.requests.every((url) => !/pictures|cdn/.test(url)), 'the browser asks only our server');
     own(pilot);
   });
   test('logos are uploaded, checked and shown, also to pilots', { skip: GD ? false : 'PHP’s gd extension isn’t installed' }, async () => {

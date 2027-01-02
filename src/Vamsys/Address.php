@@ -12,6 +12,9 @@ final class Address
     public const PILOT = '/api/v3/pilot';
     public const OPERATIONS = '/api/v3/operations';
 
+    /** Pictures of activities. They are loaded by staff with the airline data, never during a visit. */
+    public const PICTURES = 'https://cdn.vamsys.xyz/';
+
     /**
      * Everything Debrief may ask for, see docs/DESIGN.md, section 5. The token of the Operations API
      * could read the data of every pilot, so a path that isn't here is never sent, whoever asks for it.
@@ -24,5 +27,10 @@ final class Address
     public static function isAllowed(string $path): bool
     {
         return preg_match(self::ALLOWED, $path) === 1;
+    }
+
+    public static function isPicture(string $address): bool
+    {
+        return preg_match('#^' . preg_quote(self::PICTURES, '#') . '[A-Za-z0-9._/%+?&=~,-]{1,500}$#D', $address) === 1 && !str_contains($address, '..');
     }
 }

@@ -9,7 +9,7 @@ import { arrowIcon, button } from './ui.js';
 
 export const SLIDE_NAMES = {
   welcome: 'Welcome', flights: 'Flights and hours', distance: 'Distance', passengers: 'Passengers', cargo: 'Cargo', airports: 'Airports', map: 'Map of the year', guess: 'Guess first',
-  aircraft: 'Aircraft', activities: 'Activities', month: 'Busiest month', records: 'Records', longest: 'Longest flight', landing: 'Smoothest landing', airline: 'You and the airline', title: 'Pilot title',
+  aircraft: 'Aircraft', activities: 'Activities', participation: 'All activities', month: 'Busiest month', records: 'Records', longest: 'Longest flight', landing: 'Smoothest landing', airline: 'You and the airline', title: 'Pilot title',
   networks: 'Online networks', badges: 'Badges', thanks: 'Thank you', summary: 'Summary',
 };
 /** Slide => the value with its comparison, which pilots only see while the slide "You and the airline" is on. */

@@ -129,7 +129,7 @@ test('every text with the name has a version without it', () => {
 const slideFolder = new URL('../../public/assets/slides/', import.meta.url);
 const tones = Object.fromEntries(readdirSync(slideFolder).map((file) => [file.slice(0, -3), { tones: readFileSync(new URL(file, slideFolder), 'utf8').match(/tones: \[(.*?)\]/)[1].split(', ').map((tone) => tone.slice(1, -1)) }]));
 test('two neighbouring slides never have the same background, whichever are skipped', () => {
-  const order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'month', 'records', 'longest', 'landing', 'airline', 'title', 'networks', 'badges', 'thanks', 'summary'];
+  const order = ['welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'participation', 'month', 'records', 'longest', 'landing', 'airline', 'title', 'networks', 'badges', 'thanks', 'summary'];
   assert.equal(order.length, Object.keys(tones).length);
   for (let mask = 1; mask < 2 ** order.length; mask += 7) {
     const ids = order.filter((_, i) => mask & (1 << i));

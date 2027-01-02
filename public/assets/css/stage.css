@@ -268,6 +268,33 @@
 .button.is-accent { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .button.is-outline { min-height: 48px; border-color: var(--fg); background: transparent; color: var(--fg); font-size: max(16px, var(--u) * 17); font-weight: 700; }
 
+/* All activities. The ticket comes in from the right edge. */
+.joined-heading { margin-top: calc(var(--u) * 12); font-size: max(18px, var(--u) * 32); line-height: 1.1; font-weight: 800; }
+.is-many .joined-heading { font-size: max(18px, var(--u) * 28); }
+.body > .ticket { --room: calc(100cqw - var(--u) * 24); flex: 0 0 auto; display: flex; flex-direction: column; margin: calc(var(--u) * 30) calc(var(--u) * -24) 0 0; border-radius: calc(var(--u) * 20) 0 0 calc(var(--u) * 20); background: var(--accent); color: var(--on-accent); overflow: hidden; }
+.is-many > .ticket { margin-top: calc(var(--u) * 22); }
+.ticket-text { flex: none; min-width: 0; min-height: calc(var(--u) * 76); display: flex; align-items: center; gap: calc(var(--u) * 14); padding: calc(var(--u) * 20) calc(var(--u) * 24) calc(var(--u) * 20) calc(var(--u) * 22); }
+.ticket-words { flex: 1; min-width: 0; }
+.ticket-label { font-size: max(14px, var(--u) * 15); line-height: 1.2; font-weight: 700; }
+.ticket-name { margin-top: calc(var(--u) * 3); font-size: max(15px, var(--u) * 24); line-height: 1.1; font-weight: 800; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.is-long .ticket-name { font-size: max(15px, var(--u) * 20); }
+.ticket-tick { flex: none; width: calc(var(--u) * 40); }
+.ticket-tick .line-accent { stroke-width: 5; }
+/* At least 85% of the height of the banner can be seen. */
+.body > .ticket.has-picture { --tall: calc(var(--room) / var(--shape)); flex: 0 1 auto; min-height: calc(var(--tall) * 0.85 + var(--u) * 76); }
+.ticket-picture { flex: 0 1 var(--tall); min-height: calc(var(--tall) * 0.85); width: 100%; object-fit: cover; }
+.has-picture .ticket-text { padding-block: calc(var(--u) * 12); }
+.body > .ticket.is-beside { flex: none; flex-direction: row; min-height: 0; }
+.is-beside .ticket-picture { flex: none; align-self: center; width: min(var(--room) * 0.46, var(--u) * 150 * var(--shape)); min-height: 0; aspect-ratio: var(--shape); }
+.is-beside .ticket-text { flex: 1; gap: calc(var(--u) * 10); padding: calc(var(--u) * 10) calc(var(--u) * 20) calc(var(--u) * 10) calc(var(--u) * 14); }
+.is-beside .ticket-name { font-size: max(15px, var(--u) * 21); }
+.is-beside.is-long .ticket-name { font-size: max(15px, var(--u) * 17); }
+.joined-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 20) calc(var(--u) * 14); margin-top: calc(var(--u) * 32); }
+.is-many .joined-kinds { row-gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 22); }
+.joined-kinds strong { display: block; font-size: calc(var(--u) * 36); line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
+.is-many .joined-kinds strong { font-size: calc(var(--u) * 32); }
+.joined-kinds span { display: block; margin-top: calc(var(--u) * 4); font-size: max(14px, var(--u) * 15); line-height: 1.15; font-weight: 600; hyphens: auto; }
+
 /* "Keep your Debrief" */
 .panel-layer { z-index: 3; color: var(--ink); }
 .panel-shade { position: absolute; inset: 0; background: var(--ink); opacity: 0.72; }

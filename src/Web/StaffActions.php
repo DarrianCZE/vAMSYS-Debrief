@@ -8,12 +8,12 @@ use Debrief\Config\Editor;
 use Debrief\Look\{Logo, Look};
 use Debrief\Names\{ActivitiesFile, Download};
 use Debrief\Setup\{Checks, SetupCode};
-use Debrief\Vamsys\{Client, CurlHttp, Failure, Http, PilotApi};
+use Debrief\Vamsys\{Client, CurlHttp, CurlPictures, Failure, Http, PilotApi, Pictures};
 
 /** Everything the console can do. Each action is checked here, whatever the page shows. */
 final readonly class StaffActions
 {
-    public function __construct(private App $app, private Http $http = new CurlHttp())
+    public function __construct(private App $app, private Http $http = new CurlHttp(), private Pictures $pictures = new CurlPictures())
     {
     }
 
@@ -257,7 +257,7 @@ final readonly class StaffActions
         $pair = $app->secret()->reveal() ?? Api::refuse(400);
         Api::allowTime(90);
         try {
-            $answer = (new Download($app->store, $app->get('vamsys.rate_reserve')))->step(Download::client($this->http, $this->report(...)), ...[...$pair, $app->today(), $app->year()]);
+            $answer = (new Download($app->store, $app->get('vamsys.rate_reserve'), $this->pictures))->step(Download::client($this->http, $this->report(...)), ...[...$pair, $app->today(), $app->year()]);
         } catch (Failure $failure) {
             return ['airline' => ['state' => $failure->reason === 'refused' ? 'refused' : 'silent'] + $app->airline()];
         }

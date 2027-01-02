@@ -55,6 +55,18 @@ if (isset($plan['fail'][$path])) {
 if (!str_starts_with($log['agent'], 'Debrief/')) {
     $answer(403, '<html>error 1010</html>', 'text/html');
 }
+if (preg_match('~^/pictures/(.+)$~', $path, $m)) {
+    // The picture server is another one, so it must never get a token.
+    $log['token'] === '' || $answer(400, 'A token was sent.', 'text/plain');
+    if ($m[1] !== 'focus.png') {
+        $answer(404, 'Not found.', 'text/plain');
+    }
+    $image = imagecreatetruecolor(1800, 1200);
+    imagefill($image, 0, 0, (int) imagecolorallocate($image, 20, 90, 160));
+    header('Content-Type: image/png');
+    imagepng($image);
+    exit;
+}
 if ($path === '/oauth/token') {
     if (($_POST['grant_type'] ?? '') === 'client_credentials') {
         ($_POST['scope'] ?? '') === 'ops:read' && ($_POST['client_secret'] ?? '') === 'OPS-SECRET-VALUE' ? $answer(200, ['token_type' => 'Bearer', 'expires_in' => 86400, 'access_token' => 'OPS-TOKEN']) : $answer(400, ['error' => 'invalid_client']);
@@ -91,7 +103,7 @@ if ($operations) {
     }
     if (preg_match('~^/activities/[a-z-]+$~', $short)) {
         $year = (int) date('Y') - 1;
-        $pages($short !== '/activities/focus-airports' ? [] : [['id' => 301, 'type' => 'FocusAirport', 'name' => 'Focus on Northport', 'airport_id' => 502, 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'restrictions' => ['networks' => null], 'registration_required' => false, 'description' => 'EXTRA-FIELD']]);
+        $pages($short !== '/activities/focus-airports' ? [] : [['id' => 301, 'type' => 'FocusAirport', 'name' => 'Focus on Northport', 'airport_id' => 502, 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'restrictions' => ['networks' => null], 'registration_required' => false, 'image' => "http://$_SERVER[HTTP_HOST]/pictures/focus.png", 'description' => 'EXTRA-FIELD']]);
     }
     if (preg_match('~^/fleet/(\d+)/aircraft$~', $short, $m)) {
         $aircraft = array_filter($own('aircraft'), static fn (array $a): bool => $a['fleet_id'] === (int) $m[1]);
