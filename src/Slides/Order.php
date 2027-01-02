@@ -9,7 +9,7 @@ final class Order
 {
     /** The order of a new installation. */
     public const STANDARD = [
-        'welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities',
+        'welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities', 'participation',
         'month', 'records', 'longest', 'landing', 'airline', 'title', 'networks', 'badges', 'thanks', 'summary',
     ];
 

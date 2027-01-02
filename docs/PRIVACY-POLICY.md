@@ -43,6 +43,7 @@ What Debrief loads depends on the slides that are on. The consent screen changes
 | **Activities** | Progress in the activities you listed | Keep the line "Activities" |
 | **Passengers** or **Cargo** | Completed bookings | "**Bookings:** We also receive your completed bookings, to show how many passengers or how much cargo you carried." |
 | **Badges** | Badges. vAMSYS asks for permission to read the pilot profile | "**Badges:** We also ask vAMSYS for access to your pilot profile, and use it only to load the badges you have earned." |
+| **All activities** | Registrations, personal rosters, and progress in some activities | "**All activities:** We also receive your registrations for activities, your personal rosters and your progress in some activities, to show how many you took part in." |
 | **You and the airline** | Nothing more about the pilot | "**Comparison:** We compare your average landing rate and your number of flights with the totals of our whole airline. We don't use or show the data of any other single pilot." |
 | **Online networks** | Nothing more: the network is part of each flight | Optional: add "online network" to the examples of flight data |
 | A slide of your own in `custom/slides/` | Whatever it asks for | Describe that data, and have the slide checked first |
@@ -80,7 +81,7 @@ Change the policy **first**, then Debrief.
 
 | You want to | In the policy |
 |---|---|
-| Switch on Passengers, Cargo, Badges or You and the airline, or add activities | Add the line from section 2 |
+| Switch on Passengers, Cargo, Badges, All activities or You and the airline, or add activities | Add the line from section 2 |
 | Switch such a slide off for good | Remove its line |
 | Move to another host, or put a service in front | Change the recipients, the country and how long logs are kept |
 | Install an update | Read its warnings first. An update that changes what is loaded says so before the installation |

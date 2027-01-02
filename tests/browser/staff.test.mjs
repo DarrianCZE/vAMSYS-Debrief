@@ -254,6 +254,30 @@ describe('inside', () => {
     s.store('airline', { ...saved, downloaded, enough_pilots: false });
     assert.equal((await visit())[0], 'summary', 'in a small airline, the slide is skipped');
   });
+  test('activities come from the flights, and vAMSYS is asked only what they leave open', async () => {
+    const s = servers.compared;
+    reset('compared');
+    s.store('settings', { slides: ['welcome', 'activities', 'participation', 'summary'] });
+    const year = YEAR - 1;
+    const rule = { legs: [{ from: [501], to: [], or: false }], networks: null, fleets: null, landing: null, distance: null, ask: false };
+    const entry = (name, more = {}, limits = {}) => ({ kind: 'event', name, start: `${year}-01-01T00:00:00+00:00`, end: `${year}-12-31T23:59:59+00:00`, leeway: 0, registration: false, picture: null, every_leg: false, rules: [{ ...rule, ...limits }], ...more });
+    s.store('activities', { year, activities: { 101: entry('Flown'), 102: entry('Ranked', {}, { ask: true }), 103: entry('Elsewhere', {}, { legs: [{ from: [999], to: [], or: false }] }), 104: entry('Registered', { registration: true, kind: 'roster' }) } });
+    s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` });
+    const pilot = await open('compared', '');
+    await pilot.until(`document.querySelector('[data-screen=consent]') !== null`);
+    assert.match(await pilot.run(text('main')), /your first name, flights, activity progress, activity registrations and personal rosters from vAMSYS/);
+    await pilot.run(press('Agree and continue'));
+    await pilot.until(`document.querySelector('#yes') !== null`);
+    await pilot.run(`document.querySelector('#yes').click()`);
+    await pilot.until(`${slideId} === 'welcome'`);
+    const asked = s.asked().map(({ path }) => path.replace('/api/v3/pilot', '')).filter((path) => /activities|rosters/.test(path)).sort();
+    assert.deepEqual(asked, ['/activities/102/progress', '/activities/registrations', '/rosters/personal']);
+    await pilot.key('ArrowRight');
+    assert.match(await pilot.run(text('.slide')), /You took part in 2 activities.*Summer Island Tour.*Northern Lights/s);
+    await pilot.key('ArrowRight');
+    assert.deepEqual(JSON.parse(await pilot.run(text('.joined'))), { kinds: [{ kind: 'event', count: 2, more: false }, { kind: 'roster', count: 1, more: false }], top: { name: 'Flown', completed: true, picture: null } });
+    own(pilot);
+  });
   test('logos are uploaded, checked and shown, also to pilots', { skip: GD ? false : 'PHP’s gd extension isn’t installed' }, async () => {
     const page = await inside('live2');
     const choose = (bytes, type) => `(async () => { const c = new OffscreenCanvas(40, 20); c.getContext('2d').fillRect(0, 0, 40, 20); const blob = await c.convertToBlob(); const d = new DataTransfer(); d.items.add(new File([${bytes}], 'logo.png', { type: '${type}' })); const i = document.querySelector('.logo-row input'); i.files = d.files; i.dispatchEvent(new Event('change')); })()`;

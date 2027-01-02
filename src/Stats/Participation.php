@@ -82,6 +82,18 @@ final readonly class Participation
         ];
     }
 
+    /**
+     * One activity, without looking at registrations: where one is needed, vAMSYS has to be asked.
+     *
+     * @return array{?bool, bool} whether it was completed, or null if the flights don't say that the pilot took part, and whether to ask
+     */
+    public function judge(int $id, array $activity): array
+    {
+        [$sure, $maybe] = $this->fits($id, ['registration' => false] + $activity, null);
+        $fits = $sure ?? $maybe;
+        return $sure !== null && !$activity['registration'] ? [$sure[0] === 1, false] : [null, $fits !== null];
+    }
+
     /** @return array{list<int>|null, list<int>|null} completed, legs, last flight and ID: from rules a flight can answer, and from the others */
     private function fits(int $id, array $activity, ?array $registered): array
     {

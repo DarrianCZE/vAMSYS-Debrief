@@ -26,7 +26,7 @@ $stats = static function (array $pireps, string $zone = 'UTC', array $options = 
     // A list of titles replaces the standard one. Merging two lists would mix their rules.
     $settings['titles'] = $options['titles'] ?? $settings['titles'];
     return new YearStats($pireps, YEAR, $more['names'] ?? $names, new DateTimeZone($zone), $settings,
-        $more['bookings'] ?? [], $more['progress'] ?? [], $more['badges'] ?? []);
+        $more['bookings'] ?? [], array_key_exists('progress', $more) ? $more['progress'] : [], $more['badges'] ?? [], $more['airline'] ?? []);
 };
 $counts = static fn (array $values): int => $stats([pirep($values)])->flights();
 
@@ -450,6 +450,17 @@ test('vAMSYS is asked only where a flight can\'t give the answer', function () u
     $teams = $activity();
     $teams['rules'][] = ['ask' => true] + $teams['rules'][0];
     same([], $s->activityQuestions([1 => $teams], []));
+});
+test('featured activities are compared with the flights, and only the others need an answer', function () use ($activity, $stats): void {
+    $featured = ['activities' => array_map(static fn (int $id): array => ['id' => $id, 'name' => "Own name $id"], [1, 2, 3, 4, 5, 6])];
+    $airline = [1 => $activity(), 2 => $activity(['kind' => 'tour', 'every_leg' => true], ['legs' => [['from' => [1], 'to' => [2], 'or' => false], ['from' => [2], 'to' => [3], 'or' => false]]]), 3 => $activity([], ['legs' => [['from' => [8], 'to' => [9], 'or' => false]]]), 4 => $activity(['registration' => true]), 5 => $activity([], ['ask' => true])];
+    $with = static fn (?array $progress): YearStats => $stats([pirep()], 'UTC', $featured, progress: $progress, airline: $airline);
+    same([4, 5, 6], $with([])->featuredQuestions(), 'a registration, a rank, and one that isn\'t in the airline data');
+    $entry = ['status' => 'completed', 'created_at' => '2026-06-10T14:00:00+00:00', 'updated_at' => '2026-06-10T14:00:00+00:00'];
+    same([['name' => 'Own name 1', 'completed' => true], ['name' => 'Own name 2', 'completed' => false], ['name' => 'Own name 4', 'completed' => true], ['name' => 'Own name 6', 'completed' => true]], $with([4 => $entry, 6 => $entry])->activities());
+    same([], $with(null)->activities(), 'without an answer, the number would be wrong');
+    same([1, 2, 3, 4, 5, 6], $stats([pirep()], 'UTC', $featured)->featuredQuestions(), 'without airline data, all are asked as before');
+    same([6], $stats([pirep(['arrival_id' => 77])], 'UTC', $featured, airline: $airline)->featuredQuestions(), 'what can\'t fit isn\'t asked');
 });
 test('a personal roster counts if it was made in the year and one leg was flown afterwards', function () use ($took): void {
     $roster = static fn (string $made, int $to = 2): array => ['id' => 1, 'details' => [['departure' => ['airport_id' => 1], 'arrival' => ['airport_id' => $to]], ['departure' => ['airport_id' => 8], 'arrival' => ['airport_id' => 9]]], 'created_at' => $made];

@@ -24,8 +24,11 @@ final readonly class ConsentText
     {
         // The name and the flights are always loaded.
         $data = [$texts->get('consent.data.name'), $texts->get('consent.data.flights')];
-        foreach ([[Need::Bookings, 'bookings'], [Need::Activities, 'activities'], [Need::Badges, 'badges']] as [$need, $key]) {
-            if (in_array($need, $needs, true)) {
+        $has = static fn (Need ...$any): bool => array_filter($any, static fn (Need $need): bool => in_array($need, $needs, true)) !== [];
+        foreach ([
+            'bookings' => $has(Need::Bookings), 'activities' => $has(Need::Activities, Need::Participation), 'registrations' => $has(Need::Participation), 'rosters' => $has(Need::Participation), 'badges' => $has(Need::Badges),
+        ] as $key => $used) {
+            if ($used) {
                 $data[] = $texts->get("consent.data.$key");
             }
         }

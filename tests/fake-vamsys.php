@@ -112,6 +112,12 @@ if ($short === '/pireps') {
 if ($short === '/bookings') {
     $pages($pilot['bookings']);
 }
+if ($short === '/activities/registrations') {
+    $pages([['id' => 1, 'activity_id' => 104, 'created_at' => '2026-01-01T00:00:00+00:00']]);
+}
+if ($short === '/rosters/personal') {
+    $pages([]);
+}
 if ($short === '/badges') {
     $pages($pilot['badges']);
 }

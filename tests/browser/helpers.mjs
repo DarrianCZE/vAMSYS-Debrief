@@ -26,8 +26,18 @@ export const LIVE = (url) => `<?php return ['va' => ['privacy_url' => '${url}pri
   'activities' => [['id' => 101, 'name' => 'Summer Island Tour'], ['id' => 102, 'name' => 'Northern Lights Challenge'], ['id' => 103, 'name' => 'Bush Trip']],
   'thanks' => ['message' => 'Thanks from the team!', 'signed' => 'Example Virtual'], 'button' => ['label' => 'Our forum', 'url' => 'https://example.com/forum']];`;
 
-/** Stands in for the slide "You and the airline" until it is built. Then, this server needs no files. */
+const ALL = 'custom/slides/participation';
+/** Stands in for the slides "You and the airline" and "All activities" until they are built. Then, this server needs no files. */
 const STAND_IN = {
+  [`${ALL}/Slide.php`]: `<?php
+use Debrief\\Slides\\{Need, Slide, SlideContext};
+use Debrief\\Stats\\YearStats;
+defined('DEBRIEF_ROOT') || exit;
+return new class implements Slide {
+    public function needs(): array { return [Need::Pireps, Need::AircraftNames, Need::Participation]; }
+    public function data(YearStats $stats, SlideContext $context): ?array { return $context->participation; }
+};`,
+  [`${ALL}/slide.js`]: `const say = (d) => JSON.stringify(d); export default { tones: ['white', 'primary', 'secondary'], seconds: 6, render(root, d) { const p = document.createElement('p'); p.className = 'joined'; p.textContent = say(d); root.append(p); }, describe: say };`,
   'custom/slides/airline/Slide.php': `<?php
 use Debrief\\Slides\\{Need, Slide, SlideContext};
 use Debrief\\Stats\\YearStats;

@@ -13,7 +13,7 @@ Status: design approved by the owner on 1 January 2027, and corrected the same d
 
 A pilot opens the page, logs in with vAMSYS and taps through a short, personal story of their flying year at that VA. Any VA owner can install and brand it without programming.
 
-**Not in version 1:** airline-wide rankings ("Top 5% of pilots"), percentiles, positions, comparisons between pilots, history across several years, server-side image or video creation. Rankings are out because vAMSYS doesn't offer them, and they would need the data of pilots who never agreed. A comparison with the **airline's average** is allowed, because it needs only airline-wide totals (section 7, "You and the airline").
+**Not in version 1:** airline-wide rankings ("Top 5% of pilots"), percentiles, positions, comparisons between pilots, history across several years, server-side image or video creation. Rankings are out because vAMSYS doesn't offer them, and they would need the data of pilots who never agreed. New ranks are out, too: vAMSYS sends only the current rank, without the day it was reached. Working it out from hours would be a guess, because VAs can change the requirements, give ranks by hand, or count points and transferred hours. A comparison with the **airline's average** is allowed, because it needs only airline-wide totals (section 7, "You and the airline").
 
 ## 2. Decisions
 
@@ -83,7 +83,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
 | Figures of the airline for one year: the year, accepted PIREPs, average landing rate, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
 | Shape of the vAMSYS API: names and types of fields, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
-| Activities of the airline in one year: kind, name, dates, conditions and address of the banner | `var/activities.php` on the server | The next download; contains no pilot data |
+| Activities of the airline in one year: kind, name, dates, conditions and address of the banner; and which of them flights alone can answer | `var/activities.php` and `var/activity-costs.php` on the server | The next download; contains no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
 | Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
@@ -142,7 +142,8 @@ Only these may be called, and nothing else on the internet.
 | `GET /user` | 1 |
 | `GET /pireps` | 1 per page |
 | `GET /bookings?filter[status]=completed` | 1 per page, only if the passenger or cargo slide is on (both off by default) |
-| `GET /activities/{id}/progress` | 1 per featured activity, up to 10 |
+| `GET /activities/{id}/progress` | 1 for each featured activity that the flights don't answer, up to 10. With the slide for all activities, up to 10 more |
+| `GET /activities/registrations`, `GET /rosters/personal` | 1 per page each, only with the slide for all activities |
 | `GET /badges` | 1, only if the badge slide is on |
 
 **For each staff login, with the staff member's token**
@@ -199,15 +200,15 @@ Only these may be called, and nothing else on the internet.
 The limit is 100 requests per minute per airline, shared with all the VA's other tools.
 
 - **Send our own `User-Agent`** with every request, also to `/oauth/token`: `Debrief/` and the version, without any details of the VA. vAMSYS blocks the default names of some libraries.
-- **Estimate** with 5 featured activities, a reserve of 20 and 100 flights per page, which a live test confirmed:
+- **Estimate** with a reserve of 20 and 100 flights per page, which a live test confirmed. Each featured activity that the flights don't answer adds one request:
 
   | Pilot | Default slides | With passengers or cargo |
   |---|---|---|
-  | 150 flights | 9 requests, about 8 pilots a minute | 11 requests, about 7 a minute |
-  | 1,500 flights | 23 requests | 39 requests |
+  | 150 flights | 4 requests, about 20 pilots a minute | 6 requests, about 13 a minute |
+  | 1,500 flights | 18 requests | 34 requests |
 
   One page took about half a second, so even a heavy flyer should load within about 20 seconds. Still read `per_page` from the answer, in case vAMSYS lowers the maximum.
-- **Load side by side** where possible: PIREPs, activities and badges don't depend on each other. Pages of one list must follow one another. Bookings come last, because they need the booking IDs from the PIREPs.
+- **Load side by side** where possible: PIREPs, registrations, personal rosters and badges don't depend on each other. Pages of one list must follow one another. Questions about activities come after the PIREPs, because the flights decide which are needed. Bookings come last, because they need the booking IDs from the PIREPs.
 - **Limits per visit:** at most 60 requests and 90 seconds. Skip optional calls first. If the PIREPs alone need more, tell the pilot kindly that there are too many flights to load. Never show a part as the whole year.
 - **Recommend opening in January or February.** There is no date filter, so a later opening also loads all flights since 1 January, only to drop them.
 - Recommend 5 featured activities to VAs; allow up to 10.
@@ -273,7 +274,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Most flown route | The pair with the most flights |
 | Registration | PIREP `aircraft_id` → names file → registration |
 | Aircraft type | PIREP `aircraft_id` → names file → ICAO type code of the fleet. All fleets with the same code count as one type and are shown by the code, never by the name of one fleet. Only a fleet without a code is shown by its name |
-| Activity participation | The activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
+| Activity participation | A flight fits the dates, airports and other conditions of the activity (owner's decision, see "All activities" in section 7). Where a flight can't tell, a registration is needed, or the activity isn't in the airline data: the activity has a progress entry for the pilot, dated in the year. Registration alone doesn't count |
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
 | Smoothest landing | The negative `landing_rate` closest to zero that is harder than the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. |
@@ -386,11 +387,10 @@ Requested by the owner: besides the featured activities, a slide with every kind
 - **Conditions that can't be checked** differ from airline to airline. Only for those activities, and only if everything else fits, a visit asks vAMSYS with `GET /activities/{id}/progress`: at most 10, those with the latest flights first. If there are more, the number of that kind is marked with `more`, so that it can be shown as "12+". The same goes for conditions that can't be read, for example after a change of vAMSYS.
 - **The top activity** is a completed one with the most legs, otherwise the one with the most flown legs, then the latest. Personal rosters are only counted: they have no name or banner of the airline.
 - **A personal roster counts** if it was made in the year and at least one of its legs was flown afterwards.
-- **Built, and not visible yet:** the download (`ActivitiesFile.php`) and the counting (`Participation.php`). Still missing are the slide, the banners, and loading the registrations, personal rosters and the few answers during a visit, which needs the new consent text.
+- **Built, and not visible yet:** the download (`ActivitiesFile.php`) and the counting (`Participation.php`). The same counting is used for the featured activities, which saves most of their requests. Loading the registrations, personal rosters and the few answers is built, too, with the consent text that the owner approved, but it happens only while the slide is on. Still missing are the slide (ID `participation`, right after the featured activities) and the banners.
 - Only the separate lists of each kind are downloaded, never the general list `GET /activities`: it also has the personal rosters of other pilots.
 - It is unverified whether registrations and personal rosters stay after they were flown, and whether vAMSYS counts a flight on the same airports with another route.
 - Banners are on another server. The browser must not load them from there, because that server would learn who opens Debrief. So our server would download them together with the list.
-- Personal rosters are new pilot data, so the consent text has to change.
 
 ### You and the airline
 

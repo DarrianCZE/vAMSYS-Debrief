@@ -105,7 +105,7 @@ Default text:
 
 With "You and the airline", one more sentence says that the pilot's average landing rate and number of flights are compared with the airline's totals.
 
-List only the data the chosen slides really use. The text is put together from the active slides: bookings appear only with the passenger or cargo slide, and the pilot profile and badges only with the badge slide.
+List only the data the chosen slides really use. The text is put together from the active slides: bookings appear only with the passenger or cargo slide, registrations and personal rosters only with the slide for all activities, and the pilot profile and badges only with the badge slide.
 
 **Proof of consent.** The VA must be able to show that consent was given (Article 7(1)). Debrief keeps no list of who agreed, because that list would itself be personal data. Instead, it is built so that nothing can load without consent:
 

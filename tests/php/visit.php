@@ -26,13 +26,13 @@ $user = ['data' => ['first_name' => ' Alex ', 'last_name' => 'SURNAME', 'email' 
 $token = ['access_token' => 'TOKEN', 'refresh_token' => 'REFRESH'];
 
 /** @return array{array<string, mixed>|string, FakeHttp} what was loaded, or the reason why not */
-$load = static function (array $answers, array $needs = [], array $activities = [], ?array $staff = null, int $remaining = 90, ?Closure $stop = null) use ($user, $token): array {
+$load = static function (array $answers, array $needs = [], array|Closure $activities = [], ?array $staff = null, int $remaining = 90, ?Closure $stop = null) use ($user, $token): array {
     $http = new FakeHttp($answers + ['/oauth/token' => $token, '/user' => $user, '/pireps' => ['data' => []]], $remaining);
     $client = new Client($http, Loader::REQUESTS, microtime(true) + 60, $stop ?? static fn (): ?string => null, static function (): void {});
     try {
         $api = new PilotApi($client);
         $api->signIn(42, 'https://debrief.example.com/', 'CODE', 'VERIFIER');
-        return [(new Loader($client, $api, $needs, $activities, 2026, 20))->load($staff, static function (): void {}), $http];
+        return [(new Loader($client, $api, $needs, $activities instanceof Closure ? $activities : static fn (): array => ['featured' => $activities, 'all' => []], 2026, 20))->load($staff, static function (): void {}), $http];
     } catch (Failure $failure) {
         return [$failure->reason, $http];
     }
@@ -40,7 +40,7 @@ $load = static function (array $answers, array $needs = [], array $activities = 
 
 test('a visit keeps the first name only, and loads nothing extra', function () use ($load): void {
     [$data, $http] = $load([]);
-    same(['first_name' => 'Alex', 'pireps' => [], 'bookings' => [], 'progress' => [], 'badges' => []], $data);
+    same(['first_name' => 'Alex', 'pireps' => [], 'bookings' => [], 'progress' => [], 'answers' => [], 'registered' => null, 'rosters' => [], 'badges' => []], $data);
     yes(!str_contains(serialize($data), 'SURNAME') && !str_contains(serialize($data), 'EMAIL') && !str_contains(serialize($data), 'REFRESH'), 'something else was kept');
     same(['/oauth/token', '/api/v3/pilot/user', '/api/v3/pilot/pireps'], array_map(static fn (Request $r): string => $r->path, $http->asked));
     same(['page[size]' => 100, 'sort' => '-id'], $http->asked[2]->query);
@@ -76,9 +76,37 @@ test('activities: 404 is normal, and anything unclear leaves the slide out', fun
     [$data, $http] = $load(['/activities/1/progress' => $done], [Need::Activities], [1, 2]);
     same([1 => $done['data']], $data['progress']);
     same(5, count($http->asked));
-    same([], $load(['/activities/1/progress' => $done, '/activities/2/progress' => new Response(500)], [Need::Activities], [1, 2])[0]['progress']);
+    same(null, $load(['/activities/1/progress' => $done, '/activities/2/progress' => new Response(500)], [Need::Activities], [1, 2])[0]['progress'], 'one that is missing would make the number wrong');
     same([], $load(['/activities/1/progress' => $done], [], [1, 2])[0]['progress'], 'the slide is off');
-    same(3, count($load(['/activities/1/progress' => $done], [Need::Activities], [1, 2], remaining: 21)[1]->asked), 'few requests left: extras are skipped');
+    [$data, $http] = $load(['/activities/1/progress' => $done], [Need::Activities], [1, 2], remaining: 21);
+    same([3, null], [count($http->asked), $data['progress']], 'few requests left: extras are skipped');
+});
+test('only the questions that the flights leave open are asked, each once', function () use ($load, $flight): void {
+    $done = ['data' => ['status' => 'completed', 'created_at' => '2026-05-01T00:00:00Z']];
+    $seen = null;
+    $plan = static function (array $pireps, ?array $registered) use (&$seen): array {
+        $seen = [count($pireps), $registered];
+        return ['featured' => [1, 2], 'all' => [2, 3, 4]];
+    };
+    $answers = ['/pireps' => ['data' => [$flight(900, '2026-05-01T00:00:00Z')]], '/activities/registrations' => ['data' => [['id' => 9, 'activity_id' => 3, 'created_at' => 'x'], ['id' => 8, 'activity_id' => 'x']]], '/rosters/personal' => ['data' => [['id' => 5, 'details' => [], 'created_at' => '2026-04-01T00:00:00Z']]],
+        '/activities/1/progress' => $done, '/activities/2/progress' => $done, '/activities/4/progress' => new Response(500)];
+    [$data, $http] = $load($answers, [Need::Activities, Need::Participation], $plan);
+    same([1, [3]], $seen, 'the questions depend on the flights and the registrations');
+    same([[1, 2], [2, 3], null], [array_keys($data['progress']), array_keys($data['answers']), $data['answers'][3]], 'no progress is an answer, and an error is none');
+    same([1, 1, 1, 1], array_map($http->count(...), ['/activities/2/progress', '/activities/4/progress', '/activities/registrations', '/rosters/personal']));
+    same([5], array_column($data['rosters'], 'id'));
+    // Nothing of it without the slides.
+    [$data, $http] = $load($answers, [], $plan);
+    same([3, null, [], []], [count($http->asked), $data['registered'], $data['rosters'], $data['answers']]);
+    [$data] = $load(['/activities/registrations' => new Response(500), '/rosters/personal' => new Response(500)] + $answers, [Need::Participation], $plan);
+    same([null, []], [$data['registered'], $data['rosters']], 'the other numbers can still be shown');
+    same('stopped', $load($answers, [Need::Participation], $plan, stop: (static function (): Closure { $n = 0; return static function () use (&$n): ?string { return ++$n > 2 ? 'stopped' : null; }; })())[0], 'turned off before the questions');
+});
+test('personal rosters are loaded until the year before', function () use ($load, $pages): void {
+    $made = static fn (int $id, string $day): array => ['id' => $id, 'details' => [], 'created_at' => "{$day}T00:00:00Z"];
+    $list = [...array_map(static fn (int $i): array => $made(999 - $i, '2026-05-01'), range(0, 149)), ...array_map(static fn (int $i): array => $made(800 - $i, '2025-05-01'), range(0, 299))];
+    [$data, $http] = $load(['/rosters/personal' => $pages($list)], [Need::Participation]);
+    same([150, 2], [count($data['rosters']), $http->count('/rosters/personal')]);
 });
 test('every strange answer ends with a friendly reason', function () use ($load, $token): void {
     $json = static fn (int $status, mixed $data): Response => new Response($status, FakeHttp::json(), json_encode($data));
@@ -297,6 +325,8 @@ test('the activities of the year come with the download, with only what is neede
     same(0, $http->count('/operations/activities'), 'the general list has the personal rosters of other pilots');
     same(9 + 2 + 7, count($http->asked));
     same(null, ActivitiesFile::read($store, 2025), 'only for their year');
+    same([[1, 2, 4, 6, 7, 8, 9], 3], ActivitiesFile::costs($store, 2026), 'those that flights answer alone, and how many others');
+    same([[], 0], ActivitiesFile::costs($store, 2025));
 });
 test('where a flight can\'t answer a condition, the activity is marked, and what is known still narrows it down', function () use ($airline, $lists, $step): void {
     [$entry] = $lists();

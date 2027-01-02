@@ -76,7 +76,7 @@ final class ConsolePage
     public static function texts(string $language): array
     {
         $planned = array_diff(Order::STANDARD, Registry::standard()->ids());
-        $isPlanned = static fn (string $key): bool => $key === 'consent.compare' && in_array('airline', $planned, true) || in_array(explode('.', $key)[0], $planned, true) || in_array(substr($key, 6), $planned, true) && str_starts_with($key, 'slide.');
+        $isPlanned = static fn (string $key): bool => in_array(['consent.compare' => 'airline', 'consent.data.registrations' => 'participation', 'consent.data.rosters' => 'participation'][$key] ?? '', $planned, true) || in_array(explode('.', $key)[0], $planned, true) || in_array(substr($key, 6), $planned, true) && str_starts_with($key, 'slide.');
         return array_filter(Texts::load($language)->all(), static fn (string $key): bool => !$isPlanned($key), ARRAY_FILTER_USE_KEY);
     }
 

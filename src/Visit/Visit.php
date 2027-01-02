@@ -6,8 +6,8 @@ namespace Debrief\Visit;
 
 use Closure;
 use DateTimeZone;
-use Debrief\Names\{FiguresFile, NamesFile};
-use Debrief\Slides\{Registry, SlideContext, Story};
+use Debrief\Names\{ActivitiesFile, FiguresFile, NamesFile};
+use Debrief\Slides\{Need, Registry, SlideContext, Story};
 use Debrief\Stats\YearStats;
 use Debrief\Vamsys\{Client, Http, PilotApi};
 use Debrief\Web\App;
@@ -41,15 +41,23 @@ final readonly class Visit
         });
         $api = new PilotApi($client);
         $api->signIn($app->get('vamsys.pilot_client_id'), $app->get('vamsys.redirect_uri'), $code, $verifier);
-        $loader = new Loader($client, $api, $app->needs(), array_column($app->get('activities'), 'id'), $year, $app->get('vamsys.rate_reserve'));
-        $data = $loader->load($test ? $app->get('staff') : null, static fn () => $step(1));
-        $step(2);
-
+        $needs = $app->needs();
+        $all = in_array(Need::Participation, $needs, true);
+        $activities = $all || in_array(Need::Activities, $needs, true) ? ActivitiesFile::read($app->store, $year) ?? [] : [];
         $names = NamesFile::read($app->store);
         $timezone = new DateTimeZone(in_array($zone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true) ? $zone : $app->timezone());
         $settings = $app->config->values;
-        $stats = new YearStats($data['pireps'], $year, $names, $timezone, $settings, $data['bookings'], $data['progress'], $data['badges']);
-        $context = new SlideContext($data['first_name'], $year, $settings, $names, static fn (array $items): array => (new Randomizer())->shuffleArray($items), FiguresFile::read($app->store, $year));
+        // The flights say which activities the pilot took part in. Only what they leave open is asked.
+        $questions = static function (array $pireps, ?array $registered) use ($year, $names, $timezone, $settings, $activities, $all): array {
+            $flights = new YearStats($pireps, $year, $names, $timezone, $settings, airline: $activities);
+            return ['featured' => $flights->featuredQuestions(), 'all' => $all ? $flights->activityQuestions($activities, $registered) : []];
+        };
+        $data = (new Loader($client, $api, $needs, $questions, $year, $app->get('vamsys.rate_reserve')))->load($test ? $app->get('staff') : null, static fn () => $step(1));
+        $step(2);
+
+        $stats = new YearStats($data['pireps'], $year, $names, $timezone, $settings, $data['bookings'], $data['progress'], $data['badges'], $activities);
+        $participation = $all ? $stats->participation($activities, $data['registered'], $data['rosters'], $data['answers']) : null;
+        $context = new SlideContext($data['first_name'], $year, $settings, $names, static fn (array $items): array => (new Randomizer())->shuffleArray($items), FiguresFile::read($app->store, $year), $participation);
         return ['first_name' => $data['first_name'], 'year' => $year, 'slides' => Story::build(Registry::standard(), $settings['slides'], $stats, $context)];
     }
 }

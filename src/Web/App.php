@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use Debrief\Config\{Config, Secret};
 use Debrief\Consent\ConsentText;
 use Debrief\Look\Look;
-use Debrief\Names\NamesFile;
+use Debrief\Names\{ActivitiesFile, NamesFile};
 use Debrief\Queue\Queue;
 use Debrief\Slides\{Need, Registry};
 use Debrief\Store\Store;
@@ -120,7 +120,7 @@ final readonly class App
         $needs = $this->needs();
         return [
             'identity:basic', 'flights:read',
-            ...(in_array(Need::Activities, $needs, true) ? ['activities:read'] : []),
+            ...(in_array(Need::Activities, $needs, true) || in_array(Need::Participation, $needs, true) ? ['activities:read'] : []),
             ...($staff || in_array(Need::Badges, $needs, true) ? ['pilot:read'] : []),
         ];
     }
@@ -129,8 +129,17 @@ final readonly class App
     public function visitCost(): int
     {
         $needs = $this->needs();
-        return $this->get('vamsys.visit_cost') ?? 4
-            + (in_array(Need::Activities, $needs, true) ? count($this->get('activities')) : 0)
+        $own = $this->get('vamsys.visit_cost');
+        if ($own !== null) {
+            return $own;
+        }
+        $all = in_array(Need::Participation, $needs, true);
+        $featured = in_array(Need::Activities, $needs, true) ? array_column($this->get('activities'), 'id') : [];
+        // Most activities are compared with the flights, which costs nothing. The others need a request each.
+        [$free, $others] = $all || $featured !== [] ? ActivitiesFile::costs($this->store, $this->year()) : [[], 0];
+        return 4
+            + count(array_diff($featured, $free))
+            + ($all ? 2 + min(3, $others) : 0)
             + (in_array(Need::Bookings, $needs, true) ? 2 : 0)
             + (in_array(Need::Badges, $needs, true) ? 1 : 0);
     }

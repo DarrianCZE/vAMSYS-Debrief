@@ -16,6 +16,8 @@ use Debrief\Vamsys\{Address, Client, Request};
 final class ActivitiesFile
 {
     private const FILE = 'activities';
+    /** What a visit costs. Apart from the rest, because everybody who waits in the queue asks for it. */
+    private const COSTS = 'activity-costs';
     private const LISTS = ['events', 'focus-airports', 'rosters', 'tours', 'slotted-events', 'community-goals', 'community-challenges'];
     private const KINDS = ['Event' => 'event', 'FocusAirport' => 'focus_airport', 'Roster' => 'roster', 'CuratedRoster' => 'curated_roster', 'Tour' => 'tour', 'SlottedEvent' => 'slotted_event', 'CommunityGoal' => 'community_goal', 'CommunityChallenge' => 'community_challenge'];
     private const PAGES = 30;
@@ -213,6 +215,15 @@ final class ActivitiesFile
     public static function write(Store $store, int $year, array $activities, string $time): void
     {
         $store->write(self::FILE, ['year' => $year, 'downloaded' => $time, 'activities' => $activities]);
+        $free = array_keys(array_filter($activities, static fn (array $a): bool => !$a['registration'] && in_array(false, array_column($a['rules'], 'ask'), true)));
+        $store->write(self::COSTS, ['year' => $year, 'free' => $free, 'others' => count($activities) - count($free)]);
+    }
+
+    /** @return array{list<int>, int} the IDs of activities that flights alone can answer, and how many others there are */
+    public static function costs(Store $store, int $year): array
+    {
+        $data = $store->read(self::COSTS) ?? [];
+        return ($data['year'] ?? null) === $year && is_array($data['free'] ?? null) && is_int($data['others'] ?? null) ? [array_values($data['free']), $data['others']] : [[], 0];
     }
 
     /** @return array<int, array<string, mixed>>|null null without the activities of this year, and if the file is damaged */

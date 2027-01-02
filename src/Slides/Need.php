@@ -11,6 +11,8 @@ enum Need
     case Pireps;
     case Bookings;
     case Activities;
+    /** Every kind of activity: registrations, personal rosters, and progress where the flights don't say enough. */
+    case Participation;
     case Badges;
     case AirportNames;
     case AircraftNames;

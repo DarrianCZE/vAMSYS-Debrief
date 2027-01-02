@@ -15,6 +15,9 @@ return [
     'consent.data.flights' => 'flights',
     'consent.data.bookings' => 'bookings',
     'consent.data.activities' => 'activity progress',
+    // These two only with the slide with all activities.
+    'consent.data.registrations' => 'activity registrations',
+    'consent.data.rosters' => 'personal rosters',
     'consent.data.badges' => 'pilot profile and badges',
     'consent.data.staff' => 'pilot profile (to check that you are staff)',
     'consent.privacy' => 'Privacy policy',

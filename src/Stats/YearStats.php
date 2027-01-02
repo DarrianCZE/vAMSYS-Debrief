@@ -22,8 +22,9 @@ final class YearStats
      * @param list<array<string, mixed>> $pireps as sent by vAMSYS
      * @param array<string, mixed> $options the "stats", "titles" and "activities" settings
      * @param list<array<string, mixed>> $bookings
-     * @param array<int, array<string, mixed>> $progress by activity ID
+     * @param array<int, array<string, mixed>>|null $progress by activity ID, or null if something is missing
      * @param list<array<string, mixed>> $badges
+     * @param array<int, array<string, mixed>> $airline the airline's activities by ID, as saved by ActivitiesFile
      */
     public function __construct(
         array $pireps,
@@ -32,8 +33,9 @@ final class YearStats
         private readonly DateTimeZone $timezone,
         private readonly array $options,
         private readonly array $bookings = [],
-        private readonly array $progress = [],
+        private readonly ?array $progress = [],
         private readonly array $badges = [],
+        private readonly array $airline = [],
     ) {
         $seen = [];
         foreach ($pireps as $pirep) {
@@ -343,13 +345,32 @@ final class YearStats
     public function activities(): array
     {
         $flown = [];
-        foreach ($this->options['activities'] as $activity) {
+        foreach ($this->progress === null ? [] : $this->options['activities'] as $activity) {
+            [$completed, $ask] = $this->featured($activity['id']);
+            if (!$ask) {
+                if ($completed !== null) {
+                    $flown[] = ['name' => $activity['name'], 'completed' => $completed];
+                }
+                continue;
+            }
             $entry = $this->progress[$activity['id']] ?? null;
             if ($entry !== null && ($this->inYear($entry['created_at'] ?? null) || $this->inYear($entry['updated_at'] ?? null))) {
                 $flown[] = ['name' => $activity['name'], 'completed' => in_array($entry['status'] ?? null, self::DONE, true)];
             }
         }
         return $flown;
+    }
+
+    /** @return list<int> featured activities that the flights don't answer */
+    public function featuredQuestions(): array
+    {
+        return array_values(array_filter(array_column($this->options['activities'], 'id'), fn (int $id): bool => $this->featured($id)[1]));
+    }
+
+    /** @return array{?bool, bool} see Participation::judge(). Without the activity in the airline data, vAMSYS is asked */
+    private function featured(int $id): array
+    {
+        return isset($this->airline[$id]) ? (new Participation($this->flights, $this->names, $this->year))->judge($id, $this->airline[$id]) : [null, true];
     }
 
     /** @return list<string> names of the badges earned this year, oldest first */

@@ -14,6 +14,7 @@ final readonly class SlideContext
      * @param array<string, mixed> $settings
      * @param Closure(list<mixed>): list<mixed> $shuffle
      * @param ?AirlineYear $airline the airline's totals of this year, if there are any
+     * @param ?array<string, mixed> $participation every kind of activity, see Stats\Participation. Only if a slide needs it
      */
     public function __construct(
         public string $firstName,
@@ -22,6 +23,7 @@ final readonly class SlideContext
         public Names $names,
         private Closure $shuffle,
         public ?AirlineYear $airline = null,
+        public ?array $participation = null,
     ) {
     }
 

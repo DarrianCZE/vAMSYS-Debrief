@@ -19,14 +19,14 @@ final readonly class Loader
 
     /**
      * @param list<Need> $needs
-     * @param list<int> $activities their IDs
+     * @param Closure(list<array<string, mixed>>, list<int>|null): array{featured: list<int>, all: list<int>} $questions gets the PIREPs and registrations, and says which activities vAMSYS has to be asked about
      * @param int $reserve requests the VA keeps for its other tools
      */
     public function __construct(
         private Client $client,
         private PilotApi $api,
         private array $needs,
-        private array $activities,
+        private Closure $questions,
         private int $year,
         private int $reserve,
     ) {
@@ -35,7 +35,7 @@ final readonly class Loader
     /**
      * @param list<int>|null $staff for a staff test: only these people, checked before any flight is loaded
      * @param Closure(): void $signedIn called when the name is known
-     * @return array{first_name: string, pireps: list<array<string, mixed>>, bookings: list<array<string, mixed>>, progress: array<int, array<string, mixed>>, badges: list<array<string, mixed>>}
+     * @return array{first_name: string, pireps: list<array<string, mixed>>, bookings: list<array<string, mixed>>, progress: array<int, array<string, mixed>>|null, answers: array<int, array<string, mixed>|null>, registered: list<int>|null, rosters: list<array<string, mixed>>, badges: list<array<string, mixed>>}
      */
     public function load(?array $staff, Closure $signedIn): array
     {
@@ -49,15 +49,20 @@ final readonly class Loader
             unset($paths['user']);
         }
         $optional = $this->optional();
-        $answers = $this->api->get($paths + $optional, ['pireps' => self::PAGE]);
+        $answers = $this->api->get($paths + $optional, ['pireps' => self::PAGE, 'registrations' => ['page[size]' => 100], 'rosters' => ['page[size]' => 100]]);
         $name ??= $this->user($answers['user'])[0];
         $signedIn();
         $pireps = $this->pireps($answers['pireps']);
+        $registered = isset($optional['registrations']) ? $this->registered($answers['registrations']) : null;
+        $activities = $this->activities($pireps, $registered);
         return [
             'first_name' => $name,
             'pireps' => $pireps,
             'bookings' => $this->bookings($pireps),
-            'progress' => $this->progress($answers),
+            'progress' => $activities['progress'],
+            'answers' => $activities['answers'],
+            'registered' => $registered,
+            'rosters' => isset($optional['rosters']) ? $this->rosters($answers['rosters']) : [],
             'badges' => isset($optional['badges']) ? $this->badges($answers['badges']) : [],
         ];
     }
@@ -76,10 +81,8 @@ final readonly class Loader
     private function optional(): array
     {
         $paths = [];
-        if (in_array(Need::Activities, $this->needs, true)) {
-            foreach ($this->activities as $id) {
-                $paths["activity $id"] = "/activities/$id/progress";
-            }
+        if (in_array(Need::Participation, $this->needs, true)) {
+            $paths += ['registrations' => '/activities/registrations', 'rosters' => '/rosters/personal'];
         }
         if (in_array(Need::Badges, $this->needs, true)) {
             $paths['badges'] = '/badges';
@@ -161,25 +164,74 @@ final readonly class Loader
     }
 
     /**
-     * @param array<string, \Debrief\Vamsys\Response> $answers
-     * @return array<int, array<string, mixed>>
+     * Asks about the few activities that the flights leave open.
+     *
+     * @param list<array<string, mixed>> $pireps
+     * @param list<int>|null $registered
+     * @return array{progress: array<int, array<string, mixed>>|null, answers: array<int, array<string, mixed>|null>} null for no progress. An activity without an answer isn't in "answers"
      */
-    private function progress(array $answers): array
+    private function activities(array $pireps, ?array $registered): array
     {
-        $progress = [];
-        foreach ($this->activities as $id) {
-            $answer = $answers["activity $id"] ?? null;
-            // 404 is normal: the pilot took no part.
-            if ($answer === null || $answer->status === 404) {
-                continue;
-            }
-            try {
-                $progress[$id] = PilotApi::object($answer);
-            } catch (Failure) {
-                return []; // one missing activity would make the number on the slide wrong
+        $slides = [[Need::Activities, 'featured'], [Need::Participation, 'all']];
+        $wanted = array_filter($slides, fn (array $slide): bool => in_array($slide[0], $this->needs, true));
+        $questions = ($wanted === [] ? [] : ($this->questions)($pireps, $registered)) + ['featured' => [], 'all' => []];
+        $featured = in_array(Need::Activities, $this->needs, true) ? $questions['featured'] : [];
+        $ids = array_values(array_unique([...$featured, ...(in_array(Need::Participation, $this->needs, true) ? $questions['all'] : [])]));
+        $left = $this->client->remaining();
+        $found = [];
+        if ($ids !== [] && $this->client->free() >= count($ids) && ($left === null || $left - $this->reserve >= count($ids))) {
+            foreach ($this->api->get(array_combine($ids, array_map(static fn (int $id): string => "/activities/$id/progress", $ids))) as $id => $answer) {
+                try {
+                    // 404 is normal: the pilot took no part.
+                    $found[$id] = $answer->status === 404 ? null : PilotApi::object($answer);
+                } catch (Failure) {
+                    continue;
+                }
             }
         }
-        return $progress;
+        // One missing activity would make the number on the slide with the featured ones wrong.
+        $complete = array_diff($featured, array_keys($found)) === [];
+        return ['progress' => $complete ? array_filter(array_intersect_key($found, array_flip($featured))) : null, 'answers' => array_intersect_key($found, array_flip(in_array(Need::Participation, $this->needs, true) ? $questions['all'] : []))];
+    }
+
+    /** @return list<int>|null IDs of activities, or null if they can't be loaded completely */
+    private function registered(\Debrief\Vamsys\Response $answer): ?array
+    {
+        $entries = $this->pages($answer, '/activities/registrations', static fn (): bool => false);
+        return $entries === null ? null : array_values(array_filter(array_column($entries, 'activity_id'), 'is_int'));
+    }
+
+    /** Newest first, so older years don't matter. @return list<array<string, mixed>> */
+    private function rosters(\Debrief\Vamsys\Response $answer): array
+    {
+        $isOld = fn (array $roster): bool => is_string($roster['created_at'] ?? null) && $roster['created_at'] < (string) $this->year;
+        return array_values(array_filter($this->pages($answer, '/rosters/personal', $isOld) ?? [], static fn (array $roster): bool => !$isOld($roster)));
+    }
+
+    /**
+     * @param Closure(array<string, mixed>): bool $isEnd whether nothing after this entry is needed
+     * @return list<array<string, mixed>>|null null if a page is missing
+     */
+    private function pages(\Debrief\Vamsys\Response $answer, string $path, Closure $isEnd): ?array
+    {
+        try {
+            $all = $seen = [];
+            for (;;) {
+                [$entries, $next] = PilotApi::page($answer);
+                $all = [...$all, ...$entries];
+                if ($next === null || ($entries !== [] && $isEnd(end($entries)))) {
+                    return $all;
+                }
+                $left = $this->client->remaining();
+                if (isset($seen[$next]) || $this->client->free() < 1 || ($left !== null && $left <= $this->reserve)) {
+                    return null;
+                }
+                $seen[$next] = true;
+                [$answer] = $this->api->get([$path], [['page[size]' => 100, 'page[cursor]' => $next]]);
+            }
+        } catch (Failure $failure) {
+            return self::orStop($failure, null);
+        }
     }
 
     /** @return list<array<string, mixed>> */
