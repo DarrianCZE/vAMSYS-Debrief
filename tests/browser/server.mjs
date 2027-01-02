@@ -18,6 +18,16 @@ const freePort = () => new Promise((resolve) => {
 export const GD = [[], ['-d', 'extension=gd']].find((args) => {
   try { return execFileSync('php', [...args, '-r', 'echo function_exists("imagepng") ? "yes" : "no";'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString() === 'yes'; } catch { return false; }
 }) ?? null;
+/** Reads a file that the app may be swapping right now. Windows refuses that for an instant. Null if there is none. */
+export function readSteady(file) {
+  for (let i = 0; ; i++) {
+    try { return readFileSync(file, 'utf8'); } catch (error) {
+      if (error.code === 'ENOENT' && i >= 3) return null;
+      if (!['EBUSY', 'EPERM', 'EACCES', 'ENOENT'].includes(error.code) || i >= 100) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
 /** Starts PHP's own web server and waits until it answers. */
 async function runPhp(args, env = {}, path = '', log = null) {
   const port = await freePort();
@@ -100,7 +110,7 @@ export async function serve({ config = null, webRoot = 'public', files = {}, fak
       return lines;
     },
     /** A file in var/, without the line of PHP. */
-    stored: (name) => { const file = join(home, `var/${name}.php`); return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').split('?>').slice(1).join('?>')) : null; },
+    stored: (name) => { const text = readSteady(join(home, `var/${name}.php`)); return text === null ? null : JSON.parse(text.split('?>').slice(1).join('?>')); },
     store: (name, values) => writeFileSync(join(home, `var/${name}.php`), `<?php exit; ?>\n${JSON.stringify(values)}`),
     forget: (...names) => names.forEach((name) => rmSync(join(home, `var/${name}.php`), { force: true })),
     async stop() {

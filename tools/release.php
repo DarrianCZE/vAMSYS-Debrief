@@ -30,7 +30,10 @@ set_exception_handler(static function (Throwable $problem) use ($stop): never {
 $run = static function (array $command, bool $show = false) use ($stop): string {
     $process = proc_open($command, [0 => STDIN, 1 => $show ? STDOUT : ['pipe', 'w'], 2 => STDERR], $pipes, DEBRIEF_ROOT) ?: $stop("$command[0] can't be started.");
     $output = $show ? '' : (string) stream_get_contents($pipes[1]);
-    proc_close($process) === 0 || $stop(implode(' ', array_slice($command, 0, 3)) . ' failed.');
+    if (proc_close($process) !== 0) {
+        echo $output; // it says what went wrong
+        $stop(implode(' ', array_slice($command, 0, 4)) . ' failed.');
+    }
     return $output;
 };
 $askPassword = static function (string $question): string {
