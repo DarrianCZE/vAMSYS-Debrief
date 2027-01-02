@@ -147,7 +147,7 @@ The three lists use cursor pagination. There is no list of all aircraft at once,
 
 **The two statistics** return one object in `data`, without pages.
 
-- `/statistics/airline` needs `from` and `to`. The documentation calls both days inclusive and gives `2025-01-01` as an example, although it names the format "date-time". We send plain dates. The answer repeats the period in `period.from` and `period.to`.
+- `/statistics/airline` needs `from` and `to`. The documentation calls both days inclusive and gives `2025-01-01` as an example, although it names the format "date-time". We send plain dates. The answer repeats the period in `period.from` and `period.to`, as plain dates as well. Both days are included. Both facts are confirmed in a live test on 2 January 2027.
 - `averageLandingRate` is a number such as −125.5; "negative = descent". The documentation doesn't say which PIREPs it covers.
 - Both leave out invite and rank transfer PIREPs.
 - `/statistics/general` has no period of its own to choose. Of it, we use only the number of pilots on the roster.
@@ -181,7 +181,8 @@ Confirm these in a live test. Until then, the app must handle either answer.
 
 16. For the airline's totals. The owner answers these with `php tools/airline-check.php`, which shows only the airline's figures:
     - ~~whether `ops:read` is enough for `/statistics/airline` and `/statistics/general`~~ Yes, confirmed in a live test on 2 January 2027, also for the lists of activities
-    - in which form `period` comes back, and whether both days are included, in UTC
+    - ~~in which form `period` comes back, and whether both days are included~~ As plain dates, and both are included: two halves of a year add up to the whole (live test on 2 January 2027)
+    - whether the days are in UTC. In the same test, times in `from` and `to` made no difference, so vAMSYS seems to read only the date. This matters only for flights around New Year
     - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count
     - whether `accepted` also includes PIREPs with the status `complete`
 
