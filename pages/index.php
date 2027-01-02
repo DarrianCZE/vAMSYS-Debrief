@@ -42,7 +42,7 @@ if (!$setup->demo) {
 
 $settings = $setup->settings;
 $texts = Texts::load($settings['app']['language'], $settings['texts']);
-$consent = ConsentText::build($texts, Registry::standard(demo: true)->needs($settings['slides']), DemoPilots::VA, $setup->year, $settings['va']['privacy_url']);
+$consent = ConsentText::build($texts, Registry::standard()->needs($settings['slides']), DemoPilots::VA, $setup->year, $settings['va']['privacy_url']);
 $data = [
     'demo' => true,
     'year' => $setup->year,

@@ -130,43 +130,30 @@ test('landing rates without a minus in config.php are shown with one, and don\'t
 test('slides that are off keep their place', function () use ($registry): void {
     $place = static fn (array $active, array $saved = []): array => Order::complete($active, $saved, $registry->ids());
     $all = $place(Defaults::all()['slides']);
-    same(19, count($all));
+    same(20, count($all));
     same(['distance', 'passengers', 'cargo', 'airports'], array_slice($all, 2, 4), 'passengers and cargo after distance');
-    same(['title', 'networks', 'badges', 'thanks'], array_slice($all, 14, 4), 'networks and badges after the title');
+    same(['title', 'networks', 'badges', 'thanks'], array_slice($all, 15, 4), 'networks and badges after the title');
     same($all, $place(Defaults::all()['slides'], $all), 'a saved order stays');
     $moved = ['badges', ...array_diff($all, ['badges'])];
     same($moved, $place(Defaults::all()['slides'], array_values($moved)));
     same(['summary', 'welcome'], array_values(array_intersect($place(['summary', 'welcome'], $all), ['summary', 'welcome'])), 'what pilots see always wins');
-    same(19, count($place([])));
-    same(19, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
+    same(20, count($place([])));
+    same(20, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
 });
-test('comparisons with the airline are only in the demo until they are switched on for everybody', function () use ($registry, $story, $valid): void {
-    same(['landing', 'airline', 'title'], array_slice(Order::complete([], [], [...$registry->ids(), 'airline']), 13, 3), 'right after the smoothest landing');
+test('comparisons with the airline are there for every VA, and off by default', function () use ($registry, $valid): void {
+    same(['landing', 'airline', 'title'], array_slice(Order::complete([], [], $registry->ids()), 13, 3), 'right after the smoothest landing');
     same(['summary', 'landing', 'airline'], array_slice(Order::complete(['summary', 'landing'], ['summary', 'landing'], ['summary', 'landing', 'airline']), 0, 3), 'also in a list that staff have changed');
-    same(false, in_array('airline', Defaults::all()['slides'], true), 'off by default');
-    same(false, Comparisons::LIVE, 'needs the owner\'s OK, see src/Slides/Comparisons.php');
-    // Until then, switching the slide on changes nothing: not the story, the console, the consent text or what is loaded.
-    same(false, in_array('airline', $registry->ids(), true));
-    same(array_keys($story('alex', ['slides' => ['welcome', 'landing', 'title']])), array_keys($story('alex', ['slides' => ['welcome', 'landing', 'airline', 'title']])));
-    $config = Config::fromArray(['slides' => ['welcome', 'airline']] + $valid);
-    same([], $config->errors());
-    same($registry->needs(['welcome']), $registry->needs(['welcome', 'airline']));
-    $page = ConsolePage::settings($config->values, [], 2026);
-    same(false, str_contains(json_encode([$page['settings'], array_keys($page['texts'])]), 'airline'));
-    same([], preg_grep('/compare/', array_keys($page['texts'])), 'no text that staff can\'t see anywhere');
-    $compared = static fn (array $slides): array => array_filter(array_map(static fn (array $slide): mixed => array_intersect_key($slide['data'], ['longer' => 1, 'one_in' => 1, 'more' => 1, 'times' => 1]), $slides), static fn (array $facts): bool => array_filter($facts) !== []);
-    same([], $compared($page['story']['slides']), 'not in the live preview of real staff either');
-    same([Need::FirstName, Need::Pireps, Need::AirportNames], $registry->needs(['flights', 'distance', 'longest']), 'so the consent text stays as it is');
-    // The demo has all of them.
-    $demo = Registry::standard(demo: true);
-    same([true, true], [in_array('airline', $demo->ids(), true), Comparisons::areIn($demo->needs(['flights', 'airline']))]);
-    $page = ConsolePage::settings(Config::fromArray(['app' => ['demo' => true]])->values, [], 2026, demo: true);
-    same(['flights', 'distance', 'passengers', 'cargo', 'longest', 'airline'], array_column(array_intersect_key($page['story']['slides'], $compared($page['story']['slides'])), 'id'));
-    yes(isset($page['texts']['airline.heading'], $page['texts']['flights.compare'], $page['texts']['consent.compare']), 'the texts are there, too');
-    yes(isset($page['texts']['landing.heading'], $page['texts']['slide.landing'], $page['texts']['consent.load']), 'all other texts are there');
+    same([false, true], [in_array('airline', Defaults::all()['slides'], true), in_array('airline', $registry->ids(), true)]);
+    same(false, Comparisons::areIn($registry->needs(Defaults::all()['slides'])), 'an update changes neither the consent text nor what is loaded');
+    $page = ConsolePage::settings(Config::fromArray($valid)->values, [], 2026);
+    same(false, in_array('airline', $page['settings']['slides'], true));
+    same(true, in_array('airline', $page['settings']['slide_order'], true), 'staff can switch it on');
+    yes(isset($page['texts']['airline.heading'], $page['texts']['slide.airline'], $page['texts']['flights.compare'], $page['texts']['consent.compare'], $page['texts']['consent.compare.time']), 'and change its texts');
+    $story = array_column($page['story']['slides'], 'data', 'id');
+    yes($story['airline'] !== null && $story['flights']['longer'] !== null, 'the live preview has both, with made-up figures');
 });
 test('other slides compare the pilot with the airline only while the slide "You and the airline" is on', function () use ($demo): void {
-    $registry = Registry::standard(demo: true);
+    $registry = Registry::standard();
     $lines = ['flights' => 'longer', 'distance' => 'one_in', 'passengers' => 'more', 'cargo' => 'more', 'longest' => 'times'];
     $facts = static function (array $slides) use ($demo, $registry, $lines): array {
         $data = array_column(DemoStory::build('alex', 2026, ['slides' => $slides] + $demo, $registry)['slides'], 'data', 'id');
@@ -188,7 +175,7 @@ test('a slide gets the airline\'s totals only if the consent text says so', func
     $make('honest', 'Need::Pireps, Need::AirlineTotals');
     $make('silent', 'Need::Pireps');
     try {
-        $slides = DemoStory::build('alex', 2026, ['slides' => ['honest', 'silent']] + $demo, new Registry([$folder], compares: true))['slides'];
+        $slides = DemoStory::build('alex', 2026, ['slides' => ['honest', 'silent']] + $demo, new Registry([$folder]))['slides'];
         same(['honest' => ['knows' => true], 'silent' => ['knows' => false]], array_column($slides, 'data', 'id'));
     } finally {
         array_map(unlink(...), glob("$folder/*/Slide.php"));
@@ -298,7 +285,7 @@ test('the year shown follows the time zone of the VA', function (): void {
     same(2025, $year('2027-01-01T09:59:59Z', 'Pacific/Honolulu'), 'UTC-10');
 });
 test('every slide works, and knows its needs', function () use ($registry, $story): void {
-    same(19, count($registry->ids()));
+    same(20, count($registry->ids()));
     foreach ($registry->ids() as $id) {
         yes(is_file(DEBRIEF_ROOT . "/public/assets/slides/$id.js"), "$id has no drawing");
     }

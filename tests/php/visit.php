@@ -211,7 +211,7 @@ test('a names file from before the map still works', function (): void {
 });
 
 $totals = static fn (array $pireps = [], array $period = [], array $pilots = []): array => [
-    '/statistics/airline' => ['data' => ['period' => $period + ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => $pireps + ['accepted' => 9120, 'rejected' => 31, 'total' => 9151, 'averageLandingRate' => -201.5, 'averageLandingG' => 'EXTRA'], 'points' => ['total' => 'EXTRA']]],
+    '/statistics/airline' => ['data' => ['period' => $period + ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => $pireps + ['accepted' => 9120, 'rejected' => 31, 'total' => 9151, 'averageLandingRate' => -201.5, 'averageLandingG' => 'EXTRA'], 'points' => ['total' => 'EXTRA'], 'flightTime' => ['seconds' => 3600, 'formatted' => 'EXTRA'], 'transport' => ['distanceFlown' => 900, 'passengers' => 80, 'cargo' => 700, 'fuelUsed' => 51515]]],
     '/statistics/general' => ['data' => ['period' => ['from' => '2010-01-01', 'to' => '2027-01-05'], 'pilots' => $pilots + ['current' => 77, 'registrations' => 4321, 'deletions' => 4244], 'pireps' => ['accepted' => 99999]]],
 ];
 $figures = static function (array $answers) use ($airline, $step): array {
@@ -230,9 +230,10 @@ test('the totals of the airline come with the download: 2 more requests, and onl
     same(['done' => true], $answer);
     same([2026, 9120, -201.5, true], [$year->year, $year->accepted, $year->landingRate, $year->enoughPilots]);
     $saved = $store->read('airline');
-    same(['format', 'year', 'accepted', 'landing_rate', 'enough_pilots', 'downloaded'], array_keys($saved));
+    same([3600, 900, 80, 700], [$year->seconds, $year->distance, $year->passengers, $year->cargo]);
+    same(['format', 'year', 'accepted', 'landing_rate', 'enough_pilots', 'seconds', 'distance', 'passengers', 'cargo', 'downloaded'], array_keys($saved));
     yes(preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $saved['downloaded']) === 1, 'the time of the download');
-    yes(!preg_match('/EXTRA|77|4321|4244|99999|9151|OPS/', preg_replace('/"downloaded.*/', '', json_encode($saved))), 'something else was kept');
+    yes(!preg_match('/EXTRA|51515|77|4321|4244|99999|9151|OPS/', preg_replace('/"downloaded.*/', '', json_encode($saved))), 'something else was kept');
     same([1, 1], [$http->count('/statistics/airline'), $http->count('/statistics/general')]);
     $asked = array_values(array_filter($http->asked, static fn (Request $r): bool => str_contains($r->path, '/statistics/')));
     same([['from' => '2026-01-01', 'to' => '2026-12-31'], []], array_column($asked, 'query'), 'the whole year');
@@ -240,26 +241,22 @@ test('the totals of the airline come with the download: 2 more requests, and onl
     same(9 + 2 + 7, count($http->asked), 'and one page of each kind of activity');
     yes(!str_contains(json_encode($store->read('names')), '9120'), 'they have their own file');
 });
-test('the totals for the lines are kept only once they are switched on, and older files ask for a new download', function () use ($totals): void {
+test('strange and empty totals are left out, and files from before the lines ask for a new download', function () use ($totals): void {
     $json = static fn (array $body): Response => new Response(200, FakeHttp::json(), json_encode($body));
     $answers = static function (array $more) use ($totals, $json): array {
         [$airline, $general] = array_values($totals());
         return ['airline' => $json(['data' => $more + $airline['data']]), 'general' => $json($general)];
     };
-    $full = ['flightTime' => ['seconds' => 3600, 'formatted' => 'EXTRA'], 'transport' => ['distanceFlown' => 900, 'passengers' => 80, 'cargo' => 700, 'fuelUsed' => 5]];
     $of = static fn (?AirlineYear $year): array => [$year->seconds, $year->distance, $year->passengers, $year->cargo];
-    same([null, null, null, null], $of(FiguresFile::fromAnswers(2026, $answers($full))));
-    same([3600, 900, 80, 700], $of($year = FiguresFile::fromAnswers(2026, $answers($full), lines: true)));
-    same([null, null, null, 700], $of(FiguresFile::fromAnswers(2026, $answers(['flightTime' => 'x', 'transport' => ['distanceFlown' => '900', 'passengers' => 0, 'cargo' => 700]]), lines: true)), 'strange and empty ones are left out');
+    same([null, null, null, 700], $of(FiguresFile::fromAnswers(2026, $answers(['flightTime' => 'x', 'transport' => ['distanceFlown' => '900', 'passengers' => 0, 'cargo' => 700]]))));
     $store = temporaryStore();
-    FiguresFile::write($store, $year, '2027-01-05T10:00:00Z');
-    same([false, true], [FiguresFile::isMissing($store, 2026), FiguresFile::isMissing($store, 2026, lines: true)], 'from before the lines');
-    same([null, null, null, null], $of(FiguresFile::read($store, 2026)));
-    FiguresFile::write($store, $year, '2027-01-05T10:00:00Z', lines: true);
-    same([false, [3600, 900, 80, 700]], [FiguresFile::isMissing($store, 2026, lines: true), $of(FiguresFile::read($store, 2026))]);
-    yes(!str_contains(json_encode($store->read('airline')), 'EXTRA'), 'something else was kept');
-    FiguresFile::write($store, FiguresFile::fromAnswers(2026, $answers([]), lines: true), '2027-01-05T10:00:00Z', lines: true);
-    same(false, FiguresFile::isMissing($store, 2026, lines: true), 'if vAMSYS has none, another download would change nothing');
+    // What versions 0.10.0 to 0.11.0 saved.
+    $store->write('airline', ['year' => 2026, 'accepted' => 9120, 'landing_rate' => -201.5, 'enough_pilots' => true, 'downloaded' => '2027-01-05T10:00:00Z']);
+    same([true, 9120, [null, null, null, null]], [FiguresFile::isMissing($store, 2026), FiguresFile::read($store, 2026)->accepted, $of(FiguresFile::read($store, 2026))], 'still good for the slide');
+    FiguresFile::write($store, FiguresFile::fromAnswers(2026, $answers([])), '2027-01-05T10:00:00Z');
+    same([false, [3600, 900, 80, 700]], [FiguresFile::isMissing($store, 2026), $of(FiguresFile::read($store, 2026))]);
+    FiguresFile::write($store, FiguresFile::fromAnswers(2026, $answers(['flightTime' => null, 'transport' => null])), '2027-01-05T10:00:00Z');
+    same(false, FiguresFile::isMissing($store, 2026), 'if vAMSYS has none, another download would change nothing');
 });
 test('20 pilots are enough, and the number itself is never saved', function () use ($figures, $totals): void {
     foreach ([[20, true], [19, false], [0, false]] as [$pilots, $enough]) {
@@ -441,7 +438,7 @@ test('the console suggests a download for missing totals only when they are need
     same([null, 'figures'], [NamesFile::status($store)['state'], NamesFile::status($store, 2026)['state']]);
     $step($store, new FakeHttp($totals() + $airline()));
     same([null, 'figures'], [NamesFile::status($store, 2026)['state'], NamesFile::status($store, 2027)['state']], 'a new year needs new totals');
-    $store->write('airline', ['year' => 2026, 'accepted' => 5, 'landing_rate' => null, 'enough_pilots' => false, 'downloaded' => 'x']);
+    $store->write('airline', ['year' => 2026, 'accepted' => 5, 'landing_rate' => null, 'enough_pilots' => false, 'seconds' => null, 'distance' => null, 'passengers' => null, 'cargo' => null, 'downloaded' => 'x']);
     same(null, NamesFile::status($store, 2026)['state'], 'in a small airline, another download would change nothing');
     $store->write('names-download', ['stage' => 'airports']);
     same('stopped', NamesFile::status($store, 2027)['state'], 'first things first');

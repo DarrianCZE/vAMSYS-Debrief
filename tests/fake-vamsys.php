@@ -83,7 +83,8 @@ if ($operations) {
         $pages(array_map(static fn (array $f, int $id): array => ['id' => $id] + $f + ['note' => 'EXTRA-FIELD'], $own('fleets'), array_keys($own('fleets'))));
     }
     if ($short === '/statistics/airline') {
-        $answer(200, ['data' => ['period' => ['from' => $_GET['from'] ?? '', 'to' => $_GET['to'] ?? ''], 'pireps' => ['accepted' => 12420, 'rejected' => 31, 'averageLandingRate' => -250.5, 'note' => 'EXTRA-FIELD']]]);
+        $answer(200, ['data' => ['period' => ['from' => $_GET['from'] ?? '', 'to' => $_GET['to'] ?? ''], 'pireps' => ['accepted' => 12420, 'rejected' => 31, 'averageLandingRate' => -250.5, 'note' => 'EXTRA-FIELD'],
+            'flightTime' => ['seconds' => 89_100_000], 'transport' => ['distanceFlown' => 8_701_000, 'passengers' => 1_225_000, 'cargo' => 24_000_000, 'fuelUsed' => 51515]]]);
     }
     if ($short === '/statistics/general') {
         $answer(200, ['data' => ['pilots' => ['current' => $plan['pilots'] ?? 77, 'registrations' => 4321]]]);

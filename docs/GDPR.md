@@ -37,18 +37,18 @@ The names file holds only airports with their positions, aircraft types and regi
 
 ## Airline data
 
-Staff can download airports, fleets, aircraft, the airline's activities and two totals of the airline. These aren't about single people. Two kinds of "flights" are deliberately left out:
+Staff can download airports, fleets, aircraft, the airline's activities and a few totals of the airline. These aren't about single people. Two kinds of "flights" are deliberately left out:
 
 - **Routes and timetable:** not personal data, but no slide needs them.
 - **Flown flights (PIREPs):** personal data, because each one belongs to a pilot. Downloading them for the whole airline would also include pilots who never agreed.
 
 **The activities** are events, tours and the like, with their dates and conditions, not who took part. Pilots can also make personal rosters. vAMSYS mixes them into its general list of activities, so Debrief never downloads that list, only the separate ones without them. Whether a pilot took part is worked out during their own visit, from flights they have agreed to, and isn't saved. In the console, staff choose the featured activities from a list with their kinds, names and dates. It contains nothing about pilots.
 
-**The totals** are the number of accepted PIREPs in the year and the average landing rate, for the comparison "You and the airline". vAMSYS calculates them; Debrief never receives the flights or pilots behind them. Nothing else of the answers is kept, and of the number of pilots only whether it is large enough.
+**The totals** are the number of accepted PIREPs in the year, the average landing rate, the flight time, the distance, the passengers and the cargo, for the comparisons with the airline. vAMSYS calculates them; Debrief never receives the flights or pilots behind them. Nothing else of the answers is kept, and of the number of pilots only whether it is large enough.
 
 **An average of few people can reveal one of them.** In an airline with two pilots, each could work out the other's figures. So nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. VAs can't change these limits. Rankings, percentiles and positions stay out: they would need the data of pilots who never agreed.
 
-The comparison loads no new data about the pilot, but it is a new use of their landing rates and number of flights. So the consent text mentions it while the slide is on, and the VA's privacy policy must, too.
+The comparisons load no new data about the pilot, but they are a new use of their flights, flight time, distance and landing rates, and with their slides also of passengers and cargo. So the consent text names exactly what is compared, and the VA's privacy policy must, too. They are off until the VA switches on the slide "You and the airline".
 
 The map of the year needs nothing more. It is drawn from the flights the pilot has agreed to, already loaded for the other slides, and the airports' positions. The browser gets each route only once, with its number of flights and without dates. The recorded path of a flight is never requested, and turning the globe sends nothing.
 
@@ -103,7 +103,7 @@ Default text:
 > **Your {year} Debrief**
 > To create it, {va_name} will load your first name, flights and activity progress from vAMSYS, and use your browser's time zone. vAMSYS also sends your surname and email address with the login; we discard them immediately. We use the data only for this presentation and don't store it. Closing the page ends our use of it. If you save or share your Debrief, that copy is yours and stays wherever you put it. You can also withdraw access in vAMSYS at any time.
 
-With "You and the airline", one more sentence says that the pilot's average landing rate and number of flights are compared with the airline's totals.
+With a comparison, one more sentence names what of the pilot is compared with the airline's totals.
 
 List only the data the chosen slides really use. The text is put together from the active slides: bookings appear only with the passenger or cargo slide, registrations and personal rosters only with the slide for all activities, and the pilot profile and badges only with the badge slide.
 

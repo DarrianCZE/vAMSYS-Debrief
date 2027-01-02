@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Debrief\Names;
 
-use Debrief\Slides\Comparisons;
 use Debrief\Stats\AirlineYear;
 use Debrief\Store\Store;
 use Debrief\Vamsys\{Address, Request, Response};
@@ -32,9 +31,8 @@ final class FiguresFile
      * Null unless both answers are complete and about exactly this year.
      *
      * @param array{airline: Response, general: Response} $answers
-     * @param bool $lines whether also the totals for the lines with a comparison are needed. Nothing is kept that isn't
      */
-    public static function fromAnswers(int $year, array $answers, bool $lines = Comparisons::LIVE): ?AirlineYear
+    public static function fromAnswers(int $year, array $answers): ?AirlineYear
     {
         $data = array_map(static fn (Response $answer): mixed => $answer->status === 200 ? ($answer->json()['data'] ?? null) : null, $answers);
         $accepted = $data['airline']['pireps']['accepted'] ?? null;
@@ -43,7 +41,7 @@ final class FiguresFile
             return null;
         }
         $rate = $data['airline']['pireps']['averageLandingRate'] ?? null;
-        $more = $lines ? array_map(static fn (array $of): ?int => self::total($data['airline'][$of[0]][$of[1]] ?? null), self::LINES) : [];
+        $more = array_map(static fn (array $of): ?int => self::total($data['airline'][$of[0]][$of[1]] ?? null), self::LINES);
         return new AirlineYear($year, $accepted, (is_int($rate) || is_float($rate)) && $rate < 0 ? (float) $rate : null, $pilots >= AirlineYear::PILOTS, ...$more);
     }
 
@@ -62,18 +60,18 @@ final class FiguresFile
         return is_int($value) && $value > 0 ? $value : null;
     }
 
-    public static function write(Store $store, AirlineYear $figures, string $time, bool $lines = Comparisons::LIVE): void
+    public static function write(Store $store, AirlineYear $figures, string $time): void
     {
-        $more = $lines ? ['seconds' => $figures->seconds, 'distance' => $figures->distance, 'passengers' => $figures->passengers, 'cargo' => $figures->cargo] : [];
         $store->write(self::FILE, [
-            'year' => $figures->year, 'accepted' => $figures->accepted, 'landing_rate' => $figures->landingRate, 'enough_pilots' => $figures->enoughPilots, ...$more, 'downloaded' => $time,
+            'year' => $figures->year, 'accepted' => $figures->accepted, 'landing_rate' => $figures->landingRate, 'enough_pilots' => $figures->enoughPilots,
+            'seconds' => $figures->seconds, 'distance' => $figures->distance, 'passengers' => $figures->passengers, 'cargo' => $figures->cargo, 'downloaded' => $time,
         ]);
     }
 
     /** Whether another download would help: there are no figures of this year, or they are from before the lines. */
-    public static function isMissing(Store $store, int $year, bool $lines = Comparisons::LIVE): bool
+    public static function isMissing(Store $store, int $year): bool
     {
-        return self::read($store, $year) === null || ($lines && array_diff_key(self::LINES, $store->read(self::FILE) ?? []) !== []);
+        return self::read($store, $year) === null || array_diff_key(self::LINES, $store->read(self::FILE) ?? []) !== [];
     }
 
     /** Null without figures of this year, and if the file is damaged. */

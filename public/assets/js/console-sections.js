@@ -13,6 +13,7 @@ const SLIDE_NOTES = {
   passengers: 'Also loads the bookings. Your privacy policy must mention them.',
   cargo: 'Also loads the bookings. Your privacy policy must mention them.',
   badges: 'Also loads the pilot profile. Your privacy policy must mention it.',
+  airline: 'Compares pilots with the airline’s totals. Your privacy policy must mention it.',
 };
 /** What each title rule is about, its limits, and how they read in one line. */
 const RULES = {

@@ -45,7 +45,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The download makes exactly 2 more requests, and a visit none
 - Only the listed fields are saved, and never the number of pilots
 - No other path of the Operations API can be asked, also not by mistake
-- Until comparisons are switched on for everybody, neither a pilot's story nor the console of a real VA shows them or their texts, the consent text stays as it is, and the new totals aren't saved
+- Without the slide "You and the airline", which is off by default, an update changes neither a pilot's story nor the consent text. Files of the airline's figures from older versions still work, and the console suggests a new download
 - Flight time, distance, passengers, cargo and the longest flight: exactly at each limit and just below it, missing totals, and bookings that are only partly known
 - The consent text names exactly what the slides in use compare
 - The lines are there only while the slide "You and the airline" is on: in the story, the consent text and the live preview of the console. A slide that doesn't say that it compares never gets the airline's totals
@@ -296,7 +296,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
 - [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
-- [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, and answer question 16 in VAMSYS-API.md (2 January 2027: landing rate, distance and flight time are clear; passengers and cargo are still open)
+- [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
+- [ ] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the five lines. Is the longer flight time believable?
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)

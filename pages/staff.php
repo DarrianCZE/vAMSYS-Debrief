@@ -48,4 +48,4 @@ Page::render('Staff console', 'en', '../', [...$styles, 'demo'], 'console-demo',
     'security' => 'fine',
     'airline' => ['airports' => 214, 'aircraft' => 63, 'downloaded' => "{$setup->year}-12-28", 'state' => null, 'progress' => null, 'revoke' => false],
     'secret' => ['saved' => "$open-01-05", 'client' => 57],
-] + ConsolePage::settings($settings, [], $setup->year, demo: true), '<div id="app"></div>');
+] + ConsolePage::settings($settings, [], $setup->year), '<div id="app"></div>');

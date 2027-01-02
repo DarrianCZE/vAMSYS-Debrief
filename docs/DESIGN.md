@@ -36,7 +36,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 15 | A queue before the vAMSYS login shares out the request limit | Owner requirement; many pilots will open Debrief just after it is announced |
 | 16 | Debrief shows only the last full calendar year and is off by default. Staff turn it on for a limited time | Owner requirement; it is a yearly event, not a permanent service |
 | 17 | A small staff console, with vAMSYS login and a list of allowed pilot IDs. It can change harmless settings. Everything that decides who gets in or where logins go also needs a setup code from the server | The Pilot API doesn't say who is staff. This limits the damage if a staff account is taken over |
-| 18 | Only airports, fleets, aircraft and two totals of the airline are downloaded, no routes and no flights | The slides don't need the timetable, and flights are personal data. The routes on the map come from the pilot's own flights. See GDPR.md |
+| 18 | Only airports, fleets, aircraft, activities and a few totals of the airline are downloaded, no routes and no flights | The slides don't need the timetable, and flights are personal data. The routes on the map come from the pilot's own flights. See GDPR.md |
 | 19 | VA name, logos and colours are set in the staff console | Owner requirement; staff can change them with a live preview, without touching files |
 | 20 | Debrief is one folder | Owner requirement; easy to install. Only `public/` inside it is meant for the web (section 12) |
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
@@ -81,7 +81,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Operations API token | PHP process memory of one download step | The step ends. Each step gets a new token |
 | Names file: airports with their positions, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
-| Figures of the airline for one year: the year, accepted PIREPs, average landing rate, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
+| Figures of the airline for one year: the year, accepted PIREPs, average landing rate, flight time, distance, passengers, cargo, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
 | Shape of the vAMSYS API: names and types of fields, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
 | Activities of the airline in one year: kind, name, dates, conditions and address of the banner; and which of them flights alone can answer | `var/activities.php` and `var/activity-costs.php` on the server | The next download; contains no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
@@ -116,12 +116,12 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 
 ### Figures of the airline
 
-For "You and the airline" (section 7). They are in a file of their own, `var/airline.php`.
+For "You and the airline" and the lines with a comparison (section 7). They are in a file of their own, `var/airline.php`.
 
 - **Loaded with the airline data, at its end:** two requests, sent together, after the names are saved. If they fail, the download still succeeds, and older figures stay.
-- **Kept:** the year, the number of accepted PIREPs, the average landing rate, the time of the download, and whether the airline has enough current pilots. The number of pilots itself is used for that check only. Everything else is dropped, such as registrations, deletions and points.
+- **Kept:** the year, the number of accepted PIREPs, the average landing rate, the flight time, the distance, the passengers, the cargo, the time of the download, and whether the airline has enough current pilots. The number of pilots itself is used for that check only. Everything else is dropped, such as registrations, deletions and points.
 - **The period** is the full calendar year that Debrief shows. The answer must name exactly this period, or the figures aren't saved. A last day with the time 00:00 is refused, because that day could be missing.
-- **Used only if their year is the year being shown.** Otherwise the comparison is skipped and the console suggests a new download, but only while the slide is on.
+- **Used only if their year is the year being shown.** Otherwise the comparison is skipped and the console suggests a new download, but only while the slide is on. It does the same for a file of version 0.11.0 or older, which has no totals for the lines. Until then, only the slide itself compares.
 
 ### For every response
 
@@ -176,7 +176,7 @@ Only these may be called, and nothing else on the internet.
 
 | Call | Count |
 |---|---|
-| With the Operations API client: a token, one page each of airports, fleets and aircraft, and the two totals | 6 |
+| With the Operations API client: a token, one page each of airports, fleets and aircraft, and two for the totals | 6 |
 | `GET /activities` and the lists of its seven types, with past ones | 8, and up to 4 more pages |
 | With the staff member's own login: a token, name, profile, and one page each of PIREPs, bookings, badges, `GET /activities/registrations` and `GET /rosters/personal` | 8 |
 | `GET /activities/{id}/progress` | up to 12 |
@@ -315,9 +315,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 14 | Thank you | Short message from the VA's staff | Works |
 | 15 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
 
-**Only in the demo for now:** "You and the airline" (ID `airline`), right after the smoothest landing and off by default, and the line with a comparison on five slides, which comes with it. See "You and the airline" below.
-
-**Off by default:** passengers carried and cargo (both need the bookings; passengers belongs after distance), online networks, badges earned this year, and custom static slides.
+**Off by default:** "You and the airline" (ID `airline`, right after the smoothest landing) with the line on five other slides, see below; passengers carried and cargo (both need the bookings; passengers belongs after distance), online networks, badges earned this year, and custom static slides.
 
 ### Details
 
@@ -397,8 +395,6 @@ Requested by the owner: besides the featured activities, a slide with every kind
 
 Compares the pilot with the airline's totals for the year, on a slide of its own and with one line on five other slides. Only flattering facts: what doesn't fit is left out without a comment. Never write "better than X% of pilots": an average doesn't say that, so the word "average" must stay.
 
-**Built, and only in the demo.** `Comparisons::LIVE` in `src/Slides/Comparisons.php` is false. So real pilots and staff see neither the slide nor the lines, nor their texts, the consent text stays as it is, and the download keeps none of the new totals. Setting it to true is the owner's decision, see "Before pilots see it" below.
-
 **The slide** (ID `airline`), right after the smoothest landing and off by default. With neither fact, it is skipped.
 
 | Comparison | Rule | Text |
@@ -406,7 +402,7 @@ Compares the pilot with the airline's totals for the year, on a slide of its own
 | Landings | The pilot's average landing rate against the airline's. At least 10 landings, the coverage limit in section 6, and at least 5% softer. −164 against −200 is 18% softer | "Your landings were 18% softer than the average at Example Virtual." |
 | Share of flights | Accepted PIREPs of the airline divided by the pilot's flights, rounded to a whole number. Shown from 1 in 2 to 1 in 200 | "1 in every 84 flights at Example Virtual was yours." |
 
-**The line** stands on the slide it belongs to, and only while the slide "You and the airline" is on (owner's decision). So no VA compares its pilots without choosing to, and there is no extra setting. It doesn't matter whether that slide itself has something to show for this pilot. Without a flattering comparison, the other slides are exactly as they were. A slide gets the airline's totals only if the consent text names what it compares; both come from the same list of needs.
+**The line** stands on the slide it belongs to, and only while the slide "You and the airline" is on (owner's decision). So no VA compares its pilots without choosing to, and there is no extra setting. While the slide is off, its row in the console says that the privacy policy must mention the comparison. It doesn't matter whether that slide itself has something to show for this pilot. Without a flattering comparison, the other slides are exactly as they were. A slide gets the airline's totals only if the consent text names what it compares; both come from the same list of needs.
 
 | Slide | Rule | Text |
 |---|---|---|
@@ -421,21 +417,10 @@ Compares the pilot with the airline's totals for the year, on a slide of its own
 - **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
 - **Small airlines:** an average of few people can reveal what one of them did. Nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share of flights that can appear is 1 in 5.
 - **The VA's name** is in every sentence (owner's decision). Landings and the share of flights stay on the slide, so nothing is said twice, and "Smoothest landing" has no line.
-- **All totals** come from the one answer of `GET /statistics/airline`, so the lines need no more requests. Staff have to download the airline data once more.
+- **All totals** come from the one answer of `GET /statistics/airline`, so the lines need no more requests. After an update from 0.11.0 or older, staff have to download the airline data once more.
 - **Not possible:** airports, map, aircraft, busiest month, records, pilot title, activities, networks and badges. vAMSYS has no total for them, or they would need the data of other pilots.
 
-**Before pilots see it**
-
-1. **The consent text.** Approved by the owner on 2 January 2027. It names only what the slides in use compare, for example: "It also compares your flights, flight time, distance and average landing rate with the totals of the whole airline." Passengers and cargo are added with their slides.
-2. **The privacy documents.** The owner approved these changes on 2 January 2027. They go into the documents together with point 3, because VAs copy from them:
-   - `GDPR.md`, "The totals": "**The totals** are the number of accepted PIREPs in the year, the average landing rate, the flight time, the distance, the passengers and the cargo, for the comparisons with the airline. vAMSYS calculates them; Debrief never receives the flights or pilots behind them."
-   - `GDPR.md`, last paragraph about the comparison: "The comparisons load no new data about the pilot, but they are a new use of their flights, flight time, distance and landing rates, and with their slides also of passengers and cargo. So the consent text names exactly what is compared, and the VA's privacy policy must, too."
-   - `GDPR.md`, "Consent": "With a comparison, one more sentence names what of the pilot is compared with the airline's totals."
-   - `PRIVACY-POLICY.md`, the row "You and the airline": "**Comparison:** We compare your number of flights, flight time, distance and average landing rate with the totals of our whole airline. We don't use or show the data of any other single pilot." With Passengers or Cargo, the VA adds "passengers" or "cargo" to this list.
-3. **The live test** of how vAMSYS counts these totals, see question 16 in `VAMSYS-API.md`. Started on 2 January 2027: landing rate, distance and flight time are clear. Still open: whether passengers and cargo fit, and the unit of the cargo.
-4. **Who switches the lines on.** Decided by the owner on 2 January 2027: the slide "You and the airline" does, see "The line" above.
-
-Then set the constant to true, update the documents above and section 4 and 5, and say it under "Privacy changes" in the changelog.
+**Approved by the owner on 2 January 2027:** the consent text, which names only what the slides in use compare; the texts in `GDPR.md` and `PRIVACY-POLICY.md`; and showing all of it to pilots after the live test of the totals on the same day (question 16 in `VAMSYS-API.md`).
 
 ### Few or no flights
 

@@ -9,7 +9,7 @@ The full interactive documentation is on your vAMSYS instance at `/docs/pilot` a
 | | Pilot API | Operations API |
 |---|---|---|
 | Base URL | `https://vamsys.io/api/v3/pilot` | `https://vamsys.io/api/v3/operations` |
-| Used here for | The pilot's own data | Lists of airports, fleets and aircraft, and two totals of the airline |
+| Used here for | The pilot's own data | Lists of airports, fleets, aircraft and activities, and a few totals of the airline |
 | Login | Authorization Code + PKCE (S256) | Client Credentials |
 | Client secret | None | Yes, server only |
 | Access token lifetime | 1 hour | 24 hours; use `expires_in` |
@@ -130,7 +130,7 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 | `GET /fleet` | `id`, `name`, `code` (ICAO type code) |
 | `GET /fleet/{fleet_id}/aircraft` | `id`, `fleet_id`, `registration` |
 
-| `GET /statistics/airline` | `period`, `pireps.accepted`, `pireps.averageLandingRate`. Later also `flightTime.seconds`, `transport.distanceFlown`, `transport.passengers` and `transport.cargo` (DESIGN.md, "You and the airline") |
+| `GET /statistics/airline` | `period`, `pireps.accepted`, `pireps.averageLandingRate`, `flightTime.seconds`, `transport.distanceFlown`, `transport.passengers` and `transport.cargo` (DESIGN.md, "You and the airline") |
 | `GET /statistics/general` | `pilots.current`, only to check whether there are enough pilots |
 
 The three lists use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
@@ -188,8 +188,8 @@ Confirm these in a live test. Until then, the app must handle either answer.
     - whether `credits` in the Pilot API is the time in that column. Until this is seen, a missing or strange value counts as 0, which never flatters a pilot
     - whether `transport.distanceFlown` is the sum of what the Pilot API calls `distance`. It was the same as "Distance Flown" in Orwell's statistics
     - whether these totals, passengers and cargo cover only accepted PIREPs. The test day had no others. If rejected ones are in them, the airline's averages are a little too high, which never flatters a pilot
-    - whether passengers and cargo are the ones of the PIREPs. Orwell's "Fleet Logbook" shows them with the unit of the cargo, but only for at least two days. So run the tool for both days, and add up the results
-    - whether `transport.cargo` is in kg or in lbs. The documentation says "kg or lbs based on airline settings", but bookings are in kg. In lbs, the comparison would be wrong
+    - ~~whether passengers and cargo are the ones of the PIREPs~~ Yes. Two days add up exactly to Orwell's "Fleet Logbook" for the same two days (live test on 2 January 2027)
+    - whether `transport.cargo` is in lbs for some airlines. The documentation says "kg or lbs based on airline settings". In the same test, it was in kg, like the bookings. In lbs, the airline's average would look more than twice as high, so the line would hardly ever appear, and never flatter a pilot
     - whether `accepted` also includes PIREPs with the status `complete`. On the day the owner compared, every flight was `accepted`, so this is still open. It matters little if vAMSYS no longer uses `complete`
 
 17. For the slide with all activities. The check with a staff login, or a comparison with the logbook, answers these:

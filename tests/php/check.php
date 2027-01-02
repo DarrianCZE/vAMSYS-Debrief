@@ -59,7 +59,7 @@ $operations = static function (array $more = []) use ($activity): FakeHttp {
         '/fleet' => $list(['id' => 2, 'name' => 'SECRET NAME', 'code' => 'B738'], ['id' => 3, 'name' => 'SECRET NAME', 'code' => 'B738']),
         '/fleet/2/aircraft' => $list(),
         '/fleet/3/aircraft' => $list(['id' => 9, 'fleet_id' => 3, 'registration' => 'EX-SECRET']),
-        '/statistics/airline' => ['data' => ['period' => ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => ['accepted' => 7654, 'averageLandingRate' => -187.5]]],
+        '/statistics/airline' => ['data' => ['period' => ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => ['accepted' => 7654, 'averageLandingRate' => -187.5], 'flightTime' => ['seconds' => 3600], 'transport' => ['distanceFlown' => 900, 'passengers' => 80, 'cargo' => 700]]],
         '/statistics/general' => ['data' => ['pilots' => ['current' => 4321]]],
         '/activities' => $list($activity(101, 'Event'), $activity(102, 'Tour', ['image' => null]), $activity(103, 'Event', ['start' => '2020-01-01T00:00:00+00:00', 'end' => null]), $activity(105, 'PersonalRoster')),
         '/activities/events' => $list($activity(101, 'Event', ['criteria' => [['departure_airport_id' => 1, 'arrival_airport_id' => 2]]])),

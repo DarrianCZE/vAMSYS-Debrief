@@ -129,6 +129,13 @@ describe('sections', () => {
     await page.until(`${bar} === null && document.activeElement.textContent === 'Slides'`);
     clean(page);
   });
+  test('a slide that needs a line in the privacy policy says so while it is off', async () => {
+    const page = await show('slides', WIDE);
+    const notes = await page.run(`[...document.querySelectorAll('.row-note')].map((e) => [e.parentElement.querySelector('.row-name').textContent, e.textContent])`);
+    assert.deepEqual(notes.map(([name]) => name).sort(), ['Badges', 'Cargo', 'Passengers', 'You and the airline']);
+    for (const [name, note] of notes) assert.match(note, /Your privacy policy must mention (it|them)\.$/, name);
+    clean(page);
+  });
   test('a slide can be dragged, and Escape puts it back', async () => {
     const page = await show('slides', { ...WIDE, reducedMotion: false });
     const at = (name) => page.run(`(() => { const r = document.querySelector('[aria-label="Move ${name}"]').getBoundingClientRect(); return [r.left + 22, r.top + 22]; })()`);

@@ -7,13 +7,6 @@ namespace Debrief\Slides;
 /** The slide "You and the airline", and the line with a comparison on five other slides. The lines are only there while the slide is on. */
 final class Comparisons
 {
-    /**
-     * Built, but only the demo shows them until this is true. The owner has approved the consent text
-     * and the privacy documents. Still missing is the rest of the live test of how vAMSYS counts the
-     * airline's totals: see question 16 in docs/VAMSYS-API.md.
-     */
-    public const LIVE = false;
-
     /** The slide with nothing but comparisons. */
     public const SLIDE = 'airline';
 

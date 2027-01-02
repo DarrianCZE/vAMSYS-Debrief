@@ -209,7 +209,7 @@ describe('inside', () => {
     const s = servers.compared;
     reset('compared');
     s.forget('airline', 'activities');
-    s.store('settings', { slides: ['welcome', 'landing', 'airline', 'summary'] });
+    s.store('settings', { slides: ['welcome', 'flights', 'landing', 'airline', 'summary'] });
     const totals = ['/api/v3/operations/statistics/airline', '/api/v3/operations/statistics/general'];
     const statistics = () => s.asked().filter(({ path }) => path.includes('/operations/statistics')).map(({ path }) => path).sort();
     const page = await inside('compared');
@@ -229,7 +229,7 @@ describe('inside', () => {
     await page.until(`${message}.includes('You no longer need the secret')`);
     assert.deepEqual(statistics(), totals);
     const { downloaded, ...saved } = s.stored('airline');
-    assert.deepEqual(saved, { format: 1, year: YEAR - 1, accepted: 12420, landing_rate: -250.5, enough_pilots: true });
+    assert.deepEqual(saved, { format: 1, year: YEAR - 1, accepted: 12420, landing_rate: -250.5, enough_pilots: true, seconds: 89100000, distance: 8701000, passengers: 1225000, cargo: 24000000 });
     assert.deepEqual([s.stored('activities').year, Object.values(s.stored('activities').activities).map(({ kind, name }) => [kind, name])], [YEAR - 1, [['focus_airport', 'Focus on Northport']]]);
     assert.ok(!JSON.stringify(s.stored('activities')).includes('EXTRA'));
     own(page);
@@ -237,22 +237,25 @@ describe('inside', () => {
       s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` }); s.asked();
       const pilot = await open('compared', '');
       await pilot.until(`document.querySelector('[data-screen=consent]') !== null`);
-      assert.match(await pilot.run(text('main')), /It also compares your flights and average landing rate with the totals of the whole airline\./);
+      assert.match(await pilot.run(text('main')), /It also compares your flights, flight time and average landing rate with the totals of the whole airline\./);
       await pilot.run(press('Agree and continue'));
       await pilot.until(`document.querySelector('#yes') !== null`);
       await pilot.run(`document.querySelector('#yes').click()`);
       await pilot.until(`${slideId} === 'welcome'`);
+      await pilot.key('ArrowRight');
+      const line = await pilot.run(`document.querySelector('.slide .comparison')?.textContent ?? null`);
       await pilot.key('ArrowRight'); await pilot.key('ArrowRight');
-      const seen = [await pilot.run(slideId), await pilot.run(text('.compared'))];
+      const seen = [await pilot.run(slideId), line, await pilot.run(`[...document.querySelectorAll('.airline-page > p')].map((e) => e.textContent).join(' ')`)];
       assert.deepEqual(s.asked().filter(({ path }) => path.includes('/operations/')), [], 'a visit never asks for them');
       own(pilot);
       return seen;
     };
-    const [id, words] = await visit();
+    const [id, line, words] = await visit();
     assert.equal(id, 'airline');
-    assert.match(words, /^Your landings were \d+% softer than the average at us\. 1 in every 84 flights at us was yours\.$/);
+    assert.match(line, /^Your flights were \d+% longer than the average at .+\.$/);
+    assert.match(words, /^Your landings were \d+% softer than the average at .+\. 1 in every 84 flights at .+ was yours\.$/);
     s.store('airline', { ...saved, downloaded, enough_pilots: false });
-    assert.equal((await visit())[0], 'summary', 'in a small airline, the slide is skipped');
+    assert.deepEqual((await visit()).slice(0, 2), ['summary', null], 'in a small airline, the slide is skipped and there is no line');
   });
   test('activities are chosen from the downloaded list, without asking vAMSYS, and names stay text', async () => {
     const s = servers.choosing;

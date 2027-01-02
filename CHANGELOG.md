@@ -8,10 +8,12 @@ What changed in each version, in plain language for the staff of virtual airline
 - The slide "Aircraft" shows the type of each of the pilot's favourite aircraft, such as A20N, below its registration.
 - The heading "Your favourite tails" is now "Your favourite aircraft". If you have your own version of this text, it stays as it is.
 - On a white background, all cabin windows of "Passengers" can be seen now, and on a dark primary colour the aircraft of "Longest flight".
-- Only in the demo: the new slide "You and the airline", and a line on five slides that compares the pilot with the airline's average or total. Your pilots don't see them yet.
+- New slide "You and the airline": it tells pilots how much softer their landings were than the airline's average, and how many of the airline's flights were theirs. It is off until you switch it on under "Slides".
+- While that slide is on, five other slides can get one more line: "Flights and hours", "Distance", "Passengers", "Cargo" and "Longest flight". For example, "Your flights were 20% longer than the average at Example Virtual."
+- Only good news is shown. Nothing is compared in airlines with fewer than 20 pilots or 500 accepted PIREPs in the year, or for a pilot who flew more than 20% of them.
 - **Security fixes:** None.
-- **Privacy changes:** None.
-- **Manual steps:** None.
+- **Privacy changes:** This matters only if you switch on "You and the airline", which is off after the update. Debrief then compares the pilot's flights, flight time, distance and average landing rate with the totals of your airline, and with their slides also passengers and cargo. It loads nothing more about the pilot. The consent text says so by itself, and pilots agree to the new text. The airline data download also keeps your airline's flight time, distance, passengers and cargo of the year.
+- **Manual steps:** Only if you want to use "You and the airline": first add the line "Comparison" from the privacy policy guide to your privacy policy. Then switch the slide on, and select "Download now" in the row "Airline data".
 
 ## 0.11.0
 

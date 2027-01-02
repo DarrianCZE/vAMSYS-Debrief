@@ -44,7 +44,7 @@ What Debrief loads depends on the slides that are on. The consent screen changes
 | **Passengers** or **Cargo** | Completed bookings | "**Bookings:** We also receive your completed bookings, to show how many passengers or how much cargo you carried." |
 | **Badges** | Badges. vAMSYS asks for permission to read the pilot profile | "**Badges:** We also ask vAMSYS for access to your pilot profile, and use it only to load the badges you have earned." |
 | **All activities** | Registrations, personal rosters, and progress in some activities | "**All activities:** We also receive your registrations for activities, your personal rosters and your progress in some activities, to show how many you took part in." |
-| **You and the airline** | Nothing more about the pilot | "**Comparison:** We compare your average landing rate and your number of flights with the totals of our whole airline. We don't use or show the data of any other single pilot." |
+| **You and the airline** | Nothing more about the pilot | "**Comparison:** We compare your number of flights, flight time, distance and average landing rate with the totals of our whole airline. We don't use or show the data of any other single pilot." With **Passengers** or **Cargo**, add "passengers" or "cargo" to this list |
 | **Online networks** | Nothing more: the network is part of each flight | Optional: add "online network" to the examples of flight data |
 | A slide of your own in `custom/slides/` | Whatever it asks for | Describe that data, and have the slide checked first |
 

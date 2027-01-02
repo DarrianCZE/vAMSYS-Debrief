@@ -1,4 +1,4 @@
-// "You and the airline", and the line with a comparison on five other slides. Both are only in the demo for now.
+// "You and the airline", and the line with a comparison on five other slides.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { clean, open, slideId, start } from './helpers.mjs';
