@@ -77,7 +77,7 @@ Once published, update a test installation first.
 
 ## Immutable releases
 
-Turn this on once, before the first release: on GitHub, open the repository's **Settings**, go to **Releases** and select **Enable release immutability**. It applies only to releases published afterwards.
+Turn this on once, before the first release: on GitHub, open the repository's **Settings**. It opens on the page **General**. Scroll down there to the heading **Releases** (it isn't in the menu on the left) and select **Enable release immutability**. It applies only to releases published afterwards.
 
 GitHub then refuses to change or delete the files of a published release or to move its tag, and a deleted tag name can't be used again. Title and notes can still be edited, which is why warnings are in the signed file. [GitHub's explanation](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases)
 
