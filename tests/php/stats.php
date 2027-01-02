@@ -78,7 +78,7 @@ test('the same PIREP on two pages counts once', function () use ($stats): void {
     same(1, $stats([$one, $one])->flights());
 });
 test('sums', function () use ($stats): void {
-    $s = $stats([pirep(['flight_time' => 61, 'distance' => 10]), pirep(['flight_time' => 59, 'distance' => null])]);
+    $s = $stats([pirep(['credits' => 61, 'distance' => 10]), pirep(['credits' => 59, 'distance' => null])]);
     same([2, 120, 10], [$s->flights(), $s->minutes(), $s->distance()]);
 });
 test('the smoothest landing ignores null, 0 and positive rates', function () use ($stats): void {
@@ -571,7 +571,16 @@ test('the airline\'s total is credited time, so the credited time of the pilot i
     $airline = new AirlineYear(YEAR, 1000, null, true, seconds: 60 * 60 * 1000);
     $mixed = $stats([pirep(['flight_time' => 200, 'credits' => 180]), pirep(['credits' => null])]);
     same([50, 3], [$mixed->longerThanAverage($airline), $mixed->longestInAverages($airline)], '180 credited minutes on two flights');
-    same(300, $mixed->minutes(), 'the slides still show the time in the air');
+});
+test('the hours are the ones vAMSYS credits, so that they match the pilot\'s hours there', function () use ($stats): void {
+    $minutes = static fn (?int ...$credits): int => $stats(array_map(static fn (?int $credited): array => pirep(['flight_time' => 100, 'credits' => $credited]), $credits))->minutes();
+    same(225, $minutes(115, 110), 'with taxiing, if the airline counts it');
+    same(215, $minutes(115, null), 'the flight time, where vAMSYS sends no credited time');
+    same(200, $minutes(-5, 24 * 60 + 1), 'or a strange one');
+    same(115, $minutes(115, 0), 'a flight that earns no hours');
+    same(200, $minutes(0, 0), 'an airline that credits nothing at all still gets the time in the air');
+    $long = $stats([pirep(['flight_time' => 200, 'credits' => 230]), pirep(['flight_time' => 210, 'credits' => 215])])->longestFlight();
+    same(210, $long->minutes, 'the longest flight is still the longest in the air');
 });
 test('the share of the distance, and the longest flight', function () use ($line): void {
     $share = static fn (?int $distance): ?int => $line('shareOfDistance', ['distance' => $distance]);

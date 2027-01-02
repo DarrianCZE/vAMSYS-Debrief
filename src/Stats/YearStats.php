@@ -52,9 +52,14 @@ final class YearStats
         return count($this->flights);
     }
 
+    /**
+     * The hours vAMSYS credits, because pilots compare them with their hours there. In many airlines,
+     * that includes taxiing. The time in the air is only used where vAMSYS credits nothing.
+     */
     public function minutes(): int
     {
-        return array_sum(array_map(static fn (Flight $f): int => $f->minutes, $this->flights));
+        return array_sum(array_map(static fn (Flight $f): int => $f->credited ?? $f->minutes, $this->flights))
+            ?: array_sum(array_map(static fn (Flight $f): int => $f->minutes, $this->flights));
     }
 
     /** In nautical miles. */
@@ -276,10 +281,10 @@ final class YearStats
         return $facts === ['softer' => null, 'one_in' => null] ? null : $facts;
     }
 
-    /** How much longer the pilot's average flight was than the airline's, in percent. Both in credited time, because vAMSYS has no other total. */
+    /** How much longer the pilot's average flight was than the airline's, in percent. Both in credited time, because vAMSYS has no other total. A missing one counts as 0, which never flatters. */
     public function longerThanAverage(?AirlineYear $airline): ?int
     {
-        return $this->isComparable($airline) ? self::more(array_sum(array_map(static fn (Flight $f): int => $f->credited, $this->flights)) * 60, $this->flights(), $airline->seconds, $airline->accepted) : null;
+        return $this->isComparable($airline) ? self::more(array_sum(array_map(static fn (Flight $f): int => $f->credited ?? 0, $this->flights)) * 60, $this->flights(), $airline->seconds, $airline->accepted) : null;
     }
 
     /** One of so many nautical miles of the airline was the pilot's. */
@@ -307,7 +312,7 @@ final class YearStats
         if ($longest === null || !$this->isComparable($airline) || !$airline->seconds) {
             return null;
         }
-        $times = intdiv($longest->credited * 60 * $airline->accepted, $airline->seconds);
+        $times = intdiv(($longest->credited ?? 0) * 60 * $airline->accepted, $airline->seconds);
         return $times >= 2 ? $times : null;
     }
 

@@ -265,7 +265,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 
 | Statistic | Rule |
 |---|---|
-| Hours | Sum of `flight_time` (minutes) |
+| Hours | Sum of `credits` (minutes), the time the airline credits. In many airlines, that includes taxiing. It has to be this one, because pilots compare it with their hours in vAMSYS. A flight without a believable `credits` counts with its `flight_time`, and so do all flights if the airline credits nothing at all |
 | Distance | Sum of `distance` (NM). Once around the Earth = 21,639 NM |
 | Airports visited | Distinct IDs across `departure_id` and `arrival_id` |
 | Main base | Airport with the most departures and landings together |
@@ -278,7 +278,7 @@ The last two rules keep out hours transferred from another VA. vAMSYS books them
 | Flights in one day, run of flying days | By departure date in the pilot's time zone |
 | Night and weekend flying | By departure time in the pilot's time zone |
 | Smoothest landing | The negative `landing_rate` closest to zero that is harder than the VA's limit (`landing_above_fpm`, default 0). Ignore null, 0 and positive values. |
-| Longest flight | Highest `flight_time` |
+| Longest flight | Highest `flight_time`, takeoff to landing |
 | Busiest month | Most flights, by `departure_time` in UTC |
 | Networks | Group by `network` exactly as returned; leave null out of the split |
 | Passengers and cargo | Sum from the matched bookings |
@@ -412,7 +412,7 @@ Compares the pilot with the airline's totals for the year, on a slide of its own
 | Cargo | The same | "You carried 12% more cargo per flight than the average at Example Virtual." |
 | Longest flight | The credited time of the pilot's longest flight divided by the airline's average, rounded down, from 2 | "That is 3 times as long as the average flight at Example Virtual." |
 
-- **Flight time is compared as credited time** (`credits`), because vAMSYS adds that up for the airline. It includes taxiing or not, depending on a setting of the airline, so neither `flight_time` nor `block_time` fits everywhere. The slides still show `flight_time`. Without a credited time, a flight counts as 0 minutes, which never flatters a pilot.
+- **Flight time is compared as credited time** (`credits`), because vAMSYS adds that up for the airline. It includes taxiing or not, depending on a setting of the airline, so neither `flight_time` nor `block_time` fits everywhere. The hours on the slides are credited time, too. Without a credited time, a flight counts as 0 minutes in a comparison, which never flatters a pilot.
 - **Percentages are rounded down.** The limits are checked before rounding.
 - **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
 - **Small airlines:** an average of few people can reveal what one of them did. Nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share of flights that can appear is 1 in 5.

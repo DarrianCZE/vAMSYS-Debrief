@@ -50,6 +50,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - The consent text names exactly what the slides in use compare
 - The lines are there only while the slide "You and the airline" is on: in the story, the consent text and the live preview of the console. A slide that doesn't say that it compares never gets the airline's totals
 - Flight time is compared as credited time; a missing or strange one counts as 0
+- The pilot's hours are credited time. A missing or strange one is replaced with the flight time, and so are all if the airline credits nothing
 - The field has exactly as many aircraft as the sentence says, from 2 to 200, and none covers another or the text
 - The line covers nothing and is never cut off, with very long names and texts, in every size, and in saved pictures. Without it, the slide is as before
 - First the digits, then the aircraft; nothing moves with reduced motion
@@ -284,7 +285,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
 - [ ] Turn it off while another person is in the queue or loading
 - [ ] Log in and check that the consent page shows the right scopes and privacy policy
-- [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`
+- [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`. Until 0.11.0, the hours were too low in airlines that credit taxiing
 - [ ] Check the top airports, smoothest landing and longest flight by hand
 - [ ] Check aircraft types, registrations and activities against the logbook
 - [ ] Reload: the app asks for a new login
