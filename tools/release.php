@@ -57,6 +57,8 @@ $askPassword = static function (string $question): string {
 $home = (string) (getenv('USERPROFILE') ?: getenv('HOME'));
 $folder = "$home/debrief-keys";
 $command = $argv[1] ?? '';
+// Passwords are typed by a person. Never through a pipe, where they could end up in a log.
+in_array($command, ['keys', 'draft'], true) && !stream_isatty(STDIN) && $stop('Run this yourself in a terminal window, because it asks for a password.');
 
 // --- Keys ---------------------------------------------------------------------------------------------
 
@@ -94,6 +96,7 @@ $settings = json_decode((string) file_get_contents(__DIR__ . '/release.json'), t
 $changes = Build::changes((string) file_get_contents(DEBRIEF_ROOT . '/CHANGELOG.md'), $version);
 if ($isDraft) {
     Keys::PUBLIC !== [] || $stop('There are no keys yet. Make them first: php tools/release.php keys');
+    $run(['gh', 'auth', 'status']);
     $run(['git', 'fetch', '--quiet', '--tags', 'origin']);
     trim($run(['git', 'tag', '--list', "v$version"])) === '' || $stop("Version $version exists already. A number is never used twice.");
     trim($run(['git', 'rev-parse', 'HEAD'])) === trim($run(['git', 'rev-parse', 'origin/main'])) || $stop('This isn\'t the state of "main" on GitHub. Push or pull first.');
