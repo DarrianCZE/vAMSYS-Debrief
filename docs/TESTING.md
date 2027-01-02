@@ -322,6 +322,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the lines (2 January 2027: recalculated from the list of PIREPs and the airline's totals, and right)
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [x] Check the queue, also on a phone with the page in the background (2 January 2027: it works). Without many pilots: set "Requests kept free for other tools" to 90, agree in one tab and stop at the page of vAMSYS. It holds the only place for 3 minutes, so every other tab waits
+- [x] The same with 15 tabs on the live version 0.13.1 (2 January 2027): the order is right, a reload keeps the place, two closed tabs were gone after 30 seconds, a turn that was given up went on, and a lower reserve let the next ones in at once
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn and zoom the globe on an old phone: it stays smooth, and taps and swipes still change the slide
