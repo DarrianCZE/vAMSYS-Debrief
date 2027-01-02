@@ -6,7 +6,7 @@ namespace Debrief\Web;
 
 use Debrief\Config\Editor;
 use Debrief\Look\{Logo, Look};
-use Debrief\Names\{Download, NamesFile};
+use Debrief\Names\Download;
 use Debrief\Setup\{Checks, SetupCode};
 use Debrief\Vamsys\{Client, CurlHttp, Failure, Http, PilotApi};
 
@@ -146,7 +146,7 @@ final readonly class StaffActions
             return ['error' => $refused];
         }
         $fresh = App::start();
-        $answer = ['ok' => true, 'texts' => \Debrief\Text\Texts::load($fresh->get('app.language'))->all()];
+        $answer = ['ok' => true, 'texts' => ConsolePage::texts($fresh->get('app.language'))];
         if ($fresh->people() !== $app->people() && $session->kind === 'staff') {
             // Everybody is signed out, except for the person who changed the list with a setup code.
             $session->end($app->now);
@@ -257,11 +257,16 @@ final readonly class StaffActions
         $pair = $app->secret()->reveal() ?? Api::refuse(400);
         Api::allowTime(90);
         try {
-            $answer = (new Download($app->store, $app->get('vamsys.rate_reserve')))->step(Download::client($this->http, $this->report(...)), ...[...$pair, $app->today()]);
+            $answer = (new Download($app->store, $app->get('vamsys.rate_reserve')))->step(Download::client($this->http, $this->report(...)), ...[...$pair, $app->today(), $app->year()]);
         } catch (Failure $failure) {
-            return ['airline' => ['state' => $failure->reason === 'refused' ? 'refused' : 'silent'] + NamesFile::status($app->store)];
+            return ['airline' => ['state' => $failure->reason === 'refused' ? 'refused' : 'silent'] + $app->airline()];
         }
-        return $answer + ($answer['done'] ? ['airline' => ['state' => $app->secret()->inFile() ? null : 'done'] + NamesFile::status($app->store)] : []);
+        if (!$answer['done']) {
+            return $answer;
+        }
+        // If the totals are still missing, the secret is needed once more, so don't offer to remove it.
+        $airline = $app->airline();
+        return $answer + ['airline' => ['state' => $airline['state'] === 'figures' ? 'figures' : ($app->secret()->inFile() ? null : 'done')] + $airline];
     }
 
     /** @return array{int, string} */

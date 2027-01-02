@@ -69,7 +69,7 @@ test('the preview shows numbers that fit the limits, also while something else i
 });
 test('every text with a number has a singular and a plural', () => {
   const lines = readFileSync(new URL('../../lang/en.php', import.meta.url), 'utf8').split('\n').filter((line) => line.includes('{count}') && line.includes('=>'));
-  assert.equal(lines.length, 7);
+  assert.equal(lines.length, 8);
   for (const line of lines) assert.match(line, /'one' => '.+', 'other' => '.+'/);
 });
 

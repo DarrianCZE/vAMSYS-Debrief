@@ -10,7 +10,7 @@ final class Order
     /** The order of a new installation. */
     public const STANDARD = [
         'welcome', 'flights', 'distance', 'passengers', 'cargo', 'airports', 'map', 'guess', 'aircraft', 'activities',
-        'month', 'records', 'longest', 'landing', 'title', 'networks', 'badges', 'thanks', 'summary',
+        'month', 'records', 'longest', 'landing', 'airline', 'title', 'networks', 'badges', 'thanks', 'summary',
     ];
 
     /**

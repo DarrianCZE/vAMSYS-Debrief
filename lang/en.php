@@ -129,6 +129,9 @@ return [
     'landing.heading' => 'Your smoothest landing',
     'landing.airport' => 'at {airport}',
     'landing.text' => 'Did anyone even notice?',
+    // Compared with the airline's average only. Never write that somebody is better than other pilots.
+    'airline.landings' => 'Your landings were {percent} softer than the airline’s average.',
+    'airline.share' => ['one' => '1 in every {count} flights was yours.', 'other' => '1 in every {count} flights was yours.'],
     'title.heading' => '{first_name}, your title is',
     'title.heading.no_name' => 'Your title is',
     'title.long_haul' => 'Long-Haul Legend',
@@ -214,6 +217,7 @@ return [
     'slide.records' => 'Records',
     'slide.longest' => 'Longest flight',
     'slide.landing' => 'Smoothest landing',
+    'slide.airline' => 'You and the airline',
     'slide.title' => 'Title',
     'slide.thanks' => 'Thank you',
     'slide.summary' => 'Summary',

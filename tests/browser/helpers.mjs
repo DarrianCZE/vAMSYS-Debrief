@@ -26,7 +26,22 @@ export const LIVE = (url) => `<?php return ['va' => ['privacy_url' => '${url}pri
   'activities' => [['id' => 101, 'name' => 'Summer Island Tour'], ['id' => 102, 'name' => 'Northern Lights Challenge'], ['id' => 103, 'name' => 'Bush Trip']],
   'thanks' => ['message' => 'Thanks from the team!', 'signed' => 'Example Virtual'], 'button' => ['label' => 'Our forum', 'url' => 'https://example.com/forum']];`;
 
+/** Stands in for the slide "You and the airline" until it is built. Then, this server needs no files. */
+const STAND_IN = {
+  'custom/slides/airline/Slide.php': `<?php
+use Debrief\\Slides\\{Need, Slide, SlideContext};
+use Debrief\\Stats\\YearStats;
+defined('DEBRIEF_ROOT') || exit;
+return new class implements Slide {
+    public function needs(): array { return [Need::Pireps]; }
+    public function data(YearStats $stats, SlideContext $context): ?array { return $stats->comparison($context->airline); }
+};`,
+  'custom/slides/airline/slide.js': `const say = (d, { t, percent }) => [d.softer && t('airline.landings', { percent: percent(d.softer) }), d.one_in && t('airline.share', { count: d.one_in })].filter(Boolean).join(' ');
+export default { tones: ['white', 'primary', 'secondary'], seconds: 6, render(root, d, ctx) { const p = document.createElement('p'); p.className = 'compared'; p.textContent = say(d, ctx); root.append(p); }, describe: say };`,
+};
+
 const SERVERS = {
+  compared: { fake: true, config: LIVE, files: STAND_IN },
   live: { fake: true, config: LIVE },
   live2: { fake: true, config: LIVE },
   update: { fake: true, config: LIVE, release: '0.9.0' },

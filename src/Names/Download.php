@@ -8,8 +8,9 @@ use Debrief\Store\Store;
 use Debrief\Vamsys\{Address, Client, Failure, PilotApi, Request, Response};
 
 /**
- * Downloads the complete lists of airports, fleets and aircraft, in short steps, so that shared
- * hosts don't stop it. Every step gets its own token, because tokens are never saved.
+ * Downloads the complete lists of airports, fleets and aircraft, and then the airline's totals of
+ * the year, in short steps, so that shared hosts don't stop it. Every step gets its own token,
+ * because tokens are never saved.
  */
 final readonly class Download
 {
@@ -55,11 +56,12 @@ final readonly class Download
     }
 
     /**
+     * @param int $year the one Debrief shows
      * @return array<string, mixed> done: whether it is finished. label and progress for the bar. wait: seconds, if too few requests are left
      */
-    public function step(Client $client, int $id, #[\SensitiveParameter] string $secret, string $today): array
+    public function step(Client $client, int $id, #[\SensitiveParameter] string $secret, string $today, int $year): array
     {
-        return $this->store->alone('names-run', function () use ($client, $id, $secret, $today): array {
+        return $this->store->alone('names-run', function () use ($client, $id, $secret, $today, $year): array {
             $token = self::token($client, $id, $secret);
             $work = $this->store->read('names-download');
             if (!is_array($work['airports'] ?? null) || !is_array($work['fleets'] ?? null) || !is_array($work['aircraft'] ?? null) || !is_int($work['fleet'] ?? null)) {
@@ -75,12 +77,30 @@ final readonly class Download
                 $this->page($client, $token, $work);
             }
             if ($work['stage'] === 'done') {
+                // First the names: whatever happens to the totals, these are safe.
                 $this->finish($work, $today);
-                return ['done' => true];
+                if ($client->remaining() === null || $client->remaining() >= $this->reserve + 2) {
+                    $this->figures($client, $token, $year);
+                    return ['done' => true];
+                }
+                $wait = self::WAIT;
             }
             $this->store->write('names-download', $work);
             return ['done' => false, 'wait' => $wait] + self::progress($work);
         }) ?? ['done' => false, 'wait' => self::WAIT];
+    }
+
+    /** The totals are an extra. If they can't be loaded, the download is still complete, and older ones stay. */
+    private function figures(Client $client, #[\SensitiveParameter] string $token, int $year): void
+    {
+        try {
+            $figures = FiguresFile::fromAnswers($year, $client->send(FiguresFile::requests($year, $token)));
+        } catch (Failure) {
+            return;
+        }
+        if ($figures !== null) {
+            FiguresFile::write($this->store, $figures, gmdate('Y-m-d\TH:i:s\Z'));
+        }
     }
 
     /** @param array<string, mixed> $work */
@@ -161,7 +181,7 @@ final readonly class Download
     private static function progress(array $work): array
     {
         $fleets = count($work['fleets']);
-        return $work['stage'] === 'aircraft'
+        return in_array($work['stage'], ['aircraft', 'done'], true)
             ? ['label' => "Aircraft: $work[fleet] of $fleets fleets", 'progress' => [$work['fleet'], $fleets]]
             : ['label' => 'Airports: ' . count($work['airports']), 'progress' => [0, 1]];
     }

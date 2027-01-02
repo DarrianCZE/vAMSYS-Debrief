@@ -46,7 +46,7 @@ What Debrief loads depends on the slides that are on. The consent screen changes
 | **Online networks** | Nothing more: the network is part of each flight | Optional: add "online network" to the examples of flight data |
 | A slide of your own in `custom/slides/` | Whatever it asks for | Describe that data, and have the slide checked first |
 
-The airport names, aircraft types and registrations that staff download aren't about people, so the policy doesn't need to mention them.
+The airport names, aircraft types, registrations and airline-wide totals that staff download aren't about single people, so the policy doesn't need to mention them.
 
 ## 3. What the rest of your policy must contain
 

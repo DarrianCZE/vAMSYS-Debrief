@@ -15,7 +15,7 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 | Flights and results | PHP memory, then the pilot's browser | One pilot's data |
 | Staff session | `var/` and one cookie | Someone could switch Debrief on or off, change its appearance and harmless settings, replace the secret or install a signed release, but not see pilot data, the secret or add themselves as staff |
 | Staff pilot IDs | `var/settings.php`, or `custom/config.php` | Personal data of staff |
-| Airline data, appearance, status, queue | `var/` | Low: nothing personal |
+| Airline data, totals of the airline, appearance, status, queue | `var/` | Low: nothing personal |
 
 ## Rules
 
@@ -26,7 +26,8 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - Mark every parameter that carries a token, code or secret with `#[\SensitiveParameter]`, and set `zend.exception_ignore_args` to on, so they can't appear in error traces.
 - Send `Referrer-Policy: no-referrer`, so the login code can't leak through links.
 - Ask only for the permissions the visit needs.
-- **Operations API client:** separate for Debrief, only `ops:read`, used only for the airline data download and its test. After a download, the console offers to remove the secret and reminds staff to revoke the client in Orwell. Debrief keeps working with the downloaded data.
+- **Operations API client:** separate for Debrief, only `ops:read`, used only for the airline data download and its test. The owner's check `tools/airline-check.php` asks for it on their own computer and saves it nowhere. After a download, the console offers to remove the secret and reminds staff to revoke the client in Orwell. Debrief keeps working with the downloaded data.
+- **Its token could read every pilot's data, so the code limits it.** `Address.php` has the complete list of paths Debrief may ask vAMSYS for. Of the Operations API, these are airports, fleets, aircraft, and two airline-wide totals (`/statistics/airline` and `/statistics/general`). Everything else is refused before it is sent. Never add a path that returns single pilots, PIREPs or bookings.
 - **The secret can be written but never read back.** It is in its own file, which a pilot's visit never opens. Pages show only when it was saved. It isn't encrypted, because the key would have to be on the same server and would protect nothing.
 
 ### Own address

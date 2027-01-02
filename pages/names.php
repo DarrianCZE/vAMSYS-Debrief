@@ -27,7 +27,7 @@ $report = static function (int $left) use ($app): void {
 $download = new Download($app->store, $app->get('vamsys.rate_reserve'));
 try {
     for ($step = 0; $step < 1000; $step++) {
-        $answer = $download->step(Download::client(new CurlHttp(), $report), $pair[0], $pair[1], $app->today());
+        $answer = $download->step(Download::client(new CurlHttp(), $report), $pair[0], $pair[1], $app->today(), $app->year());
         if ($answer['done']) {
             $status = NamesFile::status($app->store);
             echo "Done: $status[airports] airports and $status[aircraft] aircraft.\n";

@@ -12,7 +12,8 @@ final class CurlHttp implements Http
 {
     private const BYTES = 8 * 1024 * 1024;
 
-    public function __construct(private readonly int $seconds = 20)
+    /** @param bool $windowsStore checks certificates against those of Windows, for tools on the owner's computer */
+    public function __construct(private readonly int $seconds = 20, private readonly bool $windowsStore = false)
     {
     }
 
@@ -48,6 +49,9 @@ final class CurlHttp implements Http
                     return strlen($bodies[$key]) > self::BYTES ? 0 : strlen($part);
                 },
             ]);
+            if ($this->windowsStore) {
+                curl_setopt($handle, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+            }
             if ($request->form !== null) {
                 curl_setopt($handle, CURLOPT_POSTFIELDS, http_build_query($request->form, '', '&'));
             }

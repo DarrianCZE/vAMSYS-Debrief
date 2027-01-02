@@ -140,6 +140,28 @@ test('slides that are off keep their place', function () use ($registry): void {
     same(19, count($place([])));
     same(19, count($place(['welcome', 'gone'], ['gone', 'welcome', 'welcome'])), 'unknown and repeated slides');
 });
+test('"You and the airline" has its place and texts, but nobody sees it before its slide is built', function () use ($registry, $story, $valid): void {
+    same(['landing', 'airline', 'title'], array_slice(Order::complete([], [], [...$registry->ids(), 'airline']), 13, 3), 'right after the smoothest landing');
+    same(['summary', 'landing', 'airline'], array_slice(Order::complete(['summary', 'landing'], ['summary', 'landing'], ['summary', 'landing', 'airline']), 0, 3), 'also in a list that staff have changed');
+    same(false, in_array('airline', Defaults::all()['slides'], true), 'off by default');
+    // Until then, switching it on changes nothing: not the story, the console, the consent text or what is loaded.
+    same(false, in_array('airline', $registry->ids(), true));
+    same(array_keys($story('alex', ['slides' => ['welcome', 'landing', 'title']])), array_keys($story('alex', ['slides' => ['welcome', 'landing', 'airline', 'title']])));
+    $config = Config::fromArray(['slides' => ['welcome', 'airline']] + $valid);
+    same([], $config->errors());
+    same($registry->needs(['welcome']), $registry->needs(['welcome', 'airline']));
+    $page = ConsolePage::settings($config->values, [], 2026);
+    same(false, str_contains(json_encode([$page['settings'], array_keys($page['texts'])]), 'airline'));
+    yes(isset($page['texts']['landing.heading'], $page['texts']['slide.landing'], $page['texts']['consent.load']), 'all other texts are there');
+});
+test('the comparison says "average" and never ranks anybody', function (): void {
+    $texts = Texts::load('en')->all();
+    yes(str_contains($texts['airline.landings'], 'average'), $texts['airline.landings']);
+    same(['one', 'other'], array_keys($texts['airline.share']));
+    foreach ($texts as $key => $text) {
+        yes(preg_match('/better than|top \d|\{percent\} of (all )?(the )?(other )?pilots|percentile|\brank/i', implode(' ', (array) $text)) === 0, $key);
+    }
+});
 test('a text with a plural can be replaced, with both forms', function () use ($valid): void {
     $errors = static fn (mixed $text): array => Config::fromArray(['texts' => ['flights.hours' => $text]] + $valid)->errors();
     same([], $errors(['one' => 'hour', 'other' => 'hours']));

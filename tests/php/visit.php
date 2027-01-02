@@ -7,8 +7,9 @@ defined('DEBRIEF_ROOT') || exit;
 // Loading a pilot's year and the airline data, against made-up answers. Never the real vAMSYS.
 
 use Debrief\Demo\DemoPilots;
-use Debrief\Names\{Download, NamesFile};
+use Debrief\Names\{Download, FiguresFile, NamesFile};
 use Debrief\Slides\Need;
+use Debrief\Stats\AirlineYear;
 use Debrief\Vamsys\{Client, Failure, Http, PilotApi, Request, Response};
 use Debrief\Visit\Loader;
 
@@ -155,7 +156,7 @@ $airline = static function () use ($pages): array {
     }
     return $answers;
 };
-$step = static fn (Debrief\Store\Store $store, FakeHttp $http): array => (new Download($store, 20))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05');
+$step = static fn (Debrief\Store\Store $store, FakeHttp $http): array => (new Download($store, 20))->step(Download::client($http, static function (): void {}), 7, 'SECRET', '2027-01-05', 2026);
 test('the airline data: complete lists, only the fields we need, read-only', function () use ($airline, $step): void {
     $store = temporaryStore();
     $http = new FakeHttp($airline());
@@ -166,7 +167,7 @@ test('the airline data: complete lists, only the fields we need, read-only', fun
     yes(!str_contains(serialize($store->read('names')), 'EXTRA'), 'other fields were kept');
     same('ops:read', $http->asked[0]->form['scope']);
     foreach ($http->asked as $request) {
-        yes($request->path === '/oauth/token' || preg_match('~^/api/v3/operations/(airports|fleet|fleet/\d+/aircraft)$~', $request->path) === 1, $request->path);
+        yes($request->path === '/oauth/token' || preg_match('~^/api/v3/operations/(airports|fleet|fleet/\d+/aircraft|statistics/(airline|general))$~', $request->path) === 1, $request->path);
     }
     same(null, $store->read('names-download'));
 });
@@ -211,4 +212,182 @@ test('a names file from before the map still works', function (): void {
     same(['code' => 'XAAA', 'name' => 'Old'], NamesFile::read($store)->airport(1));
     same('positions', NamesFile::status($store)['state']);
     same(null, NamesFile::status(temporaryStore())['downloaded']);
+});
+
+$totals = static fn (array $pireps = [], array $period = [], array $pilots = []): array => [
+    '/statistics/airline' => ['data' => ['period' => $period + ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => $pireps + ['accepted' => 9120, 'rejected' => 31, 'total' => 9151, 'averageLandingRate' => -201.5, 'averageLandingG' => 'EXTRA'], 'points' => ['total' => 'EXTRA']]],
+    '/statistics/general' => ['data' => ['period' => ['from' => '2010-01-01', 'to' => '2027-01-05'], 'pilots' => $pilots + ['current' => 77, 'registrations' => 4321, 'deletions' => 4244], 'pireps' => ['accepted' => 99999]]],
+];
+$figures = static function (array $answers) use ($airline, $step): array {
+    $store = temporaryStore();
+    $http = new FakeHttp($answers + $airline());
+    return [$step($store, $http), FiguresFile::read($store, 2026), $store, $http];
+};
+test('the totals of the airline come with the download: 2 more requests, and only the fields we need', function () use ($figures, $totals, $airline, $step): void {
+    [$answer, $year, $store, $http] = $figures($totals());
+    same(['done' => true], $answer);
+    same([2026, 9120, -201.5, true], [$year->year, $year->accepted, $year->landingRate, $year->enoughPilots]);
+    $saved = $store->read('airline');
+    same(['format', 'year', 'accepted', 'landing_rate', 'enough_pilots', 'downloaded'], array_keys($saved));
+    yes(preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $saved['downloaded']) === 1, 'the time of the download');
+    yes(!preg_match('/EXTRA|77|4321|4244|99999|9151|OPS/', preg_replace('/"downloaded.*/', '', json_encode($saved))), 'something else was kept');
+    same([1, 1], [$http->count('/statistics/airline'), $http->count('/statistics/general')]);
+    $asked = array_values(array_filter($http->asked, static fn (Request $r): bool => str_contains($r->path, '/statistics/')));
+    same([['from' => '2026-01-01', 'to' => '2026-12-31'], []], array_column($asked, 'query'), 'the whole year');
+    // Everything else is as before: one token, 3 pages of airports, one of fleets, and 4 fleets.
+    same(9 + 2, count($http->asked));
+    yes(!str_contains(json_encode($store->read('names')), '9120'), 'they have their own file');
+});
+test('20 pilots are enough, and the number itself is never saved', function () use ($figures, $totals): void {
+    foreach ([[20, true], [19, false], [0, false]] as [$pilots, $enough]) {
+        [, $year, $store] = $figures($totals(pilots: ['current' => $pilots]));
+        same($enough, $year->enoughPilots, (string) $pilots);
+        yes(!in_array($pilots, $store->read('airline'), true), 'the number was saved');
+    }
+});
+test('totals of another or an unclear period are not used', function () use ($figures, $totals): void {
+    foreach ([['from' => '2026-01-01T00:00:00+00:00', 'to' => '2026-12-31T23:59:59+00:00'], ['from' => '2026-01-01T00:00:00.000000Z', 'to' => '2026-12-31T23:59:59.999999Z']] as $fine) {
+        yes($figures($totals(period: $fine))[1] !== null, json_encode($fine));
+    }
+    foreach ([['from' => '2025-01-01', 'to' => '2025-12-31'], ['to' => '2026-12-30'], ['to' => '2027-01-01'], ['from' => '2026-01-02'], ['to' => '2026-12-31T00:00:00+00:00'], ['from' => '2026-01-01T12:00:00Z'], ['to' => '2026-12-31T23:59:59+02:00'],
+        ['from' => '2026-01-01T00:00:00+01:00'], ['from' => null], ['to' => '31.12.2026'], ['to' => 20261231], ['to' => '2026-12-31 or so'], ['from' => ['2026-01-01']]] as $wrong) {
+        [$answer, $year] = $figures($totals(period: $wrong));
+        same([['done' => true], null], [$answer, $year], json_encode($wrong));
+    }
+});
+test('if the totals fail, the names are downloaded all the same, and older totals stay', function () use ($figures, $totals, $airline, $step): void {
+    $json = static fn (int $status): Response => new Response($status, FakeHttp::json(), '{}');
+    $broken = ['pireps' => 'x'];
+    foreach ([['/statistics/airline' => $json(403)], ['/statistics/general' => $json(403)], ['/statistics/airline' => $json(422)], ['/statistics/general' => $json(429)], ['/statistics/airline' => $json(500)], ['/statistics/airline' => new Response(0)],
+        ['/statistics/airline' => new Response(200, ['content-type' => 'text/html'], '<html>')], ['/statistics/airline' => ['data' => []]], ['/statistics/airline' => ['data' => $broken]], ['/statistics/general' => ['data' => ['pilots' => ['current' => '77']]]], ['/statistics/general' => ['x' => 1]],
+        $totals(['accepted' => null]), $totals(['accepted' => '9120']), $totals(['accepted' => -1])] as $problem) {
+        [$answer, $year, $store, $http] = $figures($problem + $totals());
+        same([['done' => true], null, 12, false], [$answer, $year, NamesFile::status($store)['airports'], $store->exists('names-download')], json_encode($problem));
+        FiguresFile::write($store, new AirlineYear(2026, 800, -180.0, true), '2027-01-02T10:00:00Z');
+        $step($store, new FakeHttp($problem + $totals() + $airline()));
+        same(800, FiguresFile::read($store, 2026)->accepted, 'the older ones stay');
+    }
+    // vAMSYS may leave out the average, or send 0. Only the landings are then not compared.
+    foreach ([null, 0, 0.0, 12.5, '-200', 'x'] as $rate) {
+        same([9120, null], [($year = $figures($totals(['averageLandingRate' => $rate]))[1])->accepted, $year->landingRate], json_encode($rate));
+    }
+    same(-150.0, $figures($totals(['averageLandingRate' => -150]))[1]->landingRate, 'a whole number is fine');
+});
+test('with too few requests left, the totals wait, and the names are already saved', function () use ($airline, $totals, $step): void {
+    $store = temporaryStore();
+    $http = new FakeHttp($totals() + $airline());
+    $http->answers['/fleet/4/aircraft'] = static function (Request $r) use ($http, $airline): array {
+        $http->remaining = 21; // the last page before the totals
+        return $airline()['/fleet/4/aircraft']($r);
+    };
+    $answer = $step($store, $http);
+    same([false, 20, 0], [$answer['done'], $answer['wait'], $http->count('/statistics/airline')]);
+    same([12, null], [NamesFile::status($store)['airports'], FiguresFile::read($store, 2026)]);
+    $next = new FakeHttp($totals() + $airline());
+    same(['done' => true], $step($store, $next));
+    same([3, 9120, false], [count($next->asked), FiguresFile::read($store, 2026)->accepted, $store->exists('names-download')], 'a token and the two totals');
+});
+test('the console suggests a download for missing totals only when they are needed', function () use ($airline, $totals, $step): void {
+    $store = temporaryStore();
+    same(null, NamesFile::status($store, 2026)['state'], 'nothing was downloaded yet, which the console says anyway');
+    $step($store, new FakeHttp($airline()));
+    same([null, 'figures'], [NamesFile::status($store)['state'], NamesFile::status($store, 2026)['state']]);
+    $step($store, new FakeHttp($totals() + $airline()));
+    same([null, 'figures'], [NamesFile::status($store, 2026)['state'], NamesFile::status($store, 2027)['state']], 'a new year needs new totals');
+    $store->write('airline', ['year' => 2026, 'accepted' => 5, 'landing_rate' => null, 'enough_pilots' => false, 'downloaded' => 'x']);
+    same(null, NamesFile::status($store, 2026)['state'], 'in a small airline, another download would change nothing');
+    $store->write('names-download', ['stage' => 'airports']);
+    same('stopped', NamesFile::status($store, 2027)['state'], 'first things first');
+});
+test('older and damaged files have no totals', function () use ($airline, $step): void {
+    $store = temporaryStore();
+    same(null, FiguresFile::read($store, 2026), 'from before the comparison');
+    $fine = ['year' => 2026, 'accepted' => 900, 'landing_rate' => -200.5, 'enough_pilots' => true, 'downloaded' => '2027-01-05T10:00:00Z'];
+    $store->write('airline', $fine);
+    yes(FiguresFile::read($store, 2026) !== null, 'complete');
+    foreach ([2025, 2027] as $year) {
+        same(null, FiguresFile::read($store, $year), "the figures of 2026 are not used for $year");
+    }
+    foreach ([['year' => '2026'], ['accepted' => '900'], ['accepted' => null], ['enough_pilots' => 1], ['landing_rate' => 'x'], ['landing_rate' => 5]] as $wrong) {
+        $store->write('airline', $wrong + $fine);
+        same(null, FiguresFile::read($store, 2026), json_encode($wrong));
+    }
+    $store->write('airline', ['landing_rate' => null] + $fine);
+    same(null, FiguresFile::read($store, 2026)->landingRate);
+});
+test('the owner\'s check answers the open questions with the airline\'s figures only', function (): void {
+    require_once DEBRIEF_ROOT . '/tools/AirlineCheck.php';
+    /** A made-up airline with 2 flights a day, and 3 on 14 March. $last: whether the last day counts. $offset: hours its days are off from UTC */
+    $vamsys = static function (bool $last = true, bool $times = true, int $offset = 0): FakeHttp {
+        $flights = [];
+        for ($day = new DateTimeImmutable('2025-12-30T00:00:00Z'); $day->format('Y-m-d') < '2027-01-03'; $day = $day->modify('+1 day')) {
+            foreach (['06:30', '23:30', ...($day->format('m-d') === '03-14' ? ['12:30'] : [])] as $time) {
+                $flights[] = strtotime($day->format('Y-m-d') . "T$time:00Z");
+            }
+        }
+        $statistics = static function (Request $r) use ($flights, $last, $times, $offset): array {
+            [$from, $to] = [$r->query['from'], $r->query['to']];
+            $day = static fn (string $text): int => strtotime(substr($text, 0, 10) . 'T00:00:00Z') - $offset * 3600;
+            $start = $times && strlen($from) > 10 ? strtotime($from) : $day($from);
+            $end = $times && strlen($to) > 10 ? strtotime($to) + 1 : $day($to) + ($last ? 86400 : 0);
+            $flown = array_filter($flights, static fn (int $at): bool => $at >= $start && $at < $end);
+            $count = count($flown);
+            return ['data' => ['period' => ['from' => $from, 'to' => $to], 'pireps' => ['accepted' => $count, 'rejected' => 4, 'invalidated' => 1, 'manual' => 2, 'total' => $count + 5, 'averageLandingRate' => -187.25], 'flightTime' => ['seconds' => array_sum(array_map(static fn (int $at): int => $at % 7919, $flown))], 'note' => 'SECRET-NOTE']];
+        };
+        return new FakeHttp(['/oauth/token' => ['access_token' => 'OPS-TOKEN'], '/statistics/airline' => $statistics, '/statistics/general' => ['data' => ['pilots' => ['current' => 64, 'registrations' => 4321]]]]);
+    };
+    $run = static fn (FakeHttp $http, ?string $day = '2026-03-14'): string => implode("\n", Debrief\Tools\AirlineCheck::run(Download::client($http, static function (): void {}), 57, 'THE-SECRET', 2026, $day));
+    $has = static function (string $text, string ...$parts): void {
+        foreach ($parts as $part) {
+            yes(str_contains($text, $part), "\"$part\" is missing in:\n$text");
+        }
+    };
+    $fine = $run($http = $vamsys());
+    $has($fine, 'ops:read is enough for both calls', '"2026-01-01" to "2026-12-31"', 'Debrief accepts this period: yes', 'Accepted: 731', '-187.25', 'Current pilots: 64', 'Both days are included', 'The days are in UTC', 'Accepted: 3');
+    yes(!preg_match('/THE-SECRET|OPS-TOKEN|SECRET-NOTE|4321/', $fine), 'it shows something it must not');
+    same(8, count($http->asked));
+    same('ops:read', $http->asked[0]->form['scope']);
+    $has($run($vamsys(last: false)), 'The last day is missing');
+    $has($run($vamsys(offset: 2)), 'The days are not in UTC');
+    $has($run($vamsys(times: false)), 'This can\'t be told');
+    $has($run($vamsys(), null), 'Run it again with a day');
+    same(5, count((static function () use ($vamsys, $run): array { $http = $vamsys(); $run($http, null); return $http->asked; })()));
+    // Refusals are an answer, too.
+    $refused = $vamsys();
+    $refused->answers['/statistics/airline'] = new Response(403, FakeHttp::json(), '{"message":"SECRET-NOTE"}');
+    $has($no = $run($refused), 'ops:read is not enough', '/statistics/airline: HTTP 403', '/statistics/general: works');
+    yes(!str_contains($no, 'SECRET-NOTE'), 'the text of an answer is never shown');
+    $has($run(new FakeHttp(['/oauth/token' => new Response(401, FakeHttp::json(), '{}')])), 'vAMSYS refused the client');
+    $strange = $vamsys();
+    $strange->answers['/statistics/airline'] = ['data' => ['period' => ['from' => "\e[2J<script>", 'to' => ['x']], 'pireps' => ['accepted' => 'many']]];
+    $has($text = $run($strange), 'Debrief accepts this period: no', 'something unexpected');
+    yes(!preg_match('/\e|script|many/', $text), 'strange text is never shown');
+});
+test('no other call of vAMSYS is possible, above all none that reads single pilots', function (): void {
+    $ask = static function (string $path): bool {
+        $http = new FakeHttp([]);
+        try {
+            Download::client($http, static function (): void {})->send([new Request('/api/v3/operations/airports'), new Request($path)]);
+        } catch (Failure) {
+            same([], $http->asked, "$path: nothing may be sent");
+            return false;
+        }
+        return true;
+    };
+    $all = json_decode((string) @file_get_contents(DEBRIEF_ROOT . '/docs/vendor/operations-api.json'), true)['paths'] ?? [];
+    $allowed = ['/airports', '/fleet', '/fleet/7/aircraft', '/statistics/airline', '/statistics/general'];
+    // With the vAMSYS files in docs/vendor, this tries every path there is. They aren't in the repository.
+    foreach ([...array_keys($all), '/pilots', '/pilots/5', '/pireps', '/pireps/5', '/bookings', '/statistics/pilot', '/statistics/pilot/5', '/statistics/route/5', '/statistics/aircraft/5', '/statistics/fleet/5', '/statistics', '/transfers', ''] as $path) {
+        $path = preg_replace('/\{\w+\}/', '7', $path);
+        same(in_array($path, $allowed, true), $ask("/api/v3/operations$path"), $path);
+    }
+    foreach (['/statistics/airline/../pilot/5', '/statistics/general?x=/pilots', "/airports\n", '/airports/', '//pilots', '/Pilots', '/%70ilots', '/fleet/7/aircraft/5', '/fleet/x/aircraft'] as $path) {
+        same(false, $ask("/api/v3/operations$path"), json_encode($path));
+    }
+    foreach (['/api/v3/pilot/../operations/pilots', '/api/v3//operations/pilots', '/api/v3/Operations/pilots', '/api/v3/pilot/statistics', '/api/v3/pilot/pireps/5', '/', 'x', '@evil.example/'] as $path) {
+        same(false, $ask($path), $path);
+    }
+    foreach (['/oauth/token', '/api/v3/pilot/user', '/api/v3/pilot/profile', '/api/v3/pilot/pireps', '/api/v3/pilot/bookings', '/api/v3/pilot/badges', '/api/v3/pilot/activities/101/progress'] as $path) {
+        same(true, $ask($path), $path);
+    }
 });

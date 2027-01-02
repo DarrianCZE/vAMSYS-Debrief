@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { open, servers, slideId, start, text } from './helpers.mjs';
 import { GD } from './server.mjs';
 
-start('live', 'live2');
+start('live', 'live2', 'compared');
 
 const YEAR = new Date().getFullYear();
 const LOOK = { name: 'Example Virtual', primary: '#00594f', secondary: '#ffc72c', logos: {} };
@@ -204,6 +204,52 @@ describe('inside', () => {
     await page.until(`${text('.c-box')}.includes('Not set')`);
     assert.ok(!JSON.stringify(servers.live2.stored('secret')).includes(OPS));
     own(page);
+  });
+  test('the airline’s totals come with the download, and pilots are compared without another request', async () => {
+    const s = servers.compared;
+    reset('compared');
+    s.forget('airline');
+    s.store('settings', { slides: ['welcome', 'landing', 'airline', 'summary'] });
+    const totals = ['/api/v3/operations/statistics/airline', '/api/v3/operations/statistics/general'];
+    const statistics = () => s.asked().filter(({ path }) => path.includes('/operations/statistics')).map(({ path }) => path).sort();
+    const page = await inside('compared');
+    await page.run(press('Add a secret'));
+    await page.run(fill('Client ID', '57')); await page.run(fill('Secret', OPS)); await page.run(press('Save', '.c-box'));
+    await page.until(`${text('.c-box')}.includes('Saved on')`);
+    // If vAMSYS refuses them, the names are there all the same, and the secret stays for another try.
+    s.plan({ fail: { [totals[0]]: [403, '{}'] } });
+    await page.run(press('Download now'));
+    await page.until(`${message}.includes('The airline’s figures for ${YEAR - 1} are missing. Download again')`);
+    assert.deepEqual([Object.keys(s.stored('names').airports).length, s.stored('airline'), statistics()], [12, null, totals]);
+    assert.match(await page.run(text('.c-box')), /Saved on/);
+    await page.goto(`${s.url}staff/`);
+    await page.until(`${message}.includes('figures for ${YEAR - 1} are missing')`);
+    s.plan({});
+    await page.run(press('Download now'));
+    await page.until(`${message}.includes('You no longer need the secret')`);
+    assert.deepEqual(statistics(), totals);
+    const { downloaded, ...saved } = s.stored('airline');
+    assert.deepEqual(saved, { format: 1, year: YEAR - 1, accepted: 12420, landing_rate: -250.5, enough_pilots: true });
+    own(page);
+    const visit = async () => {
+      s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` }); s.asked();
+      const pilot = await open('compared', '');
+      await pilot.until(`document.querySelector('[data-screen=consent]') !== null`);
+      await pilot.run(press('Agree and continue'));
+      await pilot.until(`document.querySelector('#yes') !== null`);
+      await pilot.run(`document.querySelector('#yes').click()`);
+      await pilot.until(`${slideId} === 'welcome'`);
+      await pilot.key('ArrowRight'); await pilot.key('ArrowRight');
+      const seen = [await pilot.run(slideId), await pilot.run(text('.compared'))];
+      assert.deepEqual(s.asked().filter(({ path }) => path.includes('/operations/')), [], 'a visit never asks for them');
+      own(pilot);
+      return seen;
+    };
+    const [id, words] = await visit();
+    assert.equal(id, 'airline');
+    assert.match(words, /^Your landings were \d+% softer than the airline’s average\. 1 in every 84 flights was yours\.$/);
+    s.store('airline', { ...saved, downloaded, enough_pilots: false });
+    assert.equal((await visit())[0], 'summary', 'in a small airline, the slide is skipped');
   });
   test('logos are uploaded, checked and shown, also to pilots', { skip: GD ? false : 'PHP’s gd extension isn’t installed' }, async () => {
     const page = await inside('live2');

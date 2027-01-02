@@ -6,7 +6,7 @@ namespace Debrief\Visit;
 
 use Closure;
 use DateTimeZone;
-use Debrief\Names\NamesFile;
+use Debrief\Names\{FiguresFile, NamesFile};
 use Debrief\Slides\{Registry, SlideContext, Story};
 use Debrief\Stats\YearStats;
 use Debrief\Vamsys\{Client, Http, PilotApi};
@@ -49,7 +49,7 @@ final readonly class Visit
         $timezone = new DateTimeZone(in_array($zone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true) ? $zone : $app->timezone());
         $settings = $app->config->values;
         $stats = new YearStats($data['pireps'], $year, $names, $timezone, $settings, $data['bookings'], $data['progress'], $data['badges']);
-        $context = new SlideContext($data['first_name'], $year, $settings, $names, static fn (array $items): array => (new Randomizer())->shuffleArray($items));
+        $context = new SlideContext($data['first_name'], $year, $settings, $names, static fn (array $items): array => (new Randomizer())->shuffleArray($items), FiguresFile::read($app->store, $year));
         return ['first_name' => $data['first_name'], 'year' => $year, 'slides' => Story::build(Registry::standard(), $settings['slides'], $stats, $context)];
     }
 }

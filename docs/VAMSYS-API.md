@@ -9,7 +9,7 @@ The full interactive documentation is on your vAMSYS instance at `/docs/pilot` a
 | | Pilot API | Operations API |
 |---|---|---|
 | Base URL | `https://vamsys.io/api/v3/pilot` | `https://vamsys.io/api/v3/operations` |
-| Used here for | The pilot's own data | Lists of airports, fleets and aircraft only |
+| Used here for | The pilot's own data | Lists of airports, fleets and aircraft, and two totals of the airline |
 | Login | Authorization Code + PKCE (S256) | Client Credentials |
 | Client secret | None | Yes, server only |
 | Access token lifetime | 1 hour | 24 hours; use `expires_in` |
@@ -130,7 +130,18 @@ Token: `POST https://vamsys.io/oauth/token`, urlencoded: `grant_type=client_cred
 | `GET /fleet` | `id`, `name`, `code` (ICAO type code) |
 | `GET /fleet/{fleet_id}/aircraft` | `id`, `fleet_id`, `registration` |
 
-All three use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
+| `GET /statistics/airline` | `period`, `pireps.accepted`, `pireps.averageLandingRate` |
+| `GET /statistics/general` | `pilots.current`, only to check whether there are enough pilots |
+
+The three lists use cursor pagination. There is no list of all aircraft at once, so read it fleet by fleet. The lists may leave out items the VA has removed, which is why the names file keeps old entries.
+
+**The two statistics** return one object in `data`, without pages.
+
+- `/statistics/airline` needs `from` and `to`. The documentation calls both days inclusive and gives `2025-01-01` as an example, although it names the format "date-time". We send plain dates. The answer repeats the period in `period.from` and `period.to`.
+- `averageLandingRate` is a number such as −125.5; "negative = descent". The documentation doesn't say which PIREPs it covers.
+- Both leave out invite and rank transfer PIREPs.
+- `/statistics/general` has no period of its own to choose. Of it, we use only the number of pilots on the roster.
+- **Never used:** `/statistics/pilot/{pilot_id}`, and the statistics of a route, aircraft or fleet.
 
 ## Traps
 
@@ -157,6 +168,12 @@ Confirm these in a live test. Until then, the app must handle either answer.
 13. Whether progress stays available after an activity has ended, and what its dates mean for an activity flown in several years.
 14. How a transfer PIREP looks in the Pilot API: its `type`, airports and times. All other values of `type`, such as for claims and charter flights, are also unknown.
 15. Whether vAMSYS tells an Operations API client which scopes it has. Until then, never claim that a client has too many or only the right ones.
+
+16. For the airline's totals. The owner answers these with `php tools/airline-check.php`, which shows only the airline's figures:
+    - whether `ops:read` is enough for `/statistics/airline` and `/statistics/general`
+    - in which form `period` comes back, and whether both days are included, in UTC
+    - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count
+    - whether `accepted` also includes PIREPs with the status `complete`
 
 **Measured in the live test on 1 January 2027:** one page of 100 PIREPs took 0.5 seconds.
 

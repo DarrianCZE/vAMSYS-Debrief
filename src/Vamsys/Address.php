@@ -11,4 +11,17 @@ final class Address
     public const PROTOCOL = CURLPROTO_HTTPS;
     public const PILOT = '/api/v3/pilot';
     public const OPERATIONS = '/api/v3/operations';
+
+    /**
+     * Everything Debrief may ask for, see docs/DESIGN.md, section 5. The token of the Operations API
+     * could read the data of every pilot, so a path that isn't here is never sent, whoever asks for it.
+     */
+    private const ALLOWED = '~^(/oauth/token'
+        . '|' . self::PILOT . '/(user|profile|pireps|bookings|badges|activities/-?\d+/progress)'
+        . '|' . self::OPERATIONS . '/(airports|fleet|fleet/\d+/aircraft|statistics/airline|statistics/general))$~D';
+
+    public static function isAllowed(string $path): bool
+    {
+        return preg_match(self::ALLOWED, $path) === 1;
+    }
 }

@@ -28,6 +28,11 @@ final class Client
      */
     public function send(#[\SensitiveParameter] array $requests): array
     {
+        foreach ($requests as $request) {
+            if (!Address::isAllowed($request->path)) {
+                throw new Failure('error');
+            }
+        }
         $reason = ($this->stop)();
         if ($reason !== null) {
             throw new Failure($reason);

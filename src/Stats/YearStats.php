@@ -256,6 +256,37 @@ final class YearStats
         );
     }
 
+    /**
+     * The pilot and the airline's average. Only what is flattering, and nothing in a small airline.
+     *
+     * @return array{softer: ?int, one_in: ?int}|null softer in percent, rounded down. one_in: one of so many flights was the pilot's
+     */
+    public function comparison(?AirlineYear $airline): ?array
+    {
+        $flights = $this->flights();
+        if ($airline === null || $airline->year !== $this->year || $flights === 0 || !$airline->isSafeFor($flights)) {
+            return null;
+        }
+        $oneIn = intdiv(2 * $airline->accepted + $flights, 2 * $flights); // rounded to a whole number
+        $facts = ['softer' => $this->softerThan($airline->landingRate), 'one_in' => $oneIn >= 2 && $oneIn <= 200 ? $oneIn : null];
+        return $facts === ['softer' => null, 'one_in' => null] ? null : $facts;
+    }
+
+    /** All negative rates count, also those the VA leaves out elsewhere: the airline's average has them, too. */
+    private function softerThan(?float $average): ?int
+    {
+        $landed = static fn (Flight $f): bool => $f->landingRate !== null && $f->landingRate < 0;
+        $landings = $this->count($landed);
+        if ($average === null || $average >= 0 || $landings < 10 || !$this->covered($landed)) {
+            return null;
+        }
+        $sum = array_sum(array_map(static fn (Flight $f): int => $landed($f) ? -$f->landingRate : 0, $this->flights));
+        // In hundredths of a foot per minute and for all landings together, so that only whole numbers are compared.
+        $airline = (int) round(-$average * 100) * $landings;
+        $less = $airline - $sum * 100;
+        return $airline > 0 && $less * 100 >= 5 * $airline ? intdiv($less * 100, $airline) : null;
+    }
+
     private function landingCounts(Flight $flight): bool
     {
         return $flight->landingRate !== null && $flight->landingRate < -abs($this->options['stats']['landing_above_fpm']);

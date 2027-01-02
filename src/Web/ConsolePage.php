@@ -6,7 +6,6 @@ namespace Debrief\Web;
 
 use Debrief\Config\Defaults;
 use Debrief\Demo\{DemoPilots, DemoStory};
-use Debrief\Names\NamesFile;
 use Debrief\Setup\Checks;
 use Debrief\Slides\{Order, Registry};
 use Debrief\Text\Texts;
@@ -38,7 +37,7 @@ final class ConsolePage
             'waiting' => self::waiting($app),
             'security' => ($last['fine'] ?? null) === false ? 'failed' : 'fine',
             'checked' => (new Checks($app->store))->privateFilesFine($app->now),
-            'airline' => NamesFile::status($app->store),
+            'airline' => $app->airline(),
             'secret' => $app->secret()->status(),
             'version' => $app->updater()->status($app->get('app.updates')),
             'canDrawLogos' => \Debrief\Look\Logo::canDraw(),
@@ -64,13 +63,21 @@ final class ConsolePage
         return [
             'settings' => $settings,
             'inFile' => $inFile,
-            'texts' => Texts::load($settings['app']['language'])->all(),
+            'texts' => self::texts($settings['app']['language']),
             'standardTitles' => Defaults::all()['titles'],
             'languages' => array_values(array_unique($languages)),
             'timezones' => \DateTimeZone::listIdentifiers(),
             'story' => $story,
             'ownSlides' => array_values(array_filter($order, $registry->isOwn(...))),
         ];
+    }
+
+    /** The standard texts, without those of slides that are planned but not built yet. @return array<string, mixed> */
+    public static function texts(string $language): array
+    {
+        $planned = array_diff(Order::STANDARD, Registry::standard()->ids());
+        $isPlanned = static fn (string $key): bool => in_array(explode('.', $key)[0], $planned, true) || in_array(substr($key, 6), $planned, true) && str_starts_with($key, 'slide.');
+        return array_filter(Texts::load($language)->all(), static fn (string $key): bool => !$isPlanned($key), ARRAY_FILTER_USE_KEY);
     }
 
     private static function waiting(App $app): int

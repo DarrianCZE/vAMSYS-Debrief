@@ -35,10 +35,16 @@ The names file holds only airports with their positions, aircraft types and regi
 
 ## Airline data
 
-Staff can download airports, fleets and aircraft. These aren't about people. Two kinds of "flights" are deliberately left out:
+Staff can download airports, fleets, aircraft and two totals of the airline. These aren't about single people. Two kinds of "flights" are deliberately left out:
 
 - **Routes and timetable:** not personal data, but no slide needs them.
 - **Flown flights (PIREPs):** personal data, because each one belongs to a pilot. Downloading them for the whole airline would also include pilots who never agreed.
+
+**The totals** are the number of accepted PIREPs in the year and the average landing rate, for the comparison "You and the airline". vAMSYS calculates them; Debrief never receives the flights or pilots behind them. Nothing else of the answers is kept, and of the number of pilots only whether it is large enough.
+
+**An average of few people can reveal one of them.** In an airline with two pilots, each could work out the other's figures. So nothing is compared with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. VAs can't change these limits. Rankings, percentiles and positions stay out: they would need the data of pilots who never agreed.
+
+The comparison loads no new data about the pilot, but it is a new use of their landing rates and number of flights. So the consent text and the VA's privacy policy must mention it before the slide can be switched on.
 
 The map of the year needs nothing more. It is drawn from the flights the pilot has agreed to, already loaded for the other slides, and the airports' positions. The browser gets each route only once, with its number of flights and without dates. The recorded path of a flight is never requested, and turning the globe sends nothing.
 

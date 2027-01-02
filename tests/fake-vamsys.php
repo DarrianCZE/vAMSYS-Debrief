@@ -82,6 +82,12 @@ if ($operations) {
     if ($short === '/fleet') {
         $pages(array_map(static fn (array $f, int $id): array => ['id' => $id] + $f + ['note' => 'EXTRA-FIELD'], $own('fleets'), array_keys($own('fleets'))));
     }
+    if ($short === '/statistics/airline') {
+        $answer(200, ['data' => ['period' => ['from' => $_GET['from'] ?? '', 'to' => $_GET['to'] ?? ''], 'pireps' => ['accepted' => 12420, 'rejected' => 31, 'averageLandingRate' => -250.5, 'note' => 'EXTRA-FIELD']]]);
+    }
+    if ($short === '/statistics/general') {
+        $answer(200, ['data' => ['pilots' => ['current' => $plan['pilots'] ?? 77, 'registrations' => 4321]]]);
+    }
     if (preg_match('~^/fleet/(\d+)/aircraft$~', $short, $m)) {
         $aircraft = array_filter($own('aircraft'), static fn (array $a): bool => $a['fleet_id'] === (int) $m[1]);
         $pages(array_map(static fn (array $a, int $id): array => ['id' => $id] + $a, $aircraft, array_keys($aircraft)));

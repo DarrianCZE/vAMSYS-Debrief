@@ -25,15 +25,24 @@ final class NamesFile
         );
     }
 
-    /** @return array<string, mixed> for the console */
-    public static function status(Store $store): array
+    /**
+     * @param ?int $figuresOf the year whose totals of the airline are needed, or null if no slide uses them
+     * @return array<string, mixed> for the console
+     */
+    public static function status(Store $store, ?int $figuresOf = null): array
     {
         $data = $store->read('names') ?? [];
         $count = static fn (string $key): int => is_array($data[$key] ?? null) ? count($data[$key]) : 0;
         $downloaded = is_string($data['downloaded'] ?? null) ? $data['downloaded'] : null;
         return [
             'airports' => $count('airports'), 'aircraft' => $count('aircraft'), 'downloaded' => $downloaded, 'progress' => null, 'revoke' => false,
-            'state' => $store->exists('names-download') ? 'stopped' : ($downloaded !== null && !self::read($store)->hasPositions() ? 'positions' : null),
+            'state' => match (true) {
+                $store->exists('names-download') => 'stopped',
+                $downloaded === null => null,
+                !self::read($store)->hasPositions() => 'positions',
+                $figuresOf !== null && FiguresFile::read($store, $figuresOf) === null => 'figures',
+                default => null,
+            },
         ];
     }
 }

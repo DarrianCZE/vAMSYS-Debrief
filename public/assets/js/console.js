@@ -273,6 +273,7 @@ export function createConsole(root, { server, data }) {
         refused: () => message('problem', 'vAMSYS refused the secret.'),
         silent: () => message('warning', 'vAMSYS didn’t answer. Try again in a minute.'),
         positions: () => message('warning', 'The airport positions are missing. Download again to get the map of the year.'),
+        figures: () => message('warning', `The airline’s figures for ${data.year} are missing. Download again to compare pilots with the airline’s average.`),
         done: () => message('fine', `Downloaded: ${airline.airports} airports and ${airline.aircraft} aircraft. You no longer need the secret this year.`),
       }[airline.state]?.() ?? names ?? (secret.saved ? 'No names yet. Without them, some slides are left out.' : 'Add a secret to download the names.');
       const bar = () => {

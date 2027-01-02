@@ -37,6 +37,16 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Few requests remaining: optional calls are skipped
 - No names file: the slides listed in DESIGN.md are skipped
 
+**Figures of the airline and the comparison**
+- Every limit exactly and just below it: 10 landings, the coverage limit, 5% softer, 1 in 200, 20 pilots, 500 accepted PIREPs and 20% of them
+- A softer and a harder pilot, equal values, and an average of 0, positive or missing; landings that the VA leaves out still count here
+- Another year, another or unclear period, a failed or refused request, and older files without the figures: the comparison is skipped, and the names are still downloaded
+- The download makes exactly 2 more requests, and a visit none
+- Only the listed fields are saved, and never the number of pilots
+- No other path of the Operations API can be asked, also not by mistake
+- Until the slide is built, neither the story nor the console shows it or its texts
+- The owner's check shows only the airline's figures, and never the secret or token
+
 **Names refresh**
 - Only the allowed fields are written
 - An interrupted or failed refresh leaves the old file unchanged
@@ -111,7 +121,7 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Statistics: both directions count as one route, flights back to the same airport are no route, ties, and the most flown route
 - Skipped without airline data, with one airport, without a position for the main base, and just below the coverage limit; shown exactly at it, and with 1 and 2 flights
 - Missing, impossible and 0, 0 positions; a names file from before the map still works, and the console suggests a new download
-- The download makes the same number of requests as before
+- The download makes no extra request for the map
 - One route, hundreds of routes, short-haul and worldwide pilots, across the 180° meridian, near both poles, and airports on exactly opposite sides of the Earth: no broken numbers, and the first view always shows the main base
 - No code covers another one or an airport, and never more than 7
 - On the globe: a tap changes the slide, a drag never does, and it starts after about 6 pixels. On the heading, beside the globe and at the bottom: swipes work as before
@@ -234,6 +244,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot who has many flights; note the time and number of requests
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
+- [ ] Run `php tools/airline-check.php` on your own computer, compare one day with Orwell, and answer question 16 in VAMSYS-API.md
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)

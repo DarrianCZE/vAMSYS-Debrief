@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Debrief\Slides;
 
 use Closure;
-use Debrief\Stats\Names;
+use Debrief\Stats\{AirlineYear, Names};
 
 /** What a slide may know besides the statistics. */
 final readonly class SlideContext
@@ -13,6 +13,7 @@ final readonly class SlideContext
     /**
      * @param array<string, mixed> $settings
      * @param Closure(list<mixed>): list<mixed> $shuffle
+     * @param ?AirlineYear $airline the airline's totals of this year, if there are any
      */
     public function __construct(
         public string $firstName,
@@ -20,6 +21,7 @@ final readonly class SlideContext
         public array $settings,
         public Names $names,
         private Closure $shuffle,
+        public ?AirlineYear $airline = null,
     ) {
     }
 

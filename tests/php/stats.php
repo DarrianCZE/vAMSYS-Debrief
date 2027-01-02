@@ -5,7 +5,7 @@ declare(strict_types=1);
 defined('DEBRIEF_ROOT') || exit;
 
 use Debrief\Config\{Config, Defaults};
-use Debrief\Stats\{Names, YearStats};
+use Debrief\Stats\{AirlineYear, Names, YearStats};
 
 const YEAR = 2026;
 $names = new Names(
@@ -383,4 +383,59 @@ test('missing and impossible positions are no positions', function (): void {
     }
     $old = new Names([1 => ['icao' => 'XAAA', 'iata' => null, 'name' => 'A']]);
     same([null, false, 'XAAA'], [$old->position(1), $old->hasPositions(), $old->airport(1)['code']], 'a file from before the map');
+});
+
+/** Flights with these landing rates. */
+$landed = static fn (array $rates): array => array_map(static fn (?int $rate): array => pirep(['landing_rate' => $rate]), $rates);
+$compare = static fn (array $pireps, mixed $rate = -200.0, int $accepted = 1000, bool $enough = true, int $year = YEAR, array $options = []): ?array => $stats($pireps, 'UTC', $options)->comparison(new AirlineYear($year, $accepted, $rate, $enough));
+
+test('the pilot\'s average landing rate is compared with the airline\'s', function () use ($landed, $compare): void {
+    $softer = static fn (array $rates, mixed $airline = -200.0, array $options = []): ?int => $compare($landed($rates), $airline, options: $options)['softer'] ?? null;
+    same(18, $softer(array_fill(0, 10, -164)), 'the example: -164 against -200');
+    same(18, $softer([-100, -228, ...array_fill(0, 8, -164)]), 'the average decides, not each landing');
+    same(5, $softer(array_fill(0, 10, -190)), 'exactly 5% softer');
+    same(null, $softer([-191, ...array_fill(0, 9, -190)]), 'just below 5%');
+    same(null, $softer(array_fill(0, 10, -200)), 'the same');
+    same(null, $softer(array_fill(0, 10, -250)), 'harder');
+    same(18, $softer(array_fill(0, 10, -163)), '18.5% is rounded down');
+    same(5, $softer(array_fill(0, 20, -119), -125.5), 'the airline\'s average can have decimals');
+    same(null, $softer(array_fill(0, 20, -119), -125.2));
+});
+test('the landing comparison needs enough landings, and an average of the airline', function () use ($landed, $compare): void {
+    $softer = static fn (array $rates, mixed $airline = -200.0, array $options = []): ?int => $compare($landed($rates), $airline, options: $options)['softer'] ?? null;
+    same(50, $softer(array_fill(0, 10, -100)));
+    same(null, $softer(array_fill(0, 9, -100)), '9 landings');
+    same(null, $softer([...array_fill(0, 9, -100), 0]), '0 is no landing');
+    same(50, $softer([...array_fill(0, 18, -100), null, 0]), 'exactly 90% of the flights have a rate');
+    same(null, $softer([...array_fill(0, 17, -100), null, 0]), 'just below');
+    same(null, $softer([...array_fill(0, 17, -100), 300, null]), 'a positive rate doesn\'t count either');
+    same(50, $softer(array_fill(0, 10, -100), options: ['stats' => ['landing_above_fpm' => -300]]), 'landings the VA leaves out still count here');
+    foreach ([null, 0.0, 0, 150.5] as $none) {
+        same(null, $softer(array_fill(0, 10, -1), $none), json_encode($none));
+    }
+});
+test('the pilot\'s share of all flights', function () use ($compare): void {
+    $share = static fn (int $flights, int $accepted): ?int => $compare(array_map(static fn (): array => pirep(['landing_rate' => null]), range(1, $flights)), accepted: $accepted)['one_in'] ?? null;
+    same(84, $share(10, 840));
+    same([84, 85], [$share(10, 844), $share(10, 845)], 'rounded to a whole number');
+    same([200, null], [$share(10, 2004), $share(10, 2005)], 'not beyond 1 in 200');
+    same(5, $share(100, 500), 'the largest share that the limit for small airlines allows');
+});
+test('nothing is compared in a small airline', function () use ($landed, $compare): void {
+    $soft = static fn (int $flights): array => $landed(array_fill(0, $flights, -100));
+    same(['softer' => 50, 'one_in' => 50], $compare($soft(10), accepted: 500));
+    same(null, $compare($soft(10), accepted: 499), 'fewer than 500 flights');
+    same(null, $compare($soft(10), enough: false), 'fewer than 20 pilots');
+    same(['softer' => 50, 'one_in' => 5], $compare($soft(100), accepted: 500), 'exactly 20% of them');
+    same(null, $compare($soft(101), accepted: 500), 'more than 20%');
+});
+test('the comparison is skipped without figures of this year, or if nothing fits', function () use ($landed, $compare, $stats): void {
+    same(null, $stats($landed(array_fill(0, 10, -100)))->comparison(null));
+    foreach ([YEAR - 1, YEAR + 1] as $year) {
+        same(null, $compare($landed(array_fill(0, 10, -100)), year: $year), (string) $year);
+    }
+    same(null, $compare([]), 'no flights');
+    same(null, $compare($landed(array_fill(0, 10, -300)), accepted: 9000), 'harder, and only 1 in 900');
+    same(['softer' => null, 'one_in' => 100], $compare($landed(array_fill(0, 10, -300))), 'only what is flattering');
+    same(['softer' => 50, 'one_in' => null], $compare($landed(array_fill(0, 10, -100)), accepted: 9000));
 });

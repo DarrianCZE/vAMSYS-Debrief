@@ -13,7 +13,7 @@ Status: design approved by the owner on 1 January 2027, and corrected the same d
 
 A pilot opens the page, logs in with vAMSYS and taps through a short, personal story of their flying year at that VA. Any VA owner can install and brand it without programming.
 
-**Not in version 1:** airline-wide rankings ("Top 5% of pilots"), comparisons between pilots, history across several years, server-side image or video creation. Rankings are out because they need either stored totals or a download of every pilot's flights on each visit.
+**Not in version 1:** airline-wide rankings ("Top 5% of pilots"), percentiles, positions, comparisons between pilots, history across several years, server-side image or video creation. Rankings are out because vAMSYS doesn't offer them, and they would need the data of pilots who never agreed. A comparison with the **airline's average** is allowed, because it needs only airline-wide totals (section 7, "You and the airline").
 
 ## 2. Decisions
 
@@ -36,7 +36,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 15 | A queue before the vAMSYS login shares out the request limit | Owner requirement; many pilots will open Debrief just after it is announced |
 | 16 | Debrief shows only the last full calendar year and is off by default. Staff turn it on for a limited time | Owner requirement; it is a yearly event, not a permanent service |
 | 17 | A small staff console, with vAMSYS login and a list of allowed pilot IDs. It can change harmless settings. Everything that decides who gets in or where logins go also needs a setup code from the server | The Pilot API doesn't say who is staff. This limits the damage if a staff account is taken over |
-| 18 | Only airports, fleets and aircraft are downloaded, no routes and no flights | The slides don't need the timetable, and flights are personal data. The routes on the map come from the pilot's own flights. See GDPR.md |
+| 18 | Only airports, fleets, aircraft and two totals of the airline are downloaded, no routes and no flights | The slides don't need the timetable, and flights are personal data. The routes on the map come from the pilot's own flights. See GDPR.md |
 | 19 | VA name, logos and colours are set in the staff console | Owner requirement; staff can change them with a live preview, without touching files |
 | 20 | Debrief is one folder | Owner requirement; easy to install. Only `public/` inside it is meant for the web (section 12) |
 | 21 | The passengers slide is off by default | Passengers aren't in the PIREPs. Bookings nearly double the requests, and it is unverified whether they stay available for a year |
@@ -48,6 +48,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 | 27 | Every release is signed with a key that exists only on the owner's computer | Someone who takes over the GitHub account still can't send code to the VAs' servers |
 | 28 | Settings are stored as data in `var/`, never as code. `custom/config.php` stays optional | The app must never run a file it wrote |
 | 29 | A map of the year on a globe, on by default, drawn by our own code from positions in the airline data | Owner requirement. The positions are in the airport list that is downloaded anyway, so it needs no more requests, no map service and no new pilot data |
+| 30 | Pilots can be compared with the airline's average and totals, never with each other | Owner decision. Only airline-wide figures are loaded, by staff and not during a visit, and small airlines are left out |
 
 ## 3. Flow
 
@@ -80,6 +81,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Operations API token | PHP process memory of one download step | The step ends. Each step gets a new token |
 | Names file: airports with their positions, aircraft types, registrations | `var/` on the server | The next download; contains no pilot data |
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
+| Figures of the airline for one year: the year, accepted PIREPs, average landing rate, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
 | Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
@@ -109,6 +111,15 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 - Stay above the request reserve and wait when needed. It may take several minutes for a large fleet.
 - Block web access to the file.
 - If the file is missing, or an ID isn't in it, follow the "without an Operations API client" column in section 7.
+
+### Figures of the airline
+
+For "You and the airline" (section 7). They are in a file of their own, `var/airline.php`.
+
+- **Loaded with the airline data, at its end:** two requests, sent together, after the names are saved. If they fail, the download still succeeds, and older figures stay.
+- **Kept:** the year, the number of accepted PIREPs, the average landing rate, the time of the download, and whether the airline has enough current pilots. The number of pilots itself is used for that check only. Everything else is dropped, such as registrations, deletions and points.
+- **The period** is the full calendar year that Debrief shows. The answer must name exactly this period, or the figures aren't saved. A last day with the time 00:00 is refused, because that day could be missing.
+- **Used only if their year is the year being shown.** Otherwise the comparison is skipped and the console suggests a new download, but only while the slide is on.
 
 ### For every response
 
@@ -147,6 +158,8 @@ Only these may be called, and nothing else on the internet.
 | `GET /airports` | 1 per page |
 | `GET /fleet` | 1 per page |
 | `GET /fleet/{fleet_id}/aircraft` | 1 or more per fleet |
+| `GET /statistics/airline` with `from` and `to` | 1 |
+| `GET /statistics/general` | 1 |
 
 **When staff press "Test" for the Operations API client**
 
@@ -154,6 +167,14 @@ Only these may be called, and nothing else on the internet.
 |---|---|
 | `POST /oauth/token` (client credentials) | 1 |
 | `GET /airports` with one entry | 1 |
+
+**When the owner runs `php tools/airline-check.php`** on their own computer, to answer the open questions in VAMSYS-API.md. It isn't part of a release.
+
+| Call | Count |
+|---|---|
+| `POST /oauth/token` (client credentials) | 1 |
+| `GET /statistics/general` | 1 |
+| `GET /statistics/airline` for the year, its halves and one day | 6 |
 
 **For updates, from our server to GitHub.** No pilot data, never because of a visit; see section 8.
 
@@ -178,7 +199,7 @@ The limit is 100 requests per minute per airline, shared with all the VA's other
 - **Limits per visit:** at most 60 requests and 90 seconds. Skip optional calls first. If the PIREPs alone need more, tell the pilot kindly that there are too many flights to load. Never show a part as the whole year.
 - **Recommend opening in January or February.** There is no date filter, so a later opening also loads all flights since 1 January, only to drop them.
 - Recommend 5 featured activities to VAs; allow up to 10.
-- Never use the Operations API to read pilots, PIREPs or bookings, even though `ops:read` allows it.
+- Never use the Operations API to read pilots, PIREPs or bookings, or the statistics of a single pilot (`GET /statistics/pilot`), even though `ops:read` allows it. The list of allowed calls is in the code (`Address.php`), and every other path is refused before it is sent.
 - Read `X-RateLimit-Remaining`. Below the reserve (default 20), skip optional calls first.
 - On `429`, or if required calls can't finish, show "It's busy, please try again in a minute". Never show partial numbers as if they were complete.
 - Set timeouts per call as well. Measure how long a heavy flyer takes, because shared hosts often stop requests after 30 to 60 seconds.
@@ -269,6 +290,8 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 14 | Thank you | Short message from the VA's staff | Works |
 | 15 | Summary | Best numbers, pilot title, VA logo | Works with what is available |
 
+**Planned, and not visible yet:** "You and the airline" (ID `airline`), right after the smoothest landing and off by default. The data, the calculation and the texts are built. The slide waits for its design, and staying off by default ends only after the owner has confirmed the figures in a live test. Until its folder exists, neither the story nor the console shows it, its texts or its warning.
+
 **Off by default:** passengers carried and cargo (both need the bookings; passengers belongs after distance), online networks, badges earned this year, and custom static slides.
 
 ### Details
@@ -318,6 +341,18 @@ Needs at least 5 flights; otherwise skip the slide.
 - **Shuttle Star:** a flight back to its departure airport is no route, but stays in the total.
 - **Feather Touch:** the share is of the landings that count, not of all flights. Negative rates harder than `landing_above_fpm` count. −149 is softer than −150, and −150 isn't.
 
+### You and the airline
+
+Compares the pilot with the airline's totals for the year. Only flattering facts: what doesn't fit is left out without a comment, and with neither, the slide is skipped. Never write "better than X% of pilots": an average doesn't say that, so the word "average" must stay.
+
+| Comparison | Rule | Text |
+|---|---|---|
+| Landings | The pilot's average landing rate against the airline's. At least 10 landings, the coverage limit in section 6, and at least 5% softer. −164 against −200 is 18% softer | "Your landings were 18% softer than the airline's average." |
+| Share of flights | Accepted PIREPs of the airline divided by the pilot's flights, rounded to a whole number. Shown from 1 in 2 to 1 in 200 | "1 in every 84 flights was yours." |
+
+- **All landings with a negative rate count here,** also those the VA leaves out with `landing_above_fpm`, because the airline's average can't leave them out either.
+- **Small airlines:** an average of few people can reveal what one of them did. Both comparisons are skipped with fewer than 20 current pilots, with fewer than 500 accepted PIREPs in the year, or if the pilot flew more than 20% of them. These limits are fixed. Because of the last one, the largest share that can appear is 1 in 5, and the limit of 1 in 2 only matters if these limits ever change.
+
 ### Few or no flights
 
 - **No flights:** one friendly screen with an invitation to fly, plus the VA's button.
@@ -347,7 +382,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 |---|---|
 | Turn Debrief on and off, and set dates | See any other pilot's data |
 | View their own Debrief at any time, also while it's off or closed | See who is in the queue or who has visited |
-| Download the airline data: airports, fleets and aircraft | See the Operations API secret, not even partly |
+| Download the airline data: airports, fleets, aircraft and the airline's totals of the year | See the Operations API secret, not even partly |
 | See when it was last downloaded, and how many pilots are waiting | Change the client ID, redirect URI, privacy policy link, staff list, consent texts or the updater switch without a setup code from the server |
 | Set the VA name (only while Debrief is off), two logos and two colours, with a live preview | Install anything but a signed release |
 | Change slides and their order, texts, pilot titles, activities, the thank-you message, the button, units and limits, with the same live preview | Update or go back while Debrief is on |
@@ -658,6 +693,7 @@ The look is approved, also [in other colours](design/console-colours.png). Every
 | Turning Debrief on during an update | The reason below the switch: "Finish or undo the update first." |
 | A title rule was removed, or never used | "Add a rule" opens the list with "Add" (owner's decision; drawn as "Add again"). On a phone, the button appears only if a rule is missing |
 | Ten or more title rules | The number column of the slides list, because two digits don't fit into the drawn one |
+| The airline's totals of the year are missing, while "You and the airline" is on | The warning for missing airport positions, with the text "The airline's figures for 2026 are missing. Download again to compare pilots with the airline's average." The button stays "Download now" |
 | Two times of a title rule that don't fit together | The message below the second number: "Use a number higher than 90." |
 
 Date fields, drop-down lists and the colour picker are the browser's own, so dates appear in the format of the person's browser, not as drawn.
@@ -765,7 +801,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
 - Accept the POST only from the app's own origin, as JSON, with a size limit.
 - Only one airline data download can run at a time.
 - Verify TLS certificates and don't follow redirects on API calls. Downloads of releases may follow redirects, but only to a fixed list of GitHub hosts.
-- Use the Operations API secret only for the airline data download and its test. Treat it as sensitive: even a read-only client can read pilot data.
+- Use the Operations API secret only for the airline data download, its test, and the owner's check in `tools/`. Treat it as sensitive: even a read-only client can read pilot data.
 - **Staff session:** new session ID after login; cookie with `Secure`, `HttpOnly`, `SameSite=Strict`, the `__Secure-` prefix and a path limited to the console; a token against forged requests on every action; no caching.
 - Every staff action is checked on the server, not only hidden in the page. Limit repeated login attempts through the request reserve.
 - The console and the setup page never show the Operations API secret.

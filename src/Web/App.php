@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Debrief\Config\{Config, Secret};
 use Debrief\Consent\ConsentText;
 use Debrief\Look\Look;
+use Debrief\Names\NamesFile;
 use Debrief\Queue\Queue;
 use Debrief\Slides\{Need, Registry};
 use Debrief\Store\Store;
@@ -104,6 +105,13 @@ final readonly class App
     public function consent(bool $staff = false): ConsentText
     {
         return ConsentText::build($this->texts(), $this->needs(), $this->look->name, $this->year(), $this->get('va.privacy_url'), $staff);
+    }
+
+    /** @return array<string, mixed> the airline data, for the console */
+    public function airline(): array
+    {
+        $compares = in_array('airline', $this->get('slides'), true) && Registry::standard()->get('airline') !== null;
+        return NamesFile::status($this->store, $compares ? $this->year() : null);
     }
 
     /** @return list<string> the permissions a pilot is asked for */
