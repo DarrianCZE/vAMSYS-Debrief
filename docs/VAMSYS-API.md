@@ -163,7 +163,7 @@ The three lists use cursor pagination. There is no list of all aircraft at once,
 
 Confirm these in a live test. Until then, the app must handle either answer.
 
-1. All possible `status` values. `accepted` and `complete` count towards vAMSYS statistics; `rejected`, `invalidated` and `failed` also exist. The value format returned by the Pilot API is only known for `accepted`.
+1. All possible `status` values. `accepted` and `complete` count towards vAMSYS statistics; `rejected`, `invalidated` and `failed` also exist. The pilot's list of PIREPs in vAMSYS can be filtered by `accepted`, `rejected`, `invalidated` and `failed`, and calls the last one "Awaiting Review"; `complete` isn't among them (seen by the owner on 2 January 2027). The value format returned by the Pilot API is only known for `accepted`.
 2. Whether `filter[status]` accepts several values.
 3. Whether `page[size]` allows more than 100. We don't need it.
 4. Whether `created_at` can be empty, or much earlier than the flight. It was set on all 100 PIREPs of a live test.
@@ -184,7 +184,7 @@ Confirm these in a live test. Until then, the app must handle either answer.
     - ~~in which form `period` comes back, and whether both days are included~~ As plain dates, and both are included: two halves of a year add up to the whole (live test on 2 January 2027)
     - whether the days are in UTC. In the same test, times in `from` and `to` made no difference, so vAMSYS seems to read only the date. This matters only for flights around New Year
     - which PIREPs `averageLandingRate` covers, and whether rates of 0, positive or missing ones count
-    - whether `accepted` also includes PIREPs with the status `complete`
+    - whether `accepted` also includes PIREPs with the status `complete`. On the day the owner compared, every flight was `accepted`, so this is still open. It matters little if vAMSYS no longer uses `complete`
 
 17. For the slide with all activities. The check with a staff login, or a comparison with the logbook, answers these:
     - whether vAMSYS also counts a flight between the right airports on another route
