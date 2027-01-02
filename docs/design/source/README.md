@@ -41,7 +41,7 @@ To try other colours, add them to the address: `flights.html?primary=5b1a6e&seco
 
 ### Map: the sign and zooming
 
-Designed on 2 January 2027. **Waits for the owner's approval of the look**, so build it only when he says so. In `map.png`, the small text at the bottom left is the old version.
+Approved by the owner on 2 January 2027. In `map.png`, the small text at the bottom left is the old version.
 
 **The sign**
 
