@@ -305,7 +305,7 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Run the security check, and try to open the private files in a browser yourself (2 January 2027: they can't be opened)
 - [ ] Log in to the console with a staff and a non-staff account
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
-- [ ] Turn it off while another person is in the queue or loading
+- [x] Turn it off while another person is in the queue or loading (2 January 2027: the page says that Debrief has just closed and that nothing was kept)
 - [x] Log in and check that the consent page shows the right scopes and privacy policy (2 January 2027)
 - [x] Compare flights and hours with Phoenix. Until 0.11.0, the hours were too low in airlines that credit taxiing (2 January 2027: a whole year was compared flight by flight, and both are right)
 - [x] Compare distance, passengers and networks with Phoenix. It shows them only for the whole career, so a year can't be compared exactly. They are plausible: the distance is close to the shortest way of all routes, and the passengers to the pilot's usual number per flight (2 January 2027)
