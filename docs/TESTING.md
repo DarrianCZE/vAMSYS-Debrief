@@ -194,6 +194,11 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - 20 title rules on a phone and a desktop, with the mouse, a finger and the keyboard, and a preview with a number or month for each
 - Slides, activities, the VA name, consent texts and the privacy policy link can't change while Debrief is on. The server checks this too, not only the page
 - Values from `config.php` are locked, and the explanation is shown once
+- Choosing activities with no activity in the airline data, and with 1, 10 and 300; without airline data, and with a download from before activities were part of it
+- The dates of an activity: one day, one month, two months, two years, only a start, only an end, none, and an end at midnight UTC, each in the VA's time zone. Two that look the same show their IDs
+- An ID that isn't in the airline data, one that is, and a click right after typing it; the limit of 10; very long names
+- Names with HTML are shown as text, and choosing causes no request to vAMSYS. The server refuses wrong IDs, missing names and 11 activities
+- Choosing, adding and removing with the keyboard only. Screen readers hear the number of results once the typing stops, and the name of an activity that was added
 - Unsaved changes: leaving, going back and signing out ask first; the bar never covers the focused field
 - The live preview shows the slide of the field in use, with unsaved changes, in the VA's language and units
 - Errors have a symbol and a text in the calculated colours. There is no red in any style file

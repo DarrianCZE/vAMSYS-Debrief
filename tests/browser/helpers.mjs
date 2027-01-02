@@ -57,6 +57,8 @@ const SERVERS = {
   update: { fake: true, config: LIVE, release: '0.9.0' },
   broken_update: { fake: true, config: LIVE, release: '0.9.0' },
   release: { config: DEMO, release: '0.9.0', webRoot: '' },
+  /** Nothing about activities is in config.php, so staff can choose them. */
+  choosing: { fake: true, config: (url) => LIVE(url).replace(/^.*'activities' => .*$/m, '') },
   setup: { fake: true },
   setup2: { fake: true },
   exposed: { webRoot: '..' },

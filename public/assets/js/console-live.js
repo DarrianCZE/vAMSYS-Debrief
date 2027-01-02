@@ -149,6 +149,8 @@ const server = {
   async download(onProgress) {
     for (;;) {
       const answer = await act('download');
+      // The list to choose activities from is new, too.
+      if (answer.activityList !== undefined) data.activityList = answer.activityList;
       if (answer.airline) return answer.airline;
       if (answer.error) return { state: 'stopped' };
       if (answer.progress) onProgress(...answer.progress, answer.label);

@@ -6,7 +6,7 @@ namespace Debrief\Web;
 
 use Debrief\Config\Editor;
 use Debrief\Look\{Logo, Look};
-use Debrief\Names\Download;
+use Debrief\Names\{ActivitiesFile, Download};
 use Debrief\Setup\{Checks, SetupCode};
 use Debrief\Vamsys\{Client, CurlHttp, Failure, Http, PilotApi};
 
@@ -266,7 +266,7 @@ final readonly class StaffActions
         }
         // If the totals are still missing, the secret is needed once more, so don't offer to remove it.
         $airline = $app->airline();
-        return $answer + ['airline' => ['state' => $airline['state'] === 'figures' ? 'figures' : ($app->secret()->inFile() ? null : 'done')] + $airline];
+        return $answer + ['activityList' => ActivitiesFile::forConsole($app->store, $app->year()), 'airline' => ['state' => $airline['state'] === 'figures' ? 'figures' : ($app->secret()->inFile() ? null : 'done')] + $airline];
     }
 
     /** @return array{int, string} */

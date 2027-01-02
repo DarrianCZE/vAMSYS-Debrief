@@ -325,7 +325,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 - **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone. Everywhere, show the IATA code, and the ICAO code only for airports that have no other.
 - **Long names:** VAs choose the names of airports and aircraft themselves, and some are long. The IATA code is the large text, and the airport's name is small below it. Names of airports and aircraft can use two lines, then end with an ellipsis. Never break a word in the middle.
 - **Guess first:** the answers are the pilot's own top types in random order, as ICAO type codes, such as "B738", like on the aircraft slide and in the summary. No aircraft name or code is built into the app. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
-- **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name. Skip the slide if the pilot took part in none. The slide and its settings stay when the slide with all activities comes, because here the VA decides what to celebrate, and it also works without airline data (owner's decision). Planned: staff pick them from the downloaded activities instead of typing the ID, which stays possible without airline data. This waits for its design.
+- **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name. Skip the slide if the pilot took part in none. The slide and its settings stay when the slide with all activities comes, because here the VA decides what to celebrate, and it also works without airline data (owner's decision). Staff pick them from the downloaded activities. They can still type an ID, for an activity that isn't in the airline data, or without airline data (section 8, "Settings").
 - **Thank you:** skipped if the VA hasn't written a message.
 - **Summary:** "Save and share" opens the panel for the images and the PDF (section 9). The VA's own button, for example to its Discord or website, is an optional setting with its own switch. Without it, the last slide has only "Save and share".
 - **Badge images** come from another server, so start with text only.
@@ -469,6 +469,8 @@ Everything except the layout, the animations and how statistics are calculated c
 - Changing slides can change which data is loaded. Say so before saving when a slide needs bookings or the pilot profile, and remind staff of the privacy policy.
 - Settings that change the consent text (VA name, slides, activities, language, consent texts, privacy policy link) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
 - **Operations API secret:** the console shows only "Saved on" and the date. After a successful airline data download, it offers to remove the secret and reminds staff to revoke the client in Orwell. Wherever a new secret is asked for, the help says: "Create a separate client in Orwell and select only ops:read. If you select nothing, the client gets full access. vAMSYS shows the secret only once."
+- **Activities** are chosen from a list: all activities of the year from the airline data, the latest first, with a search by name. Opening it asks vAMSYS nothing. The browser gets only ID, kind, name and dates of each. What is saved is the same as before: the ID and the name pilots see, which starts with the name from vAMSYS. The server checks both, and the limit of 10. The list only makes choosing easier: an ID that isn't in it is allowed.
+- **Dates in that list** use the VA's time zone (owner's decision), so an activity that ends at 00:00 UTC ends on that day in London in winter, and on the day before in New York.
 - **Slides that are off keep their place** in the list, without a number, so switching one on is no surprise. `slides` holds the slides that are on, in order, as before. A new field, `slide_order`, holds the order of all 19 and is used only for the place of those that are off. Without it, Passengers and Cargo come after Distance, and Online networks and Badges after Pilot title.
 - **The title rule "Everyone else" always fits,** so it is always there and always last. It can be renamed, but not moved or removed. The server checks this, also for `config.php`.
 - **A VA's own list of titles is never changed by the app.** When a version brings new rules, staff find them under "Add a rule". Only installations without a list of their own get the new standard list (owner's decision; it is an exception from the rule that an update keeps everything as it was).
@@ -709,6 +711,10 @@ The look is approved. Exact shapes are in [design/source/](design/source/README.
 ![Setup page](design/setup.png)
 
 ![Console settings](design/console-settings.png)
+
+![Choosing activities](design/console-activities.png)
+
+In `console-settings.png`, the part "Activities" is out of date. `console-activities.png` replaces it.
 
 ![Version row, update dialogs and results](design/version.png)
 

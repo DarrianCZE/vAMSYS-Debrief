@@ -4,6 +4,7 @@ import test from 'node:test';
 import { contrast, palette, parseColour } from '../../public/assets/js/palette.js';
 import { createTexts } from '../../public/assets/js/texts.js';
 import { chooseTones } from '../../public/assets/js/story.js';
+import { activityDates, readActivities } from '../../public/assets/js/activities.js';
 import { exampleTitle, titleText } from '../../public/assets/js/titles.js';
 import { readNotes } from '../../public/assets/js/version.js';
 
@@ -66,6 +67,35 @@ test('the preview shows numbers that fit the limits, also while something else i
   assert.deepEqual([40, 90, 120, 'x', 1].map((percent) => exampleTitle({ rule: 'weekday', percent }, 11).percent), [40, 90, 100, 34, 34]);
   assert.equal(exampleTitle({ rule: 'one_month', percent: 40 }, 11).month, 11);
   assert.equal(exampleTitle({ rule: 'all_rounder' }, 11).percent, null);
+});
+test('the dates of an activity, in the time zone of the airline', () => {
+  const day = (text, time = '00:00:00') => `2026-${text}T${time}+00:00`;
+  const end = (text) => day(text, '23:59:59');
+  assert.equal(activityDates(day('09-12'), end('09-12'), 'UTC'), '12 September 2026');
+  assert.equal(activityDates(day('03-02'), end('03-08'), 'UTC'), '2 to 8 March 2026');
+  assert.equal(activityDates(day('06-01'), end('08-31'), 'UTC'), '1 June to 31 August 2026');
+  assert.equal(activityDates('2025-12-15T00:00:00+00:00', end('01-31'), 'UTC'), '15 December 2025 to 31 January 2026');
+  assert.equal(activityDates('2025-03-02T00:00:00+00:00', end('03-08'), 'UTC'), '2 March 2025 to 8 March 2026');
+  assert.equal(activityDates(day('12-01'), null, 'UTC'), 'from 1 December 2026');
+  assert.equal(activityDates(null, end('01-31'), 'UTC'), 'until 31 January 2026');
+  assert.equal(activityDates(null, null, 'UTC'), '');
+  // One that ends at midnight UTC ends on that day, which is still the day before in New York.
+  assert.equal(activityDates(day('03-02', '12:00:00'), day('03-09'), 'UTC'), '2 to 9 March 2026');
+  assert.equal(activityDates(day('03-02', '12:00:00'), day('03-09'), 'America/New_York'), '2 to 8 March 2026');
+  assert.equal(activityDates(day('03-02'), day('03-02', '01:00:00'), 'America/New_York'), '1 March 2026');
+  assert.equal(activityDates(day('03-02'), end('03-08'), 'Moon/Base'), '2 to 8 March 2026', 'a browser that doesn’t know the zone');
+});
+test('the list of activities: latest first, and the ID where two would look the same', () => {
+  const one = (id, start, end, more = {}) => ({ id, kind: 'event', name: 'Night Mail Week', start, end, ...more });
+  const list = readActivities([
+    one(5, null, null), one(1, '2026-03-02T00:00:00Z', '2026-03-08T00:00:00Z'), one(2, '2026-03-02T09:00:00Z', '2026-03-08T00:00:00Z'), one(3, '2026-05-04T00:00:00Z', '2026-05-10T00:00:00Z'),
+    one(4, '2026-12-01T00:00:00Z', null), one(6, '2026-03-02T00:00:00Z', '2026-03-08T00:00:00Z', { kind: 'tour' }), one(7, null, '2026-01-31T00:00:00Z', { kind: 'something_new' }),
+  ], 'UTC');
+  assert.deepEqual(list.map(({ id, text }) => [id, text]), [
+    [4, 'Event, from 1 December 2026'], [3, 'Event, 4 to 10 May 2026'], [2, 'Event, 2 to 8 March 2026, ID\u00a02'], [1, 'Event, 2 to 8 March 2026, ID\u00a01'], [6, 'Tour, 2 to 8 March 2026'], [7, 'Activity, until 31 January 2026'], [5, 'Event'],
+  ]);
+  assert.equal(readActivities(null, 'UTC'), null, 'no airline data');
+  assert.deepEqual(readActivities([], 'UTC'), []);
 });
 test('every text with a number has a singular and a plural', () => {
   const lines = readFileSync(new URL('../../lang/en.php', import.meta.url), 'utf8').split('\n').filter((line) => line.includes('{count}') && line.includes('=>'));

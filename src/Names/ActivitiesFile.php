@@ -219,6 +219,21 @@ final class ActivitiesFile
         $store->write(self::COSTS, ['year' => $year, 'free' => $free, 'others' => count($activities) - count($free)]);
     }
 
+    /**
+     * What staff need to choose from, without the conditions. The names come from vAMSYS, so they can contain anything.
+     *
+     * @return list<array{id: int, kind: string, name: string, start: ?string, end: ?string}>|null null without the activities of this year
+     */
+    public static function forConsole(Store $store, int $year): ?array
+    {
+        $activities = self::read($store, $year);
+        return $activities === null ? null : array_map(
+            static fn (int $id, array $a): array => ['id' => $id, 'kind' => $a['kind'], 'name' => $a['name'], 'start' => $a['start'], 'end' => $a['end']],
+            array_keys($activities),
+            array_values($activities),
+        );
+    }
+
     /** @return array{list<int>, int} the IDs of activities that flights alone can answer, and how many others there are */
     public static function costs(Store $store, int $year): array
     {

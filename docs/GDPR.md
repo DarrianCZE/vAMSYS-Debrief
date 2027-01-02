@@ -42,7 +42,7 @@ Staff can download airports, fleets, aircraft, the airline's activities and two 
 - **Routes and timetable:** not personal data, but no slide needs them.
 - **Flown flights (PIREPs):** personal data, because each one belongs to a pilot. Downloading them for the whole airline would also include pilots who never agreed.
 
-**The activities** are events, tours and the like, with their dates and conditions, not who took part. Pilots can also make personal rosters. vAMSYS mixes them into its general list of activities, so Debrief never downloads that list, only the separate ones without them. Whether a pilot took part is worked out during their own visit, from flights they have agreed to, and isn't saved.
+**The activities** are events, tours and the like, with their dates and conditions, not who took part. Pilots can also make personal rosters. vAMSYS mixes them into its general list of activities, so Debrief never downloads that list, only the separate ones without them. Whether a pilot took part is worked out during their own visit, from flights they have agreed to, and isn't saved. In the console, staff choose the featured activities from a list with their kinds, names and dates. It contains nothing about pilots.
 
 **The totals** are the number of accepted PIREPs in the year and the average landing rate, for the comparison "You and the airline". vAMSYS calculates them; Debrief never receives the flights or pilots behind them. Nothing else of the answers is kept, and of the number of pilots only whether it is large enough.
 

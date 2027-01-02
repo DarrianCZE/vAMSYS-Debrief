@@ -328,6 +328,20 @@ test('the activities of the year come with the download, with only what is neede
     same([[1, 2, 4, 6, 7, 8, 9], 3], ActivitiesFile::costs($store, 2026), 'those that flights answer alone, and how many others');
     same([[], 0], ActivitiesFile::costs($store, 2025));
 });
+test('the console gets the names and dates of the activities, and nothing else', function () use ($airline, $lists, $step): void {
+    $store = temporaryStore();
+    same(null, ActivitiesFile::forConsole($store, 2026), 'no airline data');
+    $store->write('names', ['downloaded' => '2026-02-02', 'airports' => [], 'fleets' => [], 'aircraft' => []]);
+    same(null, ActivitiesFile::forConsole($store, 2026), 'a download from before activities were part of it');
+    [$entry] = $lists();
+    $evil = '<img src=x onerror=alert(1)>';
+    $step($store, new FakeHttp($lists(['/activities/events' => [$entry(1, 'Event', ['name' => $evil]), $entry(2, 'Event', ['end' => null])]])[1] + $airline()));
+    $list = ActivitiesFile::forConsole($store, 2026);
+    same(true, array_is_list($list));
+    same(['id' => 1, 'kind' => 'event', 'name' => $evil, 'start' => '2026-03-01T00:00:00+00:00', 'end' => '2026-03-09T23:59:59+00:00'], $list[0]);
+    same(null, $list[1]['end']);
+    same(null, ActivitiesFile::forConsole($store, 2027), 'another year');
+});
 test('where a flight can\'t answer a condition, the activity is marked, and what is known still narrows it down', function () use ($airline, $lists, $step): void {
     [$entry] = $lists();
     $airports = ['departure_airport_ids' => [1], 'operator' => 'AND', 'arrival_airport_ids' => [2]];

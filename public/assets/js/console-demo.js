@@ -10,8 +10,24 @@ const story = { ...given.story, slides: await loadModules(given.story.slides) };
 const wait = (ms = 700) => new Promise((resolve) => setTimeout(resolve, ms));
 const CODE = 'T4HN8WQE6MKAR2ZC7PDX9GVL3SUB5FYJ';
 const HALF_HOUR = 30 * 60000;
-const TEN = ['Summer Island Tour', 'Night Mail Week', 'Example Hub Festival', 'Coast to Coast', 'Alpine Challenge', 'Cargo Sprint', 'Island Hopper', 'Polar Route Month', 'Regional Weekend', 'Winter Warm-up'];
-const activities = (count) => [101, 118, 124, 131, 140, 142, 155, 160, 171, 180].slice(0, count).map((id, i) => ({ id, name: TEN[i] }));
+/** A made-up airline with 300 activities: ID, kind, name, first and last day, each of them may be missing. */
+const ACTIVITIES = [
+  [101, 'tour', 'Summer Island Tour', '06-01', '08-31'], [118, 'event', 'Night Mail Week', '03-02', '03-08'], [124, 'focus_airport', 'Hub Festival', '09-12', '09-12'], [131, 'curated_roster', 'Coast to Coast', '04-01', '04-30'], [140, 'tour', 'Island Airfields', null, '01-31'],
+  [142, 'community_challenge', 'Cargo Sprint', '05-04', '05-10'], [155, 'community_goal', 'One Million Miles Together', '01-01', '12-31'], [160, 'roster', 'Polar Route Month', '02-01', '02-28'], [171, 'slotted_event', 'Regional Weekend', '10-17', '10-18'], [180, 'event', 'Winter Warm-up', '12-01', null],
+  [182, 'event', 'Lantern Night', '11-11', '11-11'], [185, 'tour', 'Lake District Hopper', '07-01', '08-15'],
+  ...Array.from({ length: 288 }, (_, i) => [301 + i, 'event', `Practice Evening ${i + 1}`, `0${1 + (i % 2)}-${String(1 + (i % 27)).padStart(2, '0')}`, `0${1 + (i % 2)}-${String(1 + (i % 27)).padStart(2, '0')}`]),
+];
+const SAME = [[201, 'event', 'Night Mail Week', '11-02', '11-08'], [202, 'event', 'Night Mail Week', '08-03', '08-09'], [203, 'event', 'Night Mail Week', '05-04', '05-10'], [118, 'event', 'Night Mail Week', '03-02', '03-08'], [119, 'event', 'Night Mail Week', '03-02', '03-08']];
+const LONG = 'The Northern Lights Challenge 2026: twelve legs across the frozen north, presented by the Example Virtual Nordic Hub and friends';
+const WORD = 'Northatlanticfloatplaneenthusiastsanniversaryflight';
+const LONG_ONES = [[401, 'tour', LONG, '01-01', '12-31'], [402, 'community_challenge', WORD, `${given.year - 1}-12-15`, '01-31']];
+const time = (day, at) => day && `${day.length > 5 ? day : `${given.year}-${day}`}T${at}+00:00`;
+const activityList = (from) => from.map(([id, kind, name, start, end]) => ({ id, kind, name, start: time(start, '00:00:00'), end: time(end, '23:59:59') }));
+const activities = (count) => ACTIVITIES.slice(0, count).map(([id, , name]) => ({ id, name }));
+/** A state of the section "Activities": the chosen ones, and the list to choose from. */
+const choosing = (chosen, options = {}, list = ACTIVITIES, change = null) => section('activities', options, (d) => { d.settings.activities = chosen; d.activityList = list && activityList(list); change?.(d); });
+const NIGHT = { id: 118, name: 'Night Mail Week' };
+const FOUNDERS = { id: 987, name: 'Founders Flight' };
 const THANKS = { message: `Thank you for flying with us! Your flights made ${given.year} our best year yet.`, signed: 'The Example Virtual team' };
 const OWN = { 'welcome.text': 'Ready for your {year} logbook at {va_name}?' };
 const sample = ['welcome.hello', 'welcome.text', 'welcome.text.no_name', 'consent.agree', 'flights.hours', 'distance.heading'];
@@ -163,11 +179,27 @@ const STATES = {
   'slides-on': ['Slides: while Debrief is on', section('slides', {}, (d) => { d.on = true; })],
   'slides-none': ['Slides: none chosen', section('slides', { edit: (draft) => { draft.slides = []; } })],
   'slides-file': ['Slides: set in config.php', section('slides', {}, (d) => { d.inFile = ['slides']; })],
-  activities: ['Activities: three', section('activities', { dirty: true }, (d) => { d.settings.activities = activities(3); })],
-  'activities-none': ['Activities: none', section('activities', {}, (d) => { d.settings.activities = []; })],
-  'activities-error': ['Activities: long name, ID missing', section('activities', { check: true, edit: (draft) => { draft.activities = [{ id: 101, name: 'Northern Lights Challenge 2026, presented by the Nordic Hub' }, { id: null, name: 'Night Mail Week' }]; } })],
-  'activities-ten': ['Activities: ten', section('activities', {}, (d) => { d.settings.activities = activities(10); })],
-  'activities-on': ['Activities: while Debrief is on', section('activities', {}, (d) => { d.on = true; d.settings.activities = activities(3); })],
+  activities: ['Activities: three', choosing(activities(3), { dirty: true })],
+  'activities-none': ['Activities: none', choosing([])],
+  'activities-search': ['Activities: choosing from 300, three already added', choosing(activities(3), { dirty: true, search: '' })],
+  'activities-search-none': ['Activities: choosing from 300, none added yet', choosing([], { search: '' })],
+  'activities-one': ['Activities: one result', choosing([NIGHT], { dirty: true, search: 'island' }, ACTIVITIES.filter(([id]) => id !== 140))],
+  'activities-nothing': ['Activities: nothing found', choosing(activities(1), { dirty: true, search: 'helicopter' })],
+  'activities-same': ['Activities: the same name', choosing([NIGHT], { dirty: true, search: 'night mail' }, SAME)],
+  'activities-list-empty': ['Activities: airline data without any activity', choosing([], { search: '' }, [])],
+  'activities-list-one': ['Activities: airline data with one activity', choosing([], { search: '' }, ACTIVITIES.slice(0, 1))],
+  'activities-list-ten': ['Activities: airline data with ten activities', choosing([], { search: '' }, ACTIVITIES.slice(0, 10))],
+  'activities-long': ['Activities: very long names', choosing([{ id: 401, name: LONG }, { id: 402, name: WORD }], { dirty: true }, LONG_ONES)],
+  'activities-long-search': ['Activities: very long names in the list', choosing([{ id: 401, name: LONG }], { dirty: true, search: 'north' }, LONG_ONES)],
+  'activities-eight': ['Activities: eight, so two more fit', choosing(activities(8))],
+  'activities-nine': ['Activities: nine, so one more fits', choosing(activities(9))],
+  'activities-no-data-one': ['Activities: no airline data, one chosen', choosing(activities(1), { dirty: true }, null)],
+  'activities-no-data': ['Activities: no airline data', choosing(activities(2), { dirty: true }, null)],
+  'activities-unknown': ['Activities: an ID that isn’t in the airline data', choosing([activities(1)[0], FOUNDERS, NIGHT], { dirty: true })],
+  'activities-error': ['Activities: ID missing', choosing([], { check: true, edit: (draft) => { draft.activities = [activities(1)[0], { id: null, name: 'Founders Flight' }]; } })],
+  'activities-ten': ['Activities: ten', choosing(activities(10), { dirty: true })],
+  'activities-on': ['Activities: while Debrief is on', choosing(activities(3), {}, ACTIVITIES, (d) => { d.on = true; })],
+  'activities-on-unknown': ['Activities: while Debrief is on, with an unknown ID', choosing([activities(1)[0], NIGHT, FOUNDERS], {}, ACTIVITIES, (d) => { d.on = true; })],
   titles: ['Titles and landing', section('titles')],
   'titles-open': ['Titles and landing: one rule open', section('titles', { open: 'long_haul', dirty: true }, (d) => { const t = d.settings.titles; [t[0], t[1]] = [t[1], t[0]]; })],
   'titles-removed': ['Titles and landing: a rule was removed', section('titles', { missing: true, edit: (draft) => { draft.titles = draft.titles.filter(({ rule }) => rule !== 'explorer'); } })],

@@ -145,7 +145,8 @@ export function createConsole(root, { server, data }) {
   const row = (title, text, control, ...more) => h('section', { class: 'c-row' }, h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', null, title), h('div', { class: 'c-text' }, text)), control), more);
 
   /** @param dialog opens a dialog of the "Version" row, such as after an interrupted update */
-  function showOverview({ focus = true, adding = false, test = null, dialog = null } = {}) {
+  /** @param at a row that gets the focus: airline */
+  function showOverview({ focus = true, adding = false, test = null, dialog = null, at = null } = {}) {
     const dates = { ...data.dates };
     const look = { ...data.va, logos: { ...data.va.logos } };
     paint();
@@ -164,6 +165,11 @@ export function createConsole(root, { server, data }) {
       h('section', { class: 'c-row c-settings only-phone' }, h('h2', null, 'Settings'), h('nav', { 'aria-label': 'Settings' }, h('ul', null, Object.entries(SECTIONS).map(([id, { title }]) =>
         h('li', null, h('a', { href: `#${id}`, onclick: follow(id) }, h('span', null, title), arrowIcon.right()))))))))), focus);
     dialog?.(version, data);
+    if (at === 'airline') {
+      const title = root.querySelector('.airline-row h2');
+      title.scrollIntoView({ block: 'center' });
+      title.focus({ preventScroll: true });
+    }
   }
 
   function datesRow(dates) {
@@ -208,7 +214,7 @@ export function createConsole(root, { server, data }) {
   }
 
   function airlineRow({ adding: startAdding, test: shownTest }) {
-    const host = h('div', { class: 'c-row' });
+    const host = h('div', { class: 'c-row airline-row' });
     const { airline, secret } = data;
     const inFileSecret = secret.saved === 'file';
     let adding = startAdding;
@@ -283,7 +289,7 @@ export function createConsole(root, { server, data }) {
         element.firstChild.style.width = `${(100 * done) / all}%`;
         return element;
       };
-      host.replaceChildren(h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', null, 'Airline data'), h('div', { class: 'c-text' }, text)), action));
+      host.replaceChildren(h('div', { class: 'c-line' }, h('div', { class: 'c-about' }, h('h2', { tabindex: '-1' }, 'Airline data'), h('div', { class: 'c-text' }, text)), action));
       if (airline.state === 'running') host.append(h('div', { class: 'c-extra' }, bar()));
       else if (!['stopped', 'done'].includes(airline.state)) host.append(h('div', { class: 'c-extra' }, airline.revoke && !secret.saved && !adding && message('note', 'Now revoke the client in Orwell, too.'), secretBox(), test && testMessage()));
     }
@@ -381,7 +387,7 @@ export function createConsole(root, { server, data }) {
     const bar = createBar(save, () => open(id, { ...options, edit: null, check: false, dirty: false, bar: null }));
     page = { id, dirty };
     const api = {
-      draft, options, server, go, inFile, on: data.on, settings: data.settings, texts: data.texts, standardTitles: data.standardTitles, languages: data.languages, timezones: data.timezones,
+      draft, options, server, go, inFile, on: data.on, year: data.year, activityList: data.activityList ?? null, settings: data.settings, texts: data.texts, standardTitles: data.standardTitles, languages: data.languages, timezones: data.timezones,
       locked: Boolean(wholeInFile || (section.lock && data.on)), protectedOpen: server.protectedOpen(), protectedPaths: SECTIONS.protected.paths,
       changed() { options.dirty = false; bar.show(dirty() ? 'dirty' : null); preview?.changed(); },
       show: (slide, more) => preview?.show(slide, more),

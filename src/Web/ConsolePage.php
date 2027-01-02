@@ -6,6 +6,7 @@ namespace Debrief\Web;
 
 use Debrief\Config\Defaults;
 use Debrief\Demo\{DemoPilots, DemoStory};
+use Debrief\Names\ActivitiesFile;
 use Debrief\Setup\Checks;
 use Debrief\Slides\{Order, Registry};
 use Debrief\Text\Texts;
@@ -38,6 +39,7 @@ final class ConsolePage
             'security' => ($last['fine'] ?? null) === false ? 'failed' : 'fine',
             'checked' => (new Checks($app->store))->privateFilesFine($app->now),
             'airline' => $app->airline(),
+            'activityList' => ActivitiesFile::forConsole($app->store, $app->year()),
             'secret' => $app->secret()->status(),
             'version' => $app->updater()->status($app->get('app.updates')),
             'canDrawLogos' => \Debrief\Look\Logo::canDraw(),

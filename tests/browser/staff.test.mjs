@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'node:test';
 import { open, servers, slideId, start, text } from './helpers.mjs';
 import { GD } from './server.mjs';
 
-start('live', 'live2', 'compared');
+start('live', 'live2', 'compared', 'choosing');
 
 const YEAR = new Date().getFullYear();
 const LOOK = { name: 'Example Virtual', primary: '#00594f', secondary: '#ffc72c', logos: {} };
@@ -253,6 +253,44 @@ describe('inside', () => {
     assert.match(words, /^Your landings were \d+% softer than the airline’s average\. 1 in every 84 flights was yours\.$/);
     s.store('airline', { ...saved, downloaded, enough_pilots: false });
     assert.equal((await visit())[0], 'summary', 'in a small airline, the slide is skipped');
+  });
+  test('activities are chosen from the downloaded list, without asking vAMSYS, and names stay text', async () => {
+    const s = servers.choosing;
+    reset('choosing');
+    s.forget('airline', 'activities');
+    const page = await inside('choosing');
+    await page.run(press('Activities'));
+    await page.until(`${text('.activities')}.includes('Download the airline data')`);
+    await page.run(press('Overview')); await page.until(`document.querySelector('.c-dates') !== null`);
+    await page.run(press('Add a secret'));
+    await page.run(fill('Client ID', '57')); await page.run(fill('Secret', OPS)); await page.run(press('Save', '.c-box'));
+    await page.until(`${text('.c-box')}.includes('Saved on')`);
+    await page.run(press('Download now'));
+    await page.until(`${message}.includes('Downloaded: 12 airports')`);
+    s.asked();
+    // The list is there at once, without opening the page again.
+    await page.run(press('Activities')); await page.until(`${heading} === 'Activities'`);
+    await page.run(press('Add an activity'));
+    assert.match(await page.run(text('.found')), /Focus on Northport/);
+    const evil = '<img src=x onerror=window.pwned=1>';
+    const saved = s.stored('activities');
+    saved.activities['301'].name = evil;
+    s.store('activities', saved);
+    await page.goto(`${s.url}staff/`); await page.until(`document.querySelector('.c-status') !== null`);
+    await page.run(press('Activities')); await page.until(`${heading} === 'Activities'`);
+    await page.run(press('Add an activity'));
+    assert.ok((await page.run(text('.found'))).includes(evil));
+    await page.run(`document.querySelector('.found button').click()`);
+    await page.run(press('Save')); await page.until(`${bar} === 'saved'`);
+    assert.equal(await page.run('window.pwned ?? null'), null);
+    assert.deepEqual(s.stored('settings').activities, [{ id: 301, name: evil }], 'the ID and the name, as before');
+    assert.deepEqual(s.asked().filter(({ path }) => path.includes('/api/')), [], 'vAMSYS wasn’t asked');
+    // The server still checks everything itself.
+    for (const activities of [[{ id: 'x', name: 'y' }], [{ id: 5, name: '' }], [{ id: 5 }], Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: 'x' }))]) {
+      const [, answer] = await page.run(`fetch('../api/staff.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', section: 'activities', values: { activities: ${JSON.stringify(activities)} }, token: ${token} }) }).then(async (r) => [r.status, await r.json()])`);
+      assert.equal(answer.error, 'wrong', JSON.stringify(activities).slice(0, 60));
+    }
+    own(page);
   });
   test('activities come from the flights, and vAMSYS is asked only what they leave open', async () => {
     const s = servers.compared;

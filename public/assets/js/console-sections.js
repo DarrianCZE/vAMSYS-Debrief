@@ -1,4 +1,5 @@
 // The eight settings sections of the staff console. Each one edits a draft; console.js saves it.
+import { activitiesSection } from './activities.js';
 import { h } from './dom.js';
 import { slideName } from './preview.js';
 import { createRows } from './rows.js';
@@ -107,56 +108,7 @@ export const SECTIONS = {
     },
   },
 
-  activities: {
-    title: 'Activities', paths: ['activities'], lock: true, intro: 'Events or tours to celebrate. We recommend up to 5.',
-    build(api, { check: showErrors = false }) {
-      const list = api.draft.activities;
-      const place = h('div', { class: 'activities' });
-      let fields = [];
-      const error = h('div', { class: 'ui-message-place' });
-      const right = { id: (entry) => Number.isInteger(entry.id) && entry.id > 0, name: (entry) => entry.name.trim() !== '' };
-      function mark() {
-        const wrong = fields.flatMap((pair, i) => ['id', 'name'].filter((key) => !right[key](list[i])).map((key) => pair[key]));
-        fields.flatMap((pair) => [pair.id, pair.name]).forEach((control) => (wrong.includes(control) ? control.input.setAttribute('aria-invalid', 'true') : control.input.removeAttribute('aria-invalid')));
-        error.replaceChildren(...(wrong.length ? [message('problem', 'Every activity needs its ID and a name.')] : []));
-        return wrong[0] ?? null;
-      }
-      function draw() {
-        fields = list.map((entry, i) => {
-          const change = (key, read) => (value) => { entry[key] = read(value); if (error.hasChildNodes()) mark(); api.changed(); };
-          const long = entry.name.length > 34;
-          return {
-            id: field('vAMSYS ID', { value: entry.id === null ? '' : String(entry.id), numeric: true, readonly: api.locked, oninput: change('id', (value) => (value.trim() === '' ? null : parse(value))) }),
-            name: field('Name pilots see', { value: entry.name, rows: long ? 2 : 0, maxlength: '80', readonly: api.locked, oninput: change('name', (value) => value.replace(/\s*\n\s*/g, ' ')) }),
-          };
-        });
-        const remove = (i) => () => {
-          list.splice(i, 1);
-          draw();
-          api.changed();
-          (place.querySelectorAll('.activity')[Math.min(i, list.length - 1)]?.querySelector('button') ?? place.querySelector('.activity-add'))?.focus();
-        };
-        const add = button('Add an activity', () => {
-          list.push({ id: null, name: '' });
-          draw();
-          api.changed();
-          fields.at(-1).id.input.focus();
-        }, { look: 'line activity-add' });
-        setUsable(add, !api.locked);
-        place.replaceChildren(
-          list.length === 0 ? h('div', { class: 'nothing-yet' }, 'No activities yet. The slide is left out.')
-            : h('ol', { class: 'activity-list' }, fields.map((pair, i) => {
-              const gone = button('Remove', remove(i), { 'aria-label': `Remove activity ${i + 1}` });
-              setUsable(gone, !api.locked);
-              return h('li', { class: 'activity' }, h('div', { class: 'activity-id' }, pair.id.element), h('div', { class: 'activity-name' }, pair.name.element), gone);
-            })),
-          error, list.length < 10 ? h('div', null, add) : message('note', 'That is the most you can add: 10 activities.'));
-      }
-      draw();
-      if (showErrors) mark();
-      return { element: place, check: mark };
-    },
-  },
+  activities: activitiesSection,
 
   titles: {
     title: 'Titles and landing', paths: ['titles', 'stats.landing_above_fpm'], preview: 'title',
