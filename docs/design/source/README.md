@@ -9,6 +9,9 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [aircraft.html](aircraft.html) | Aircraft: the types, and the favourite aircraft parked side by side |
 | [title.html](title.html) | Pilot title: the rosette |
 | [slides/](slides) | More backgrounds and states of these three slides |
+| [airline.html](airline.html) | You and the airline. More states are in [airline/](airline) |
+| [comparison/](comparison) | The line with a comparison on five other slides |
+| [comparison.js](comparison.js) | How both make room for long texts |
 | [summary.html](summary.html) | Summary |
 | [map.html](map.html) | Map of the year, with [globe.js](globe.js), [map-slide.js](map-slide.js) and [globe-land.js](globe-land.js) |
 | [share-panel.html](share-panel.html) | "Keep your Debrief" panel over the summary |
@@ -123,6 +126,63 @@ Approved by the owner on 2 January 2027 ([picture](../slides-without-fins.png)).
 - "Tail Loyalist" keeps its name.
 
 Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, in the live previews, with five colour pairs and with 30% longer texts.
+
+### You and the airline, and the line with a comparison
+
+Approved by the owner on 2 January 2027 ([picture](../airline.png)). The texts and the rules for when something is shown are in `docs/DESIGN.md`, section 7.
+
+- **You and the airline:** [Both facts, white](airline.html) · [Secondary background](airline/secondary.html) · [Primary background](airline/primary.html) · [1 in 5](airline/five.html) · [1 in 200](airline/most.html) · [Only the landings](airline/landings.html) · [Only the share](airline/share.html) · [Very long name](airline/long-name.html) · [Texts 50% longer](airline/translation.html) · [Saved picture and PDF](airline/saved.html)
+- **The line:** [Flights and hours, with the note](comparison/flights.html) · [Flights and hours, only the line](comparison/flights-only.html) · [Flights and hours, very long name](comparison/flights-long.html) · [Flights and hours, saved picture and PDF](comparison/flights-saved.html) · [Distance](comparison/distance.html) · [Distance, very long name](comparison/distance-long.html) · [Passengers](comparison/passengers.html) · [Passengers, very long name](comparison/passengers-long.html) · [Passengers, white background](comparison/passengers-white.html) · [Cargo](comparison/cargo.html) · [Cargo, very long name](comparison/cargo-long.html) · [Longest flight](comparison/longest.html) · [Longest flight, very long name](comparison/longest-long.html) · [Longest flight, primary background](comparison/longest-primary.html)
+
+These files work: `comparison.js` lays them out in the browser. Everything that depends on the length of a text is in there.
+
+**Colours**
+
+`comparison.js` calculates two more colours for each background. Add them to the app's `palette.js`:
+
+| Colour | Used for | Rule |
+|---|---|---|
+| `field-…` | The aircraft of the others | The colour of the lower area, mixed with 35% of its text colour |
+| `own-…` | The pilot's own aircraft | The VA's other colour if its contrast with the lower area is at least 3:1, otherwise the text colour there |
+
+The lower area is the accent colour of the background. On white, it is the button colour, with a band in the secondary colour above it.
+
+**You and the airline**
+
+- The large number stands between the words before and after it. Keep the order of the sentence, also in translations, where the number can come first or last.
+- **The field** has exactly as many aircraft as the sentence says, from 5 to 200, with the pilot's own one included. It is 1.77 times as large and has free space around it. The others are as large as possible. Fewer than 8 stand in one row.
+- **Only the landings:** the pilot's own aircraft, large and alone, because a number of aircraft would mean nothing.
+- **Only the share:** its number is the large one at the top, and the field fills the whole lower area.
+- **Long texts:** the curve moves down with the sentence. If the field gets lower than 170 design pixels, both numbers shrink in steps of 5%, to 55% at the least. The sentences are never cut off. The VA's name in the header still ends with "…", as on every slide.
+- **Movement:** the digits flip for 1.2 seconds. Then the drawing builds in about 1 second: the aircraft appear from left to right, the pilot's own one last. With reduced motion, the finished picture is there at once.
+
+**The line**
+
+- A rounded bar that runs off the right edge, like those of the aircraft slide, 18 px below the number and its label. On "Longest flight" it is below the distance. 17 px, weight 700, as many lines as it needs, never cut off.
+- White with ink on a coloured background. On white: `track-white` with black, as in the other bars.
+- It is no button, and nothing moves.
+- **Without a comparison** the bar isn't there, and the slide is exactly as before. Never leave an empty place.
+
+| Slide | What makes room |
+|---|---|
+| Flights and hours | The hours shrink until they are clear of the curve: 122 instead of 168 with the note about the days, 156 without it, 80 at the least. The bar stands between the label and the note. The flights keep their size |
+| Distance | The globe moves down by at most 28 px. If that isn't enough, the number shrinks, to 72 at the least |
+| Passengers, Cargo | The drawing moves down, to 20 px below the bar, and the bottom edge may cut it off |
+| Longest flight | The arc uses the free space at the bottom. If that isn't enough, the time shrinks, to 56 at the least |
+
+**Two corrections to the slides as they are built**
+
+- **Passengers on white:** the white windows can't be seen there. They get `track-white`.
+- **Longest flight on primary:** the aircraft is in ink, which is nearly the same as a dark primary. It gets the text colour of the background.
+
+**Screen readers**
+
+- The drawings are hidden. The order is that of the slide: heading, the landings, the share of flights.
+- The comparison is read right after the number and its label, and before any other note, as a normal sentence.
+
+**Saved pictures and the PDF** are the same, without the progress bar and the pause button.
+
+Tested in Chromium only, at 390 × 844, 393 × 660, 320 × 568 and as a card on a desktop, in the live previews, with five colour pairs, a very long name and 50% longer texts.
 
 ### Saving and sharing ([picture](../saving.png))
 
