@@ -110,3 +110,71 @@ export function routePoints(a, b) {
 
 /** Whether a point on the screen is on the globe. */
 export const isOnGlobe = (view, x, y) => Math.hypot(x - view.x, y - view.y) <= view.scale;
+
+// --- Zooming ----------------------------------------------------------------------------------
+
+const NAUTICAL_MILE = Math.PI / 10800; // as an angle
+const CLOSEST = 500; // nautical miles from the left to the right edge
+export const STEP = 1.6; // about how much closer one press of a button goes
+
+/** The place under a point of the screen. Beside the globe, the nearest one on its edge. */
+export function placeAt(view, x, y) {
+  let [u, v] = [(x - view.x) / view.scale, (view.y - y) / view.scale];
+  const away = Math.hypot(u, v);
+  if (away > 0.98) [u, v] = [(u / away) * 0.98, (v / away) * 0.98];
+  const z = Math.sqrt(1 - u * u - v * v);
+  const [sp, cp, sl, cl] = [Math.sin(view.lat * RAD), Math.cos(view.lat * RAD), Math.sin(view.lon * RAD), Math.cos(view.lon * RAD)];
+  const front = z * cp - v * sp;
+  return [u * cl + front * sl, v * cp + z * sp, front * cl - u * sl];
+}
+
+/**
+ * The view at another scale, turned so that a place is at a point of the screen.
+ * lie() says where the middle of the globe is at that scale.
+ */
+export function zoomedTo(view, scale, at, x, y, lie) {
+  view = { ...view, ...lie(scale) };
+  let [u, v] = [(x - view.x) / scale, (view.y - y) / scale];
+  const away = Math.hypot(u, v);
+  if (away > 0.98) [u, v] = [(u / away) * 0.98, (v / away) * 0.98];
+  const { lon, lat } = degrees(at);
+  const across = Math.asin(clamp(u / Math.max(0.02, Math.cos(lat * RAD)), -1, 1));
+  const [up, front] = [Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(across)];
+  const turn = Math.acos(clamp(v / Math.hypot(up, front), -1, 1));
+  const lean = Math.atan2(front, up);
+  const facing = [turn - lean, -turn - lean].map((a) => Math.atan2(Math.sin(a), Math.cos(a)));
+  const depth = (a) => up * Math.sin(a) + front * Math.cos(a);
+  const tilt = depth(facing[0]) > depth(facing[1]) ? facing[0] : facing[1];
+  return { ...view, scale, lon: lon - across / RAD, lat: clamp(tilt / RAD, -85, 85) };
+}
+
+/**
+ * Where the middle of the globe is, as a function of the scale. Seen from directly above, great circles look straight.
+ * So while zooming in, the globe stays tilted like in the first view, or leans over when that showed the whole globe.
+ */
+export function leaning(home, [x, y]) {
+  const [across, down] = [(home.x - x) / home.scale, (home.y - y) / home.scale];
+  const side = down < -0.1 ? -1 : 1;
+  const [toAcross, toDown] = [Math.abs(across) < 0.2 ? -0.25 : clamp(across, -0.4, 0.4), side * clamp(Math.abs(down), 0.68, 0.8)];
+  return (scale) => {
+    const part = clamp(Math.log(scale / home.scale) / Math.log(STEP ** 2), 0, 1);
+    return { x: x + (across + (toAcross - across) * part) * scale, y: y + (down + (toDown - down) * part) * scale };
+  };
+}
+
+/** From the first view to the closest one, in equal steps, so that the last press isn't a tiny one. */
+export function zoomRange(home, width) {
+  const closest = Math.max(home.scale * 1.25, width / (CLOSEST * NAUTICAL_MILE));
+  const steps = Math.max(1, Math.round(Math.log(closest / home.scale) / Math.log(STEP)));
+  return { furthest: home.scale, closest, step: (closest / home.scale) ** (1 / steps) };
+}
+
+/** The first view. Airports under the zoom buttons couldn't be seen, so the map then makes room for them. */
+export function firstView(places, box, buttons) {
+  const view = bestView(places, box);
+  if (!buttons || view.whole) return view;
+  const covers = (v) => places.map(turner(v.lon, v.lat)).some(([x, y]) => v.x + x * v.scale > buttons.left - 12 && v.y - y * v.scale > buttons.top - 12);
+  if (!covers(view)) return view;
+  const options = [{ ...box, right: buttons.left - 14 }, { ...box, bottom: buttons.top - 14 }].map((b) => bestView(places, b)).filter((v) => !covers(v));
+  return options.sort((a, b) => b.scale - a.scale)[0] ?? view;
+}

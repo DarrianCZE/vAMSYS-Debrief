@@ -15,6 +15,7 @@ export const LONG = `<?php return ['app' => ['demo' => true], 'texts' => [
   'welcome.hello' => 'Herzlich willkommen zurück an Bord,', 'guess.heading' => 'Welches Flugzeugmuster hast du am häufigsten geflogen?',
   'aircraft.heading' => 'Die {aircraft} war dein zweites Wohnzimmer über den Wolken.', 'landing.heading' => 'Deine butterweichste Landung des Jahres',
   'unit.fpm' => 'Fuß pro Minute Sinkgeschwindigkeit', 'title.night' => 'Nachtschichtflugkapitän', 'month.heading' => 'Dein verkehrsreichster Monat',
+  'map.look.scroll' => 'Zieh den Globus, um dich umzusehen, und dreh am Mausrad, um näher heranzugehen', 'map.reset' => 'Ansicht zurücksetzen',
   'airports.label' => 'Flughäfen angeflogen und besucht', 'summary.share' => 'Zusammenfassung speichern und teilen', 'queue.heading' => 'Du bist in der Warteschleife.',
   'consent.agree' => 'Einverstanden und weiter zur Anmeldung', 'turn.login' => 'Jetzt bei vAMSYS anmelden', 'loading.heading' => 'Wir bereiten dein Jahr {year} vor.',
 ]];`;

@@ -148,13 +148,20 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Missing, impossible and 0, 0 positions; a names file from before the map still works, and the console suggests a new download
 - The download makes no extra request for the map
 - One route, hundreds of routes, short-haul and worldwide pilots, across the 180° meridian, near both poles, and airports on exactly opposite sides of the Earth: no broken numbers, and the first view always shows the main base
-- No code covers another one or an airport, and never more than 7
+- No code covers another one or an airport, and never more than 7 in the first view
 - On the globe: a tap changes the slide, a drag never does, and it starts after about 6 pixels. On the heading, beside the globe and at the bottom: swipes work as before
 - Arrow keys turn the globe only while it has the focus; "Reset view" brings back the first view; the focus outline is visible
 - Turning pauses the story, and it stays paused
-- With reduced motion, the map is finished at once and doesn't roll on
+- The sign: the hand moves twice and the globe with it, no code comes or goes, and the story goes on. The first drag, pinch, wheel, key or button ends it for good
+- Two fingers: the place between them stays there, one may be beside the globe and come first or second, the other goes on turning when one is lifted, and they are never a tap or swipe, also not during a drag
+- The wheel zooms over the globe only, and keeps the place under it. Ctrl and plus still zoom the browser
+- The buttons: equal steps to the closest view and back, the one that does nothing stays focusable, a press is no tap, and around them taps and swipes work
+- The focus order: globe, "Reset view", "Zoom in", "Zoom out"
+- One route, a regional, a worldwide and a southern pilot, and many airports close together: at 390 x 844, 393 x 660, 320 x 568 and on a desktop, no airport or code is under the sign or the buttons
+- A VA's own version of the old text `map.look` is no mistake
+- With reduced motion, the map is finished at once, doesn't roll on, and zooms in one step; the sign stands still
 - When nothing moves, nothing is drawn; turning makes no request and stores nothing
-- Saved images and the PDF show the first view, also after turning, with "beyond the horizon" and without the hint and button
+- Saved images and the PDF show the first view, also after turning, with the airports in the same places as on the slide, with "beyond the horizon" and without the sign and buttons
 - The browser gets no dates, times or single flights; screen readers get the routes, the most flown one and the main base
 - Text on land and sea is readable with thousands of colour pairs
 
@@ -282,7 +289,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
-- [ ] Turn the globe on an old phone: it stays smooth, and taps and swipes still change the slide
+- [ ] Turn and zoom the globe on an old phone: it stays smooth, and taps and swipes still change the slide
+- [ ] Zoom the map with two fingers on a real iPhone in Safari, and on Android in Chrome and Firefox: the page itself never zooms, one finger may be beside the globe, and lifting one goes on turning
 - [ ] Save the image and the PDF on iPhone, Android and desktop, with and without the name, in Chrome, Edge, Firefox and Safari
 - [x] On the real hosting: install a release by hand, and update in the console (0.9.0 to 0.9.1, on 2 January 2027)
 - [ ] On the real hosting: go back after a release was withdrawn, and repair an interrupted update by hand

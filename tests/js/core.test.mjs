@@ -100,7 +100,7 @@ test('the list of activities: latest first, and the ID where two would look the 
 test('every text with a number has a singular and a plural', () => {
   const lines = readFileSync(new URL('../../lang/en.php', import.meta.url), 'utf8').split('\n').filter((line) => line.includes('{count}') && line.includes('=>'));
   assert.equal(lines.length, 8);
-  for (const line of lines) assert.match(line, /'one' => '.+', 'other' => '.+'/);
+  for (const line of lines) assert.match(line, /'one' => (['"]).+\1, 'other' => (['"]).+\2/);
 });
 
 test('every text with the name has a version without it', () => {

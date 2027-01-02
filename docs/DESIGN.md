@@ -653,14 +653,17 @@ The same screens in other VA colours: [design/livery-colours.png](design/livery-
 
 ![Regional pilot, worldwide pilot, after turning, few flights, other colours, and the saved image](design/map.png)
 
-The look is approved. `map.html` in [design/source/](design/source/README.md) works, unlike the other files there. The app takes over its drawing and maths from `globe.js`, adapted to our code style.
+![The sign, zooming, airports close together, the keyboard, several sizes and colours](design/map-zoom.png)
+
+The look is approved. In `map.png`, the small text at the bottom left is the old version. `map-zoom.png` replaces it. The README in [design/source/](design/source/README.md), "Map: the sign and zooming", is binding for every detail. `map.html` in [design/source/](design/source/README.md) works, unlike the other files there. The app takes over its drawing and maths from `globe.js`, adapted to our code style.
 
 **The picture**
 
-- Always a globe (orthographic projection), never a flat map. The first view zooms to the area the pilot flew in, or shows the whole globe for worldwide pilots. It never zooms closer than `bestView()` allows, so the area stays recognisable.
+- Always a globe (orthographic projection), never a flat map. The first view zooms to the area the pilot flew in, or shows the whole globe for worldwide pilots. The first view never goes closer than `bestView()` allows, so the area stays recognisable. It is also the smallest size: pilots can only zoom in from it, and back.
+- **Room for the zoom buttons:** if an airport would be under them in the first view, that view moves or shrinks until it isn't. The whole globe stays where it is.
 - Every route is a great circle, never a straight line. From directly above, great circles look straight, so the globe is always seen at an angle, and the lines are raised like a flight.
 - One line for each route, in both directions together. Thicker means more flights.
-- A ring marks the main base. The base and the most flown airports have their code, up to 7, on the side facing away from the base. Leave out a code that would cover another one or an airport.
+- A ring marks the main base. The base and the most flown airports have their code, up to 7 and more after zooming in, on the side facing away from the base. Leave out a code that would cover another one or an airport.
 - At the bottom: the number of different routes, and the most flown one.
 - The lines draw in one after another. With reduced motion, the finished map is there at once.
 - Colours: see "Map" in the table below. The land is Natural Earth, which is in the public domain; the source is named in `globe-land.js` and the README. No map service, tiles, library or other third-party request.
@@ -670,9 +673,22 @@ The look is approved. `map.html` in [design/source/](design/source/README.md) wo
 - Dragging turns the globe in every direction, with touch and mouse. A drag counts only if it starts on the globe itself, below the heading and above the curve, and after about 6 pixels. So a tap still changes the slide, and swiping on the heading, beside the globe or at the bottom works as usual. A drag on the globe never changes the slide.
 - Turning pauses the story until the pilot continues it.
 - The globe can be focused with the keyboard. The arrow keys then turn it, and everywhere else they change the slide as before.
-- The hint says "Drag to look around", or "Drag to see 2 more airports" when some are on the far side. After turning, "Reset view" replaces it and brings back the first view.
+- **The sign:** a hand in a circle with the text "Drag to look around, pinch to zoom", or "scroll to zoom" with a mouse. When airports are on the far side, it says "Drag to see 2 more airports" instead. After 0.8 seconds, the hand moves to both sides twice and the globe follows it a little. That doesn't count as turning, so the story goes on.
+- The sign ends with the first drag, pinch, wheel, key or button, and never comes back on this visit to the slide.
+- After turning or zooming, "Reset view" stands in its place and brings back the first view. Then only the text about airports on the far side comes back, without the hand.
 - After a drag, the globe rolls on a little, but not with reduced motion.
 - Turning only redraws the picture. It loads nothing, sends nothing and isn't remembered. Draw only while something moves, so old phones stay smooth.
+
+**Zooming**
+
+- With two fingers, the mouse wheel, the buttons "Zoom in" and "Zoom out", or the keys + and - while the globe has the focus. The closest view shows about 500 nautical miles from edge to edge. The buttons go there in equal steps.
+- Two fingers and the wheel keep the place under them where it is, and two fingers can turn the globe at the same time. One finger must be on the globe, and the other may be beside it, in any order. When one is lifted, the other goes on turning. Two fingers are never a tap or a swipe.
+- The buttons and keys go to the main base, or after turning to the airport nearest to the middle, so nobody ends in an empty sea.
+- Zoomed in, the globe stays tilted, so great circles never look straight, and the horizon stays below the heading.
+- Zooming pauses the story, like turning. The wheel counts only over the globe, and doesn't scroll the page there.
+- At the closest or smallest size, the button that does nothing has a dashed border and stays focusable. A press on a button is never a tap on the slide.
+- **Focus order:** globe, "Reset view", "Zoom in", "Zoom out", then the rest of the story. When "Reset view" is pressed with the keyboard, the focus goes to the globe, because the button disappears. A mouse never focuses the globe.
+- **Reduced motion:** the sign stands still, and every step of zooming and "Reset view" happens at once.
 
 **When it is skipped:** without airline data, with fewer than 2 airports, without a position for the main base, or when the positions are missing for too many flights (the coverage limit in section 6, counted over flights whose two airports are both known).
 
@@ -684,9 +700,9 @@ The look is approved. `map.html` in [design/source/](design/source/README.md) wo
 - **Airports without a position** aren't drawn. Their routes still count in the number at the bottom.
 - **One route:** the text says "route" instead of "different routes", and shows its airports without "Most flown".
 
-**Saved images and PDF** always show the first view, without the hint or button. If airports are on the far side, they say "2 airports beyond the horizon".
+**Saved images and PDF** always show the first view, without the sign and the buttons. It is the same view as on the slide, so it also leaves the room for the buttons. Only codes may stand in that room, because no button covers them there. If airports are on the far side, they say "2 airports beyond the horizon".
 
-**Screen readers** get a text with the number of routes, the most flown one and the main base. Nothing important is available only by turning the globe.
+**Screen readers** get a text with the number of routes, the most flown one and the main base. Nothing important is available only by turning or zooming the globe, so nothing is announced then.
 
 **What the browser gets:** for each airport its code, position and number of flights, and for each route its two airports and number of flights. No dates, times or single flights. Never request the recorded path of a flight (`GET /pireps/{id}/positions` and `/profile`).
 

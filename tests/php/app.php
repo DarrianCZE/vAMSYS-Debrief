@@ -195,6 +195,10 @@ test('a text with a plural can be replaced, with both forms', function () use ($
     foreach ([['one' => 'hour'], ['hour', 'hours'], ['one' => 1, 'other' => 'hours'], 5, null] as $wrong) {
         yes($errors($wrong) !== [], json_encode($wrong));
     }
+    // The text "map.look" is gone since zooming came. A VA's own version of it is no mistake, and changes nothing.
+    same([], Config::fromArray(['texts' => ['map.look' => 'Spin me']] + $valid)->errors());
+    $own = Texts::load('en', ['map.look' => 'Spin me']);
+    same(['Drag to look around, pinch to zoom', 'Drag to look around, scroll to zoom'], [$own->get('map.look.pinch'), $own->get('map.look.scroll')]);
     same('hours aloft', Texts::load('en', ['flights.hours' => ['one' => 'hour aloft', 'other' => 'hours aloft']])->get('flights.hours'));
     same([], Config::fromArray(['thanks' => ['message' => str_repeat('ž', 400)]] + $valid)->errors());
     yes(Config::fromArray(['thanks' => ['message' => str_repeat('ž', 401)]] + $valid)->errors() !== [], '401 characters');

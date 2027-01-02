@@ -7,6 +7,8 @@ What changed in each version, in plain language for the staff of virtual airline
 - Choose your featured activities from a list. Under "Activities", "Add an activity" now searches all activities of the year by name and shows their kind and dates. You only need an ID for an activity that isn't in the airline data.
 - The list needs the airline data, downloaded with version 0.10.0 or later. If you don't see it, select "Download now" in the row "Airline data".
 - The activities you chose before stay as they are.
+- Pilots can zoom into the map of the year: with two fingers, the mouse wheel, two new buttons, or the keys + and -. A small moving hand shows that the globe can be turned.
+- If you have your own version of the text "Drag to look around", it isn't used any more. Search for "map." under "Texts" to change the new ones.
 - **Security fixes:** None.
 - **Privacy changes:** None.
 - **Manual steps:** None.

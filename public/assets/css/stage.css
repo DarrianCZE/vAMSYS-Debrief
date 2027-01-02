@@ -195,9 +195,20 @@
 .map-facts > div:last-child { min-width: 0; padding-bottom: 1px; }
 .map-routes { margin-bottom: calc(var(--u) * 6); font-size: max(17px, var(--u) * 24); line-height: 1.1; font-weight: 800; }
 .map-best { font-size: max(14px, var(--u) * 16); line-height: 1.3; font-weight: 600; }
-.map-hint, .map-reset { position: absolute; left: calc(var(--u) * 24); font-size: max(14px, var(--u) * 16); }
-.map-hint { bottom: calc(22.749% + var(--u) * 47); line-height: 1.3; font-weight: 600; pointer-events: none; }
-.map-reset { bottom: calc(22.749% + var(--u) * 30); min-height: 44px; padding: 0 18px; border: 2px solid var(--on-primary); border-radius: 22px; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+/* Below the lowest place for airports in the first view. A long text grows upwards. */
+.map-sign { position: absolute; left: calc(var(--u) * 24); right: calc(var(--u) * 24 + max(44px, var(--u) * 44) + 10px); bottom: calc(22.749% + var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 18); pointer-events: none; }
+.map-hand { flex: none; display: flex; align-items: center; justify-content: center; width: max(48px, var(--u) * 58); height: max(48px, var(--u) * 58); border-radius: 50%; background: var(--line-primary); }
+.map-hand svg { display: block; width: 74%; height: 74%; }
+.hand-shape { fill: var(--on-line-primary); }
+.hand-arrows { fill: none; stroke: var(--on-line-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-hint { min-width: 0; font-size: max(14px, var(--u) * 17); line-height: 1.25; font-weight: 700; text-wrap: balance; }
+.map-reset, .map-zoom button { border: 2px solid var(--on-primary); background: var(--primary); color: var(--on-primary); }
+.map-reset { position: absolute; left: calc(var(--u) * 24); bottom: calc(22.749% + var(--u) * 30); min-height: max(44px, var(--u) * 44); padding: 0 18px; border-radius: max(22px, var(--u) * 22); font-size: max(14px, var(--u) * 16); font-weight: 700; }
+.map-zoom { position: absolute; right: calc(var(--u) * 24); bottom: 32.7%; display: flex; flex-direction: column; gap: 8px; }
+.map-zoom button { display: flex; align-items: center; justify-content: center; width: max(44px, var(--u) * 44); height: max(44px, var(--u) * 44); padding: 0; border-radius: 50%; }
+.map-zoom button[aria-disabled='true'] { border-style: dashed; }
+.map-zoom svg { display: block; width: 20px; height: 20px; fill: none; stroke: var(--on-primary); stroke-width: 3; stroke-linecap: round; }
+.map-reset:focus-visible, .map-zoom button:focus-visible { outline: 3px solid var(--on-primary); outline-offset: 3px; box-shadow: none; }
 
 /* Summary */
 .summary { gap: calc(var(--u) * 14); }
