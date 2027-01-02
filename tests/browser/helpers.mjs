@@ -42,6 +42,8 @@ const SERVERS = {
   release: { config: DEMO, release: '0.9.0', webRoot: '' },
   /** Nothing about activities is in config.php, so staff can choose them. */
   choosing: { fake: true, config: (url) => LIVE(url).replace(/^.*'activities' => .*$/m, '') },
+  /** Like a host whose address points to the whole folder. Everything can be opened under public/, too. */
+  rooted: { fake: true, config: LIVE, webRoot: '' },
   setup: { fake: true },
   setup2: { fake: true },
   exposed: { webRoot: '..' },

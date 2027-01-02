@@ -28,6 +28,21 @@ final class Address
         return $folder === '' ? '/' : $folder;
     }
 
+    /**
+     * Where a web server points to the whole folder, pages can also be opened under "public/", for example after an
+     * address without its last slash. Everything works there, but it isn't the address in the settings.
+     *
+     * @param string $configured our own address in the settings, where every login comes back
+     */
+    public static function leadToReal(string $configured, string $page): void
+    {
+        $real = preg_replace('~[^/]*$~', '', parse_url($configured, PHP_URL_PATH) ?: '/');
+        if ($configured !== '' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && self::folder() === "{$real}public/") {
+            header("Location: $real$page", true, 302);
+            exit;
+        }
+    }
+
     public static function origin(): string
     {
         $host = (string) ($_SERVER['HTTP_HOST'] ?? '');

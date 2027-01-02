@@ -31,7 +31,7 @@
 .c-row > .ui-message-place { margin-top: 16px; }
 .c-row a.ui-button, .debug a.ui-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .c-row > .ui-message-place:empty { display: none; }
-.security-results, .security-results > div { display: flex; flex-direction: column; gap: 10px; }
+.security-results, .security-results > div:not(.message-line) { display: flex; flex-direction: column; gap: 10px; }
 .c-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .c-date { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700; }
 .c-date .ui-input { width: 150px; }

@@ -6,6 +6,8 @@ What changed in each version, in plain language for the staff of virtual airline
 
 - The picture that Discord and other apps show for a link is sharper now, above all your logo. The console makes the new one by itself. Apps can keep showing the old one for a while.
 - Logos in saved pictures are smoother, too.
+- If you opened the console without the slash at the end of its address, some web servers led you to an address with "public" in it. There, the security check warned by mistake that Debrief is in a folder of another website. Debrief now leads you to the right address.
+- The symbol of a warning in the security check stands beside its text again.
 - **Security fixes:** None.
 - **Privacy changes:** None.
 - **Manual steps:** None.

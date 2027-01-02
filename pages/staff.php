@@ -6,7 +6,7 @@ declare(strict_types=1);
 // page shows nothing but the login.
 
 use Debrief\Demo\DemoPilots;
-use Debrief\Web\{App, ConsolePage, Page, Session, Setup};
+use Debrief\Web\{Address, App, ConsolePage, Page, Session, Setup};
 
 defined('DEBRIEF_PAGE') || exit;
 require dirname(__DIR__) . '/src/bootstrap.php';
@@ -30,6 +30,7 @@ if (!$setup->demo) {
         Page::render('Debrief', 'en', '../', ['base', 'setup'], 'setup', [], "<main class=\"setup\">$body</main>");
         exit;
     }
+    Address::leadToReal((string) $app->get('vamsys.redirect_uri'), 'staff/');
     $session = Session::current($app->store, 'staff', $app->now, $app->people());
     $data = $session === null ? ConsolePage::outside($app) : ConsolePage::inside($app, $session);
     Page::render('Staff console', 'en', '../', $styles, 'console-live', $data, '<div id="app"></div>');

@@ -35,6 +35,7 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 
 - **Recommend a separate subdomain for every installation.** Browsers treat pages on the same address as one site. At `example.com/debrief/`, a hole in the VA's website or a plugin could read a pilot's results or act as signed-in staff, and neither the origin check nor the cookie path would stop it. The console shows a warning when Debrief isn't at the top of its own address.
 - Take our own address from the configured redirect URI, never from the request's `Host` header.
+- **Only one address for each installation.** Where the web server points to the whole folder, pages can also be opened under `public/`. Apache even leads there by itself if somebody leaves out the last slash, as in `/staff`. The start page and the console then lead to the configured address.
 
 ### Private files
 

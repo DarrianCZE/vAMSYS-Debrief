@@ -4,7 +4,20 @@ import { join, relative } from 'node:path';
 import { describe, test } from 'node:test';
 import { SECRET, clean, get, open, servers, slideId, start, text } from './helpers.mjs';
 
-start('fresh', 'demo', 'closed', 'broken', 'open', 'nested', 'secret');
+start('fresh', 'demo', 'closed', 'broken', 'open', 'nested', 'secret', 'rooted', 'exposed');
+
+describe('an address inside public/', () => {
+  test('leads to the real one, which is in the settings', async () => {
+    const { url } = servers.rooted;
+    for (const [path, wanted] of [['public/staff/', '/staff/'], ['public/', '/'], ['public/?utm=x', '/']]) {
+      const answer = await fetch(url + path, { redirect: 'manual' });
+      assert.deepEqual([answer.status, answer.headers.get('location')], [302, wanted], path);
+    }
+    assert.equal((await fetch(`${url}public/?code=x&state=y`, { redirect: 'manual' })).status, 200, 'a login that comes back is never lost');
+    // Before the setup, no other address is known to work.
+    assert.equal((await fetch(`${servers.exposed.url}debrief/public/setup/`, { redirect: 'manual' })).status, 200);
+  });
+});
 
 describe('server', () => {
   test('before the setup there is a friendly page, and the demo works', async () => {

@@ -10,7 +10,7 @@ use Debrief\Demo\DemoPilots;
 use Debrief\Look\LinkPicture;
 use Debrief\Slides\Registry;
 use Debrief\Text\Texts;
-use Debrief\Web\{App, Page, PilotPage, Setup};
+use Debrief\Web\{Address, App, Page, PilotPage, Setup};
 
 defined('DEBRIEF_PAGE') || exit;
 require dirname(__DIR__) . '/src/bootstrap.php';
@@ -25,6 +25,9 @@ if (!$setup->demo) {
     if ($app->state === 'fresh' && !$returning) {
         header('Location: setup/', true, 302);
         exit;
+    }
+    if ($app->state === 'ready' && !$returning) {
+        Address::leadToReal((string) $app->get('vamsys.redirect_uri'), '');
     }
     $phase = $app->phase();
     if ($app->state === 'broken') {
