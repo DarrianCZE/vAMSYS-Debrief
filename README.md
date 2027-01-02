@@ -5,7 +5,7 @@ A personal year in review for pilots of any [vAMSYS](https://vamsys.io) virtual 
 ![All slides of a made-up pilot in one picture, in the green and yellow of a made-up airline](docs/design/readme.png)
 
 - **Made for your VA:** your own logo, colours, texts, languages and choice of slides
-- **Privacy by design:** nothing is loaded before the pilot agrees, and no pilot data is stored
+- **Privacy by design:** nothing is loaded before the pilot agrees, and neither flights nor anything else about a pilot's year is stored. The server keeps only your settings with the pilot IDs of your staff, and data of the airline itself, such as airports, aircraft, and activities with their banners
 - **Once a year:** staff open it for a few weeks, and it always shows the last full year
 - **Easy to host:** one folder of plain PHP 8.3+, set up in the browser, with no database, framework or build step
 - **Easy to keep safe:** staff install signed updates in the console, and nothing installs itself

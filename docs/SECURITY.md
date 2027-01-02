@@ -2,7 +2,7 @@
 
 What Debrief protects, how, and which risks remain. Binding for every change, like [GDPR.md](GDPR.md). The end says how it was reviewed.
 
-**Main idea: what isn't there can't be stolen.** No pilot data is stored, tokens live only in memory, and the one powerful secret can be removed after use.
+**Main idea: what isn't there can't be stolen.** Nothing about a pilot's flying is stored, tokens live only in memory, and the one powerful secret can be removed after use.
 
 ## What is worth protecting
 

@@ -12,7 +12,7 @@ A pilot opens the page, logs in with vAMSYS and taps through a short, personal s
 
 | # | Decision | Reason |
 |---|---|---|
-| 1 | No pilot data is stored; it is always fetched live | Owner requirement |
+| 1 | No pilot data is stored; it is always fetched live. The only exception is the pilot IDs of staff. Airline data, such as airports and banners, is stored (section 4) | Owner requirement |
 | 2 | One installation serves one VA | A Pilot API token covers only one airline |
 | 3 | Plain PHP, vanilla JS, no database | Runs on cheap shared hosting |
 | 4 | The server does login, fetching and statistics in one request | The token never reaches the browser and never needs storing |
