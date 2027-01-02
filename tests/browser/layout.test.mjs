@@ -64,10 +64,11 @@ describe('layout', () => {
     const frame = `(() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.tagName, s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, s.boxShadow !== 'none']; })()`;
     for (const [server, path] of [['closed', ''], ['demo', 'staff/#state=login'], ['demo', 'staff/#state=titles'], ['demo', 'setup/#state=code'], ['demo', '#screen=panel']]) {
       const page = await open(server, path, { width: 390, height: 844 });
-      await page.until(`document.querySelectorAll('h1, h2').length > 0`);
+      const headings = `[...document.querySelectorAll('[tabindex="-1"]')].filter((e) => e.offsetParent && e.matches('h1, h2, p'))`;
+      await page.until(`${headings}.length > 0`);
       // Like Safari, which shows the frame although nobody used a key: here, one key first.
       await page.key('Shift');
-      await page.run(`[...document.querySelectorAll('[tabindex="-1"]')].filter((e) => e.offsetParent && e.matches('h1, h2, p')).at(-1).focus()`);
+      await page.run(`${headings}.at(-1).focus()`);
       assert.deepEqual(await page.run(frame), [await page.run('document.activeElement.tagName'), false, false], path);
       assert.match(await page.run('document.activeElement.tagName'), /^(H1|H2|P)$/);
     }
