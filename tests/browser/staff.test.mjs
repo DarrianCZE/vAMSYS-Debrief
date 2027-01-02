@@ -208,7 +208,7 @@ describe('inside', () => {
   test('the airline’s totals come with the download, and pilots are compared without another request', async () => {
     const s = servers.compared;
     reset('compared');
-    s.forget('airline');
+    s.forget('airline', 'activities');
     s.store('settings', { slides: ['welcome', 'landing', 'airline', 'summary'] });
     const totals = ['/api/v3/operations/statistics/airline', '/api/v3/operations/statistics/general'];
     const statistics = () => s.asked().filter(({ path }) => path.includes('/operations/statistics')).map(({ path }) => path).sort();
@@ -230,6 +230,8 @@ describe('inside', () => {
     assert.deepEqual(statistics(), totals);
     const { downloaded, ...saved } = s.stored('airline');
     assert.deepEqual(saved, { format: 1, year: YEAR - 1, accepted: 12420, landing_rate: -250.5, enough_pilots: true });
+    assert.deepEqual([s.stored('activities').year, Object.values(s.stored('activities').activities).map(({ kind, name }) => [kind, name])], [YEAR - 1, [['focus_airport', 'Focus on Northport']]]);
+    assert.ok(!JSON.stringify(s.stored('activities')).includes('EXTRA'));
     own(page);
     const visit = async () => {
       s.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` }); s.asked();

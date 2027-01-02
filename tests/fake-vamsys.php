@@ -88,6 +88,10 @@ if ($operations) {
     if ($short === '/statistics/general') {
         $answer(200, ['data' => ['pilots' => ['current' => $plan['pilots'] ?? 77, 'registrations' => 4321]]]);
     }
+    if (preg_match('~^/activities/[a-z-]+$~', $short)) {
+        $year = (int) date('Y') - 1;
+        $pages($short !== '/activities/focus-airports' ? [] : [['id' => 301, 'type' => 'FocusAirport', 'name' => 'Focus on Northport', 'airport_id' => 502, 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'restrictions' => ['networks' => null], 'registration_required' => false, 'description' => 'EXTRA-FIELD']]);
+    }
     if (preg_match('~^/fleet/(\d+)/aircraft$~', $short, $m)) {
         $aircraft = array_filter($own('aircraft'), static fn (array $a): bool => $a['fleet_id'] === (int) $m[1]);
         $pages(array_map(static fn (array $a, int $id): array => ['id' => $id] + $a, $aircraft, array_keys($aircraft)));

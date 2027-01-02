@@ -45,9 +45,12 @@ final class ApiCheck
             $answers = $client->send(['/airports' => $ask('/airports'), '/fleet' => $ask('/fleet'), '/activities' => $ask('/activities', $past)])
                 + array_combine(['/statistics/airline', '/statistics/general'], $client->send(array_values(FiguresFile::requests($this->year, $token))))
                 + $client->send(array_combine($lists, array_map(static fn (string $call): Request => $ask($call, $past), $lists)));
-            $fleet = self::entries($answers['/fleet'])[0]['id'] ?? null;
-            if (is_int($fleet)) {
-                $answers['/fleet/{fleet_id}/aircraft'] = $client->send([$ask("/fleet/$fleet/aircraft")])[0];
+            // Some fleets have no aircraft, so look into a few.
+            $fleets = array_slice(array_filter(array_column(self::entries($answers['/fleet']) ?? [], 'id'), 'is_int'), 0, 4);
+            foreach ($fleets === [] ? [] : $client->send(array_map(static fn (int $id): Request => $ask("/fleet/$id/aircraft"), $fleets)) as $answer) {
+                if (!isset($answers['/fleet/{fleet_id}/aircraft']) || (self::entries($answer) ?? []) !== []) {
+                    $answers['/fleet/{fleet_id}/aircraft'] = $answer;
+                }
             }
             $activities = self::entries($answers['/activities']) ?? [];
             $next = $answers['/activities']->json()['meta']['next_cursor'] ?? null;
@@ -67,8 +70,8 @@ final class ApiCheck
         foreach ($activities as $activity) {
             $ended = is_string($activity['end'] ?? null) && str_starts_with($activity['end'], (string) $this->year);
             $type = self::word($activity['type'] ?? null);
-            // A few of each kind, so that the other check sees all of them.
-            if ($ended && is_int($activity['id'] ?? null) && $type !== null && count(array_keys($sample, $type, true)) < 2 && count($sample) < self::SAMPLE) {
+            // A few of each kind, so that the other check sees all of them. Personal rosters belong to single pilots.
+            if ($ended && $type !== 'PersonalRoster' && is_int($activity['id'] ?? null) && $type !== null && count(array_keys($sample, $type, true)) < 2 && count($sample) < self::SAMPLE) {
                 $sample[$activity['id']] = $type;
             }
         }

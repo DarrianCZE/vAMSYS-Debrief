@@ -64,6 +64,11 @@ final class Names
         return $this->aircraft[$aircraftId]['registration'] ?? null;
     }
 
+    public function fleet(int $aircraftId): ?int
+    {
+        return $this->aircraft[$aircraftId]['fleet_id'] ?? null;
+    }
+
     /** @return array{code: string, name: string}|null */
     public function type(int $aircraftId): ?array
     {

@@ -8,8 +8,8 @@ use Debrief\Store\Store;
 use Debrief\Vamsys\{Address, Client, Failure, PilotApi, Request, Response};
 
 /**
- * Downloads the complete lists of airports, fleets and aircraft, and then the airline's totals of
- * the year, in short steps, so that shared hosts don't stop it. Every step gets its own token,
+ * Downloads the complete lists of airports, fleets and aircraft, and then the airline's totals and
+ * activities of the year, in short steps, so that shared hosts don't stop it. Every step gets its own token,
  * because tokens are never saved.
  */
 final readonly class Download
@@ -79,8 +79,8 @@ final readonly class Download
             if ($work['stage'] === 'done') {
                 // First the names: whatever happens to the totals, these are safe.
                 $this->finish($work, $today);
-                if ($client->remaining() === null || $client->remaining() >= $this->reserve + 2) {
-                    $this->figures($client, $token, $year);
+                if ($client->remaining() === null || $client->remaining() >= $this->reserve + 2 + ActivitiesFile::LEAST) {
+                    $this->extras($client, $token, $year);
                     return ['done' => true];
                 }
                 $wait = self::WAIT;
@@ -90,16 +90,17 @@ final readonly class Download
         }) ?? ['done' => false, 'wait' => self::WAIT];
     }
 
-    /** The totals are an extra. If they can't be loaded, the download is still complete, and older ones stay. */
-    private function figures(Client $client, #[\SensitiveParameter] string $token, int $year): void
+    /** The totals and the activities are extras. If they can't be loaded, the download is still complete, and older ones stay. */
+    private function extras(Client $client, #[\SensitiveParameter] string $token, int $year): void
     {
+        $time = gmdate('Y-m-d\TH:i:s\Z');
         try {
             $figures = FiguresFile::fromAnswers($year, $client->send(FiguresFile::requests($year, $token)));
+            $figures === null || FiguresFile::write($this->store, $figures, $time);
+            $activities = ActivitiesFile::load($client, $token, $year, $this->reserve);
+            $activities === null || ActivitiesFile::write($this->store, $year, $activities, $time);
         } catch (Failure) {
             return;
-        }
-        if ($figures !== null) {
-            FiguresFile::write($this->store, $figures, gmdate('Y-m-d\TH:i:s\Z'));
         }
     }
 

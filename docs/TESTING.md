@@ -47,6 +47,13 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Until the slide is built, neither the story nor the console shows it or its texts
 - The owner's check shows only the airline's figures, and never the secret or token
 
+**All activities**
+- Dates, leeway, airports in both forms, legs that open later, networks, fleets, single aircraft, landing rate and distance: just inside and just outside
+- A condition that a flight can't answer, or that can't be read, leaves the activity out
+- Registrations are needed where the activity asks for one; personal rosters only with a flown leg
+- Several pages, an endless list, and a list that fails: older activities stay, and never a part as the whole
+- The general list with the personal rosters of other pilots is never downloaded
+
 **Check of the vAMSYS API**
 - A missing field, another type, a new field and a new word are found, and reported once; a small or empty sample is no change
 - The report and the saved shape never contain a value, a name, an ID, the secret, a token or the text of an error

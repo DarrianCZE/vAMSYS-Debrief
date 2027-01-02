@@ -6,7 +6,7 @@ What changed in each version, in plain language for the staff of virtual airline
 
 - There are 13 new pilot titles, such as Early Bird, Shuttle Star and Globetrotter, so there are 20 now. If you have never changed the titles, you get the new list at once. If you have a list of your own, it stays as it is, and the new ones are under "Add a rule" in "Titles and landing".
 - On phones, the bar with the time and battery has the colour of the slide. Before, it stayed white in many browsers.
-- The airline data download also asks for two totals of your airline: accepted PIREPs and average landing rate. They are for a slide that isn't there yet.
+- The airline data download also gets two totals of your airline (accepted PIREPs and average landing rate) and your activities of the year. They are for two slides that aren't there yet.
 - A landing limit that was written without a minus in config.php no longer stops the console from saving titles.
 - **Security fixes:** None.
 - **Privacy changes:** None.

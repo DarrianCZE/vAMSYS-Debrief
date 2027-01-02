@@ -56,13 +56,14 @@ $operations = static function (array $more = []) use ($activity): FakeHttp {
     return new FakeHttp($more + [
         '/oauth/token' => ['access_token' => 'OPS-TOKEN', 'token_type' => 'Bearer', 'expires_in' => 86400],
         '/airports' => $list(['id' => 1, 'icao' => 'XAAA', 'iata' => null, 'name' => 'SECRET NAME', 'latitude' => 1.5, 'longitude' => 2]),
-        '/fleet' => $list(['id' => 3, 'name' => 'SECRET NAME', 'code' => 'B738']),
+        '/fleet' => $list(['id' => 2, 'name' => 'SECRET NAME', 'code' => 'B738'], ['id' => 3, 'name' => 'SECRET NAME', 'code' => 'B738']),
+        '/fleet/2/aircraft' => $list(),
         '/fleet/3/aircraft' => $list(['id' => 9, 'fleet_id' => 3, 'registration' => 'EX-SECRET']),
         '/statistics/airline' => ['data' => ['period' => ['from' => '2026-01-01', 'to' => '2026-12-31'], 'pireps' => ['accepted' => 7654, 'averageLandingRate' => -187.5]]],
         '/statistics/general' => ['data' => ['pilots' => ['current' => 4321]]],
-        '/activities' => $list($activity(101, 'Event'), $activity(102, 'Tour', ['image' => null]), $activity(103, 'Event', ['start' => '2020-01-01T00:00:00+00:00', 'end' => null])),
+        '/activities' => $list($activity(101, 'Event'), $activity(102, 'Tour', ['image' => null]), $activity(103, 'Event', ['start' => '2020-01-01T00:00:00+00:00', 'end' => null]), $activity(105, 'PersonalRoster')),
         '/activities/events' => $list($activity(101, 'Event', ['criteria' => [['departure_airport_id' => 1, 'arrival_airport_id' => 2]]])),
-        '/activities/focus-airports' => $list(), '/activities/rosters' => $list(), '/activities/tours' => $list($activity(102, 'Tour', ['legs' => [['departure_airport_id' => 1]]])), '/activities/slotted-events' => $list(), '/activities/community-goals' => $list(), '/activities/community-challenges' => $list(),
+        '/activities/focus-airports' => $list(), '/activities/rosters' => $list(), '/activities/tours' => $list($activity(102, 'Tour', ['legs' => [['departure_airport_id' => 1]]])), '/activities/slotted-events' => $list(), '/activities/community-goals' => $list($activity(104, 'CommunityGoal', ['count_type' => 'distance', 'filters' => [['type' => 'ranks', 'data' => ['rank_ids' => [5]]], ['type' => 'networks']]])), '/activities/community-challenges' => $list(),
     ]);
 };
 $checkOperations = static fn (FakeHttp $http, ?Debrief\Store\Store $store = null): array => (new ApiCheck($store ?? temporaryStore(), '2027-01-05', 2026))->operations(Download::client($http, static function (): void {}), 57, 'THE-SECRET');
@@ -74,10 +75,15 @@ $has = static function (string $text, string ...$parts): void {
 test('the check of the Operations API: a text report without a value, a secret or a name', function () use ($operations, $checkOperations, $has): void {
     $answer = $checkOperations($http = $operations());
     same('fine', $answer['state']);
-    $has($answer['report'], 'Debrief ' . DEBRIEF_VERSION, '2027-01-05', 'GET /airports', 'Everything Debrief needs is there.', 'Event: 2', 'Tour: 1', 'without a picture: 1', 'in 2026: 2', 'cdn.example.com', 'criteria[].departure_airport_id', 'legs[].departure_airport_id', 'First check');
+    $has($answer['report'], 'Debrief ' . DEBRIEF_VERSION, '2027-01-05', 'GET /airports', 'Everything Debrief needs is there.', 'registration: text 1', 'Event: 2', 'Tour: 1', 'without a picture: 1', 'in 2026: 3', 'cdn.example.com', 'criteria[].departure_airport_id', 'legs[].departure_airport_id', 'Values of filters[].type: networks, ranks', 'First check');
     yes(!preg_match('/SECRET|OPS-TOKEN|XAAA|B738|7654|187|4321/', $answer['report']), $answer['report']);
     yes(count($http->asked) <= 20, count($http->asked) . ' requests');
     same([], array_filter($http->asked, static fn ($r): bool => str_contains($r->path, 'registrations') || str_contains($r->path, 'logbooks') || str_contains($r->path, 'pilots')));
+});
+test('personal rosters of other pilots are never tried', function () use ($operations, $checkOperations): void {
+    $store = temporaryStore();
+    $checkOperations($operations(), $store);
+    same([101 => 'Event', 102 => 'Tour'], $store->read('api-shape')['activities']);
 });
 test('the check notices what changed, and says it first', function () use ($operations, $checkOperations, $has): void {
     $store = temporaryStore();

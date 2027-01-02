@@ -272,6 +272,19 @@ final class YearStats
         return $facts === ['softer' => null, 'one_in' => null] ? null : $facts;
     }
 
+    /**
+     * How many activities of each kind the pilot took part in, and the top one.
+     *
+     * @param array<int, array<string, mixed>> $activities of the airline, by ID
+     * @param list<int>|null $registered
+     * @param list<array<string, mixed>> $rosters
+     * @return array<string, mixed>|null see Participation
+     */
+    public function participation(array $activities, ?array $registered, array $rosters): ?array
+    {
+        return (new Participation($this->flights, $this->names, $this->year))->count($activities, $registered, $rosters);
+    }
+
     /** All negative rates count, also those the VA leaves out elsewhere: the airline's average has them, too. */
     private function softerThan(?float $average): ?int
     {

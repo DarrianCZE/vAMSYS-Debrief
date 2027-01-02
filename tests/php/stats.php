@@ -374,6 +374,72 @@ test('routes count both directions together, without flights back to the same ai
     same([[1, 9], [1, 10]], array_map(static fn (array $r): array => [$r['a'], $r['b']], $stats([$fly(10, 1), $fly(9, 1)])->routes()), 'then to the lower ID');
     same([], $stats([$fly(5, 5)])->routes());
 });
+/** One activity as saved by ActivitiesFile, for flights from 1 to 2 in June unless something else is given. */
+$activity = static fn (array $more = [], array $rule = []): array => $more + ['kind' => 'event', 'name' => 'Made-up Event', 'start' => '2026-06-01T00:00:00+00:00', 'end' => '2026-06-30T23:59:59+00:00', 'leeway' => 0, 'registration' => false, 'picture' => null, 'every_leg' => false,
+    'rules' => [$rule + ['legs' => [['from' => [1], 'to' => [2], 'or' => false]], 'networks' => null, 'fleets' => null, 'landing' => null, 'distance' => null]]];
+$took = static fn (array $activities, array $pireps, ?array $registered = [], array $rosters = []): ?array => $stats($pireps)->participation($activities, $registered, $rosters);
+$joined = static fn (array $activity, array $pirep, ?array $registered = []): bool => $took([7 => $activity], [pirep($pirep)], $registered) !== null;
+
+test('an activity counts when a flight fits its dates and airports', function () use ($activity, $joined): void {
+    same([true, false, false], [$joined($activity(), []), $joined($activity(), ['arrival_id' => 3]), $joined($activity(), ['departure_id' => 2, 'arrival_id' => 1])]);
+    foreach (['2026-06-01T00:00:00+00:00' => true, '2026-05-31T23:59:59+00:00' => false, '2026-06-30T23:59:59+00:00' => true, '2026-07-01T00:00:00+00:00' => false] as $time => $fits) {
+        same($fits, $joined($activity(), ['departure_time' => $time]), $time);
+    }
+    same([true, false], [$joined($activity(['leeway' => 30]), ['departure_time' => '2026-05-31T23:30:00+00:00']), $joined($activity(['leeway' => 30]), ['departure_time' => '2026-05-31T23:29:00+00:00'])]);
+    same(true, $joined($activity(['start' => null, 'end' => null]), []), 'without dates');
+    $either = [['from' => [1, 5], 'to' => [1, 5], 'or' => true]];
+    same([true, true, false], [$joined($activity([], ['legs' => $either]), ['departure_id' => 5, 'arrival_id' => 9]), $joined($activity([], ['legs' => $either]), ['departure_id' => 9, 'arrival_id' => 1]), $joined($activity([], ['legs' => $either]), ['departure_id' => 8, 'arrival_id' => 9])]);
+    same([true, false], [$joined($activity([], ['legs' => [['from' => [], 'to' => [2], 'or' => false]]]), ['departure_id' => 99]), $joined($activity([], ['legs' => [['from' => [], 'to' => [3], 'or' => false]]]), [])], 'from anywhere');
+    same(false, $joined($activity(), ['status' => 'rejected']), 'only flights that count');
+});
+test('an activity counts only with its network, aircraft, landing and distance', function () use ($activity, $joined): void {
+    same([true, false, false], [$joined($activity([], ['networks' => ['vatsim', 'ivao']]), []), $joined($activity([], ['networks' => ['offline']]), []), $joined($activity([], ['networks' => ['vatsim']]), ['network' => null])]);
+    same([true, false, false], [$joined($activity([], ['fleets' => [10]]), []), $joined($activity([], ['fleets' => [12]]), []), $joined($activity([], ['fleets' => [10]]), ['aircraft_id' => 999])], 'an unknown aircraft never fits');
+    foreach ([[-200, -100, true], [-199, -100, false], [-300, -200, true], [-300, -201, false], [null, -100, true], [-300, null, true]] as [$min, $max, $fits]) {
+        same($fits, $joined($activity([], ['landing' => [$min, $max]]), []), "$min to $max");
+    }
+    same(false, $joined($activity([], ['landing' => [-300, -100]]), ['landing_rate' => null]));
+    same([true, true, false, false], array_map(static fn (array $range): bool => $joined($activity([], ['distance' => $range]), []), [[500, 900], [null, 500], [501, null], [1, 499]]));
+    $leg = ['from' => [1], 'to' => [2], 'or' => false];
+    same([true, false], [$joined($activity([], ['legs' => [$leg + ['aircraft' => 100]]]), []), $joined($activity([], ['legs' => [$leg + ['aircraft' => 101]]]), [])], 'rosters can name one aircraft');
+    same([true, false], [$joined($activity([], ['legs' => [$leg + ['opens' => '2026-06-10T12:00:00+00:00']]]), []), $joined($activity([], ['legs' => [$leg + ['opens' => '2026-06-10T12:00:01+00:00']]]), [])], 'a leg that opens later');
+    $teams = $activity();
+    $teams['rules'] = [['networks' => ['ivao']] + $teams['rules'][0], ['networks' => ['vatsim']] + $teams['rules'][0]];
+    same(true, $joined($teams, []), 'one of two teams is enough');
+});
+test('a registration is needed where the activity asks for one', function () use ($activity, $joined): void {
+    $roster = $activity(['kind' => 'roster', 'registration' => true]);
+    same([true, false, false], [$joined($roster, [], [7]), $joined($roster, [], [8]), $joined($roster, [], null)], 'not registered, or the list could not be loaded');
+});
+test('activities are counted by kind, and each only once', function () use ($activity, $took): void {
+    $all = [1 => $activity(), 2 => $activity(['name' => 'Second']), 3 => $activity(['kind' => 'focus_airport']), 4 => $activity(['kind' => 'tour'], ['legs' => [['from' => [8], 'to' => [9], 'or' => false]]])];
+    $result = $took($all, [pirep(), pirep(), pirep()]);
+    same([['kind' => 'event', 'count' => 2], ['kind' => 'focus_airport', 'count' => 1]], $result['kinds'], 'kinds without any are left out');
+    same(null, $took([], [pirep()]));
+    same(null, $took($all, [pirep(['departure_id' => 77])]), 'nothing fits');
+    same(null, $took($all, []), 'no flights');
+});
+test('the top activity: completed, then the most legs, then the latest', function () use ($activity, $took): void {
+    $legs = static fn (int ...$to): array => array_map(static fn (int $id): array => ['from' => [1], 'to' => [$id], 'or' => false], $to);
+    $fly = static fn (int $to, string $day = '10'): array => pirep(['arrival_id' => $to, 'departure_time' => "2026-06-{$day}T12:00:00+00:00"]);
+    $tour = static fn (string $name, int ...$to): array => $activity(['kind' => 'tour', 'name' => $name, 'every_leg' => true], ['legs' => $legs(...$to)]);
+    $flights = [$fly(2), $fly(3), $fly(4, '20')];
+    $top = static fn (array $activities): array => array_intersect_key($took($activities, $flights)['top'], ['name' => 1, 'completed' => 1]);
+    same(['name' => 'Short', 'completed' => true], $top([1 => $tour('Long', 2, 3, 4, 5), 2 => $tour('Short', 2, 3)]), 'completed wins');
+    same(['name' => 'Three', 'completed' => true], $top([1 => $tour('Two', 2, 3), 2 => $tour('Three', 2, 3, 4)]));
+    same(['name' => 'Half', 'completed' => false], $top([1 => $tour('Half', 2, 5)]));
+    same(['name' => 'Later', 'completed' => true], $top([1 => $activity(['name' => 'Earlier']), 2 => $activity(['name' => 'Later'], ['legs' => $legs(4)])]));
+    same('https://cdn.vamsys.xyz/x.jpg', $took([1 => $activity(['picture' => 'https://cdn.vamsys.xyz/x.jpg'])], $flights)['top']['picture']);
+});
+test('a personal roster counts if it was made in the year and one leg was flown afterwards', function () use ($took): void {
+    $roster = static fn (string $made, int $to = 2): array => ['id' => 1, 'details' => [['departure' => ['airport_id' => 1], 'arrival' => ['airport_id' => $to]], ['departure' => ['airport_id' => 8], 'arrival' => ['airport_id' => 9]]], 'created_at' => $made];
+    $count = static fn (array ...$rosters): ?array => $took([], [pirep()], [], $rosters);
+    same([['kind' => 'personal_roster', 'count' => 1]], $count($roster('2026-06-01T00:00:00+00:00'))['kinds']);
+    same(null, $count($roster('2026-06-01T00:00:00+00:00'))['top'], 'it has no name to show');
+    foreach ([$roster('2026-06-10T12:00:01+00:00'), $roster('2025-12-30T00:00:00+00:00'), $roster('2026-06-01T00:00:00+00:00', 3), ['details' => 'x'], ['created_at' => null, 'details' => []]] as $i => $wrong) {
+        same(null, $count($wrong), (string) $i);
+    }
+});
 test('missing and impossible positions are no positions', function (): void {
     $at = static fn (mixed $lat, mixed $lon): ?array => (new Names([1 => ['icao' => 'XAAA', 'iata' => null, 'name' => 'A', 'lat' => $lat, 'lon' => $lon]]))->position(1);
     same(['lat' => -90.0, 'lon' => 180.0], $at(-90, 180));

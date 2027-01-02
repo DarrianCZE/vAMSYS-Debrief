@@ -44,11 +44,16 @@ final class Expected
         ],
     ];
 
+    private const FILTERS = [
+        'airport_groups', 'distance_range', 'night_takeoff', 'night_landing', 'landing_rate_range', 'landing_g_range', 'no_violations', 'max_violations', 'fleets', 'callsign_prefixes', 'ranks', 'networks', 'route_tags', 'route_types',
+    ];
+
     /** Fields with a fixed set of words. Only these are ever shown, and another one is news. */
     public const WORDS = [
         '/pireps' => ['status' => ['accepted', 'complete', 'rejected', 'invalidated', 'failed'], 'type' => ['scheduled', 'regular', 'claim', 'transfer', 'invite'], 'network' => ['VATSIM', 'IVAO', 'POSCON', 'APOC', 'PilotEdge', 'FSCloud', 'SayIntentions', 'Offline', 'Other']],
         '/activities/{id}/progress' => ['status' => ['completed', 'complete', 'in_progress', 'pending'], 'leg_status[].status' => ['completed', 'complete', 'in_progress', 'pending']],
-        '/activities' => ['type' => ['Event', 'FocusAirport', 'Tour', 'Roster', 'CuratedRoster', 'CommunityGoal', 'CommunityChallenge', 'SlottedEvent'], 'subtype' => ['airports', 'routes']],
+        '/activities/community-goals' => ['count_type' => ['passengers', 'freight', 'flights', 'distance', 'flight_time'], 'filters[].type' => self::FILTERS],
+        '/activities' => ['type' => ['Event', 'FocusAirport', 'Tour', 'Roster', 'CuratedRoster', 'CommunityGoal', 'CommunityChallenge', 'SlottedEvent', 'PersonalRoster'], 'subtype' => ['airports', 'routes']],
     ];
 
     /**

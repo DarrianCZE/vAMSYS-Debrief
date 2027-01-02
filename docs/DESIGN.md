@@ -83,6 +83,7 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Unfinished airline data download: the names so far and the position | `var/` on the server | The download is complete or started again; contains no pilot data |
 | Figures of the airline for one year: the year, accepted PIREPs, average landing rate, whether there are enough pilots, and the time of the download | `var/airline.php` on the server | The next download; only totals, nothing about a single pilot |
 | Shape of the vAMSYS API: names and types of fields, the day of the last check, IDs and kinds of up to 12 past activities | `var/api-shape.php` on the server | The next check; contains no values and no pilot data |
+| Activities of the airline in one year: kind, name, dates, conditions and address of the banner | `var/activities.php` on the server | The next download; contains no pilot data |
 | Consent texts that were shown: text, version and date | `var/` on the server | The VA deletes them; contains no pilot data |
 | Slide data | JavaScript memory | The page is closed or reloaded |
 | Opening status and dates | `var/` on the server | Staff change them; doesn't record who did |
@@ -161,6 +162,7 @@ Only these may be called, and nothing else on the internet.
 | `GET /fleet/{fleet_id}/aircraft` | 1 or more per fleet |
 | `GET /statistics/airline` with `from` and `to` | 1 |
 | `GET /statistics/general` | 1 |
+| `GET /activities/` `events`, `focus-airports`, `rosters`, `tours`, `slotted-events`, `community-goals` and `community-challenges` | 1 per page each, at least 7 |
 
 **When staff press "Test" for the Operations API client**
 
@@ -367,9 +369,26 @@ Needs at least 5 flights; otherwise skip the slide.
 
 Requested by the owner: besides the featured activities, a slide with every kind of vAMSYS activity and how many the pilot took part in: events, focus airports, tours, rosters, curated rosters, personal rosters, community goals, community challenges and slotted events. Kinds without one aren't shown. The top activity appears with its banner, if it has one. Not built yet, because of these facts:
 
-- **Nothing in a flight says which activity it belonged to,** and the Pilot API has no list of what a pilot took part in. It has to be asked for each activity, with one request. A busy VA can have more than 100 activities in a year, but all VA tools together have 100 requests a minute.
-- **The plan:** staff download the list of activities with the airline data. During a visit, only activities are asked for that fit the pilot's flights by date and airports, and never more than a fixed number.
-- It is unverified whether progress stays available after an activity has ended, and how the lists look in reality. The check above answers both. Build the slide only after that.
+- **How it is counted (owner's decision):** staff download the activities once with the airline data. They aren't about people and don't change any more, so they stay on the server. During a visit, Debrief compares them with the pilot's flights, which are loaded anyway, and counts every activity that fits. It doesn't ask vAMSYS about each one: that would be one request per activity, and all VA tools together have 100 a minute.
+- **One flight that fits is enough** to have taken part. With legs, the activity is completed when every leg was flown.
+
+| Condition of an activity | Where the answer comes from |
+|---|---|
+| Dates, with the leeway in minutes | `departure_time` and `arrival_time` |
+| Airports, legs and routes | `departure_id`, `arrival_id`, `route_id` |
+| Network | `network`, without looking at upper and lower case |
+| Fleet, single aircraft | `aircraft_id`, and the names file |
+| Landing rate, distance | `landing_rate`, `distance` |
+| Registration needed, as for every roster | `GET /activities/registrations`, 1 request for all of them |
+| Personal rosters | `GET /rosters/personal`, 1 request |
+| Rank at that time, callsign group, G-force, violations, day or night, tags and type of a route | **Nowhere.** A flight doesn't say it |
+
+- **Conditions that can't be checked:** such an activity isn't counted, because a guess could be wrong. In the owner's airline, no activity had one.
+- **The top activity** is a completed one with the most legs, otherwise the one with the most flown legs, then the latest. Personal rosters are only counted: they have no name or banner of the airline.
+- **A personal roster counts** if it was made in the year and at least one of its legs was flown afterwards.
+- **Built, and not visible yet:** the download (`ActivitiesFile.php`) and the counting (`Participation.php`). Still missing are the slide, the banners, and loading the registrations and personal rosters, which need the new consent text.
+- Only the separate lists of each kind are downloaded, never the general list `GET /activities`: it also has the personal rosters of other pilots.
+- It is unverified whether registrations and personal rosters stay after they were flown, and whether vAMSYS counts a flight on the same airports with another route.
 - Banners are on another server. The browser must not load them from there, because that server would learn who opens Debrief. So our server would download them together with the list.
 - Personal rosters are new pilot data, so the consent text has to change.
 

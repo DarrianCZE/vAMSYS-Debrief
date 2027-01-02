@@ -7,7 +7,7 @@ defined('DEBRIEF_ROOT') || exit;
 // Loading a pilot's year and the airline data, against made-up answers. Never the real vAMSYS.
 
 use Debrief\Demo\DemoPilots;
-use Debrief\Names\{Download, FiguresFile, NamesFile};
+use Debrief\Names\{ActivitiesFile, Download, FiguresFile, NamesFile};
 use Debrief\Slides\Need;
 use Debrief\Stats\AirlineYear;
 use Debrief\Vamsys\{Client, Failure, PilotApi, Request, Response};
@@ -135,7 +135,7 @@ test('the airline data: complete lists, only the fields we need, read-only', fun
     yes(!str_contains(serialize($store->read('names')), 'EXTRA'), 'other fields were kept');
     same('ops:read', $http->asked[0]->form['scope']);
     foreach ($http->asked as $request) {
-        yes($request->path === '/oauth/token' || preg_match('~^/api/v3/operations/(airports|fleet|fleet/\d+/aircraft|statistics/(airline|general))$~', $request->path) === 1, $request->path);
+        yes($request->path === '/oauth/token' || preg_match('~^/api/v3/operations/(airports|fleet|fleet/\d+/aircraft|statistics/(airline|general)|activities/[a-z-]+)$~', $request->path) === 1, $request->path);
     }
     same(null, $store->read('names-download'));
 });
@@ -203,7 +203,7 @@ test('the totals of the airline come with the download: 2 more requests, and onl
     $asked = array_values(array_filter($http->asked, static fn (Request $r): bool => str_contains($r->path, '/statistics/')));
     same([['from' => '2026-01-01', 'to' => '2026-12-31'], []], array_column($asked, 'query'), 'the whole year');
     // Everything else is as before: one token, 3 pages of airports, one of fleets, and 4 fleets.
-    same(9 + 2, count($http->asked));
+    same(9 + 2 + 7, count($http->asked), 'and one page of each kind of activity');
     yes(!str_contains(json_encode($store->read('names')), '9120'), 'they have their own file');
 });
 test('20 pilots are enough, and the number itself is never saved', function () use ($figures, $totals): void {
@@ -253,7 +253,73 @@ test('with too few requests left, the totals wait, and the names are already sav
     same([12, null], [NamesFile::status($store)['airports'], FiguresFile::read($store, 2026)]);
     $next = new FakeHttp($totals() + $airline());
     same(['done' => true], $step($store, $next));
-    same([3, 9120, false], [count($next->asked), FiguresFile::read($store, 2026)->accepted, $store->exists('names-download')], 'a token and the two totals');
+    same([3 + 7, 9120, false], [count($next->asked), FiguresFile::read($store, 2026)->accepted, $store->exists('names-download')], 'a token, the two totals and the activities');
+});
+/** The lists of activities, in the form that the owner's check showed on 2 January 2027. */
+$lists = static function (array $more = []): array {
+    $entry = static fn (int $id, string $type, array $more = []): array => $more + ['id' => $id, 'type' => $type, 'subtype' => 'airports', 'name' => "Made-up $type", 'description' => 'EXTRA', 'image' => 'https://cdn.vamsys.xyz/activities/a.jpg', 'image_dark' => null, 'start' => '2026-03-01T00:00:00+00:00', 'end' => '2026-03-09T23:59:59+00:00',
+        'time_leeway' => null, 'registration_required' => false, 'restrictions' => ['networks' => null, 'fleet_ids' => null, 'callsign_ids' => null, 'rank_ids' => null, 'landing_rate' => null], 'completion_count' => 4321];
+    $airports = ['departure_airport_ids' => [501, 502], 'operator' => 'OR', 'arrival_airport_ids' => [503]];
+    $leg = static fn (int $from, int $to, array $more = []): array => $more + ['departure_airport_id' => $from, 'arrival_airport_id' => $to, 'route_id' => 5];
+    return [$entry, array_map(static fn (array $entries): array => ['data' => $entries, 'meta' => ['next_cursor' => null]], $more + [
+        '/activities/events' => [$entry(1, 'Event', ['criteria' => $airports]), $entry(2, 'Event', ['criteria' => ['routes' => [$leg(501, 502), $leg(502, 503)]], 'time_leeway' => 30]), $entry(3, 'Event', ['criteria' => $airports, 'start' => '2025-01-01T00:00:00+00:00', 'end' => '2025-02-01T00:00:00+00:00'])],
+        '/activities/focus-airports' => [$entry(4, 'FocusAirport', ['airport_id' => 505, 'image' => 'https://placehold.co/600x400'])],
+        '/activities/rosters' => [$entry(5, 'Roster', ['registration_required' => true, 'legs' => [$leg(501, 502, ['aircraft_id' => 601, 'fleet_id' => 1])]]), $entry(6, 'CuratedRoster', ['legs' => [$leg(501, 502, ['aircraft_id' => null, 'fleet_id' => 2])]])],
+        '/activities/tours' => [$entry(7, 'Tour', ['legs' => [$leg(501, 502, ['show_from' => null]), $leg(502, 501, ['show_from' => '2026-03-05T00:00:00+00:00'])], 'restrictions' => ['networks' => ['vatsim'], 'fleet_ids' => [1], 'rank_ids' => null, 'landing_rate' => null, 'award_per_leg' => true]])],
+        '/activities/slotted-events' => [],
+        '/activities/community-goals' => [$entry(8, 'CommunityGoal', ['filters' => []]), $entry(9, 'CommunityGoal', ['filters' => [['type' => 'networks', 'data' => ['networks' => ['VATSIM']]], ['type' => 'distance_range', 'data' => ['min_nm' => 100, 'max_nm' => 900]]]]), $entry(10, 'CommunityGoal', ['filters' => [['type' => 'night_takeoff', 'data' => ['required' => true]]]])],
+        '/activities/community-challenges' => [$entry(11, 'CommunityChallenge', ['teams' => [['id' => 'a', 'name' => 'A']]])],
+    ])];
+};
+test('the activities of the year come with the download, with only what is needed to compare flights', function () use ($airline, $totals, $lists, $step): void {
+    $store = temporaryStore();
+    $http = new FakeHttp($lists()[1] + $totals() + $airline());
+    same(['done' => true], $step($store, $http));
+    $all = ActivitiesFile::read($store, 2026);
+    same([1, 2, 4, 5, 6, 7, 8, 9], array_keys($all), 'not of another year, and not with a condition that a flight can\'t answer');
+    same(['event', 'focus_airport', 'roster', 'curated_roster', 'tour', 'community_goal'], array_values(array_unique(array_column($all, 'kind'))));
+    same([['from' => [501, 502], 'to' => [503], 'or' => true]], $all[1]['rules'][0]['legs']);
+    same([30, false, 2], [$all[2]['leeway'], $all[2]['every_leg'], count($all[2]['rules'][0]['legs'])], 'one route of an event is enough');
+    same([['from' => [505], 'to' => [505], 'or' => true]], $all[4]['rules'][0]['legs']);
+    same([null, 'https://cdn.vamsys.xyz/activities/a.jpg'], [$all[4]['picture'], $all[1]['picture']], 'a placeholder is no picture');
+    same([true, 601, 2], [$all[5]['registration'], $all[5]['rules'][0]['legs'][0]['aircraft'], $all[6]['rules'][0]['legs'][0]['fleet']]);
+    same([true, '2026-03-05T00:00:00+00:00', ['vatsim'], [1]], [$all[7]['every_leg'], $all[7]['rules'][0]['legs'][1]['opens'], $all[7]['rules'][0]['networks'], $all[7]['rules'][0]['fleets']]);
+    same([['vatsim'], [100, 900]], [$all[9]['rules'][0]['networks'], $all[9]['rules'][0]['distance']]);
+    yes(!preg_match('/EXTRA|4321|OPS/', json_encode($store->read('activities'))), 'something else was kept');
+    same(0, $http->count('/operations/activities'), 'the general list has the personal rosters of other pilots');
+    same(9 + 2 + 7, count($http->asked));
+    same(null, ActivitiesFile::read($store, 2025), 'only for their year');
+});
+test('activities with conditions that a flight can\'t answer are left out', function () use ($airline, $lists, $step): void {
+    [$entry] = $lists();
+    $airports = ['departure_airport_ids' => [1], 'operator' => 'AND', 'arrival_airport_ids' => [2]];
+    $keeps = static function (array $more) use ($airline, $lists, $step, $entry, $airports): bool {
+        $store = temporaryStore();
+        $step($store, new FakeHttp($lists(['/activities/events' => [$entry(1, 'Event', $more + ['criteria' => $airports])]])[1] + $airline()));
+        return isset(ActivitiesFile::read($store, 2026)[1]);
+    };
+    same(true, $keeps([]));
+    same(true, $keeps(['restrictions' => ['rank_ids' => [], 'landing_rate' => ['min' => -500, 'max' => -100]]]));
+    foreach ([['restrictions' => ['rank_ids' => [5]]], ['restrictions' => ['callsign_ids' => [5]]], ['restrictions' => ['landing_rate' => 'soft']], ['restrictions' => ['weather' => ['fog']]], ['restrictions' => ['networks' => 'vatsim']], ['criteria' => null], ['criteria' => ['something' => 1]],
+        ['criteria' => ['departure_airport_ids' => [], 'operator' => 'AND', 'arrival_airport_ids' => []]], ['criteria' => ['departure_airport_ids' => ['x'], 'operator' => 'AND', 'arrival_airport_ids' => [2]]], ['criteria' => ['operator' => 'XOR'] + $airports], ['criteria' => ['routes' => []]], ['start' => 'soon'], ['name' => ' ']] as $strange) {
+        same(false, $keeps($strange), json_encode($strange));
+    }
+});
+test('activities come from several pages, and older ones stay if a list fails', function () use ($airline, $lists, $step, $pages): void {
+    [$entry, $answers] = $lists();
+    $many = array_map(static fn (int $id): array => $entry($id, 'Event', ['criteria' => ['departure_airport_ids' => [1], 'operator' => 'AND', 'arrival_airport_ids' => [2]]]), range(100, 349));
+    $store = temporaryStore();
+    $step($store, $http = new FakeHttp(['/activities/events' => $pages($many)] + $answers + $airline()));
+    same([3, 250 + 6], [$http->count('/activities/events'), count(ActivitiesFile::read($store, 2026))]);
+    foreach ([new Response(403, FakeHttp::json(), '{}'), new Response(0), new Response(200, ['content-type' => 'text/html'], '<html>'), ['x' => 1]] as $problem) {
+        same(['done' => true], $step($store, new FakeHttp(['/activities/tours' => $problem] + $answers + $airline())));
+        same(256, count(ActivitiesFile::read($store, 2026)), 'never a part as the whole');
+    }
+    $endless = static fn (Request $r): array => ['data' => [$entry(1, 'Event')], 'meta' => ['next_cursor' => 'x' . random_int(0, 99999999)]];
+    $step($store, $http = new FakeHttp(['/activities/events' => $endless] + $answers + $airline()));
+    yes($http->count('/activities/events') <= 30, 'it never ends');
+    $store->write('activities', ['year' => 2026, 'activities' => 'x']);
+    same(null, ActivitiesFile::read($store, 2026));
 });
 test('the console suggests a download for missing totals only when they are needed', function () use ($airline, $totals, $step): void {
     $store = temporaryStore();
