@@ -298,9 +298,10 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] With the switch off, test as staff, and check that a normal pilot sees only the closed screen
 - [ ] Turn it off while another person is in the queue or loading
 - [ ] Log in and check that the consent page shows the right scopes and privacy policy
-- [ ] Compare flights, hours and distance with Phoenix and `GET /statistics`. Until 0.11.0, the hours were too low in airlines that credit taxiing
-- [ ] Check the top airports, smoothest landing and longest flight by hand
-- [ ] Check aircraft types and registrations against the logbook (the activities are right, 2 January 2027)
+- [x] Compare flights and hours with Phoenix. Until 0.11.0, the hours were too low in airlines that credit taxiing (2 January 2027: a whole year was compared flight by flight, and both are right)
+- [ ] Compare distance, passengers and networks with Phoenix. They aren't in its list of PIREPs
+- [x] Check the top airports, smoothest landing and longest flight by hand (2 January 2027, in the same comparison, together with routes, months, records and the title)
+- [x] Check aircraft types, registrations and activities against the logbook (2 January 2027)
 - [ ] Reload: the app asks for a new login
 - [ ] Refuse consent: a friendly message appears
 - [ ] Revoke access in vAMSYS, then try again
@@ -316,7 +317,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS (2 January 2027: they are right, and the banner appears)
 - [x] Look at the own slides in 0.12.2: a completed tour with a registration says "Completed", and the bars have the colours of the airline (2 January 2027)
 - [ ] Note how long the download of the airline data takes with the banners
-- [ ] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the five lines. Is the longer flight time believable?
+- [x] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the lines (2 January 2027: recalculated from the list of PIREPs and the airline's totals, and right)
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
 - [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
