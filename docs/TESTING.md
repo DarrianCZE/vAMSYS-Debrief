@@ -305,7 +305,8 @@ The made-up vAMSYS sends the part about the pilot in `/user` only if the login a
 - [x] Run the security check, and try to open the private files in a browser yourself (2 January 2027: they can't be opened)
 - [x] Log in to the console with a staff and a non-staff account (2 January 2027: the second one only sees that they aren't on the staff list)
 - [x] With the switch off, check that a normal pilot sees only the closed screen (2 January 2027)
-- [ ] With the switch off, test as staff with "View my Debrief"
+- [x] With the switch off, test as staff with "View my Debrief" (2 January 2027, with 0.13.3: it works)
+- [x] Update from 0.13.2 in the console, the first update that runs with the fixes of the security review (to 0.13.3, on 2 January 2027)
 - [x] Turn it off while another person is in the queue or loading (2 January 2027: the page says that Debrief has just closed and that nothing was kept)
 - [x] Log in and check that the consent page shows the right scopes and privacy policy (2 January 2027)
 - [x] Compare flights and hours with Phoenix. Until 0.11.0, the hours were too low in airlines that credit taxiing (2 January 2027: a whole year was compared flight by flight, and both are right)
