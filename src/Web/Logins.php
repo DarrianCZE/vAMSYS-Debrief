@@ -7,7 +7,7 @@ namespace Debrief\Web;
 use Debrief\Store\Store;
 
 /**
- * One-time tickets for a staff login, a setup login and a staff test. Each kind works only for its
+ * One-time tickets for a staff login, a setup login, a staff test and a check of the vAMSYS API. Each kind works only for its
  * own purpose. The number of logins is limited for the whole site, because each uses vAMSYS requests.
  */
 final readonly class Logins
@@ -19,7 +19,7 @@ final readonly class Logins
     {
     }
 
-    /** @param string $kind staff, setup or test @return string|null null if there were too many */
+    /** @param string $kind staff, setup, test or check @return string|null null if there were too many */
     public function ticket(string $kind, int $now): ?string
     {
         return $this->store->change('logins', static function (?array $data) use ($kind, $now): array {

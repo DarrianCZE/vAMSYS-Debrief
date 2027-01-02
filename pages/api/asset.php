@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-// Files that aren't in a public folder: the logos, and slides of the VA's own. Only names from a
+// Files that aren't in a public folder: the logos, the picture for links, and slides of the VA's own. Only names from a
 // fixed list, never a path.
 
-use Debrief\Look\{Logo, Look};
+use Debrief\Look\{LinkPicture, Logo, Look};
 use Debrief\Slides\Registry;
 use Debrief\Store\Store;
 use Debrief\Web\Page;
@@ -29,6 +29,12 @@ if ($area === 'light' || $area === 'dark') {
     $content = $file !== null ? file_get_contents($file) : Logo::read(Store::standard(), $area);
     if (is_string($content)) {
         $send($file !== null ? 'image/svg+xml' : 'image/png', $content);
+    }
+}
+if (isset($_GET['link'])) {
+    $content = LinkPicture::read(Store::standard());
+    if ($content !== null) {
+        $send('image/png', $content);
     }
 }
 $slide = $_GET['slide'] ?? null;

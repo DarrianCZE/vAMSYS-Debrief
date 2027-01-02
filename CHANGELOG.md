@@ -2,6 +2,16 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.13.0
+
+- New section "Debug tools" in the console. It checks whether vAMSYS still sends everything that Debrief needs, and ends with one clear answer. If something is missing, copy the report and open an issue on GitHub. The report has no names, IDs, flights or secrets.
+- The check works only while Debrief is off, because your pilots need the requests to vAMSYS while it is on.
+- A link to Debrief in Discord and other apps now shows a title, a text and a picture with your airline's name or logo, your colours and the year. Nothing about pilots is in it. The console makes the picture by itself as soon as somebody from your staff opens it. It needs PHP's gd extension, like an uploaded logo; without it, there is only the text.
+- You can change these texts under "Texts": search for "link."
+- **Security fixes:** None.
+- **Privacy changes:** None for pilots. The second part of the check loads the data of the staff member who starts it, for a few seconds, and only after they agreed. PRIVACY-POLICY.md has an optional sentence for it.
+- **Manual steps:** None.
+
 ## 0.12.2
 
 - The slide "Activities" said "Taken part" for some tours and rosters that the pilot had completed, while "All activities" showed the tick. This could happen where pilots have to register. Now it also says "Completed" when the pilot's flights cover every leg.

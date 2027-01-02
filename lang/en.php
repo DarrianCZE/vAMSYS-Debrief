@@ -233,6 +233,10 @@ return [
     'keep.failed' => 'That didn’t work in this browser. Try a screenshot instead.',
     'file.name' => '{va_name} Debrief {year}',
     'file.poster' => '{va_name} Debrief {year} - All Slides',
+    // What other apps show for a link to Debrief. The last one is in the picture
+    'link.title' => 'Your {year} Debrief',
+    'link.text' => 'Your flying year at {va_name}, told in a few slides.',
+    'link.picture' => 'Your Debrief',
     'poster.title' => '{first_name}’s Debrief',
     'poster.title.no_name' => 'My Debrief',
 ];

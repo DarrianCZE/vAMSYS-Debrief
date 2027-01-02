@@ -74,7 +74,8 @@ describe('login', () => {
   test('without a session, an expired one, or the request token, nothing works', async () => {
     const page = await open('live', 'staff/', { width: 1280, height: 900 });
     const actions = [{ action: 'turn', on: true }, { action: 'dates', opens: `${YEAR}-01-01`, closes: `${YEAR}-01-02` }, { action: 'save', section: 'more', values: {} }, { action: 'look', ...LOOK }, { action: 'logo', area: 'light', picture: '' }, { action: 'check' },
-      { action: 'secret', client: '1', secret: 'x' }, { action: 'test-secret', client: '1', secret: 'x' }, { action: 'remove-secret' }, { action: 'download' }, { action: 'test-ticket' }, { action: 'sign-out' }, { action: 'save-staff', staff: [1] }, { action: 'unknown' }];
+      { action: 'secret', client: '1', secret: 'x' }, { action: 'test-secret', client: '1', secret: 'x' }, { action: 'remove-secret' }, { action: 'download' }, { action: 'test-ticket' }, { action: 'sign-out' }, { action: 'save-staff', staff: [1] }, { action: 'unknown' },
+      { action: 'check-airline' }, { action: 'check-ticket' }, { action: 'check-own', code: 'x', verifier: 'x'.repeat(43), ticket: 'a'.repeat(48) }, { action: 'link' }, { action: 'link-picture', key: 'x', picture: '' }];
     for (const body of actions) for (const extra of [{}, { token: 'x' }, { token: ['x'] }]) assert.equal((await page.run(act({ ...body, ...extra })))[0], 401, body.action);
     await signIn('live', page);
     await page.until(`document.querySelector('.c-status') !== null`);
@@ -377,6 +378,186 @@ describe('inside', () => {
     await page.until(`${text('.start-side p')} === 'Only the staff list is open.'`);
     assert.deepEqual(await page.run(`[...document.querySelectorAll('.pilot-ids span')].map((e) => e.textContent)`), ['1001', '1002']);
     assert.equal((await page.run(act({ action: 'check', token: 'x' })))[0], 401);
+    own(page);
+  });
+});
+
+describe('debug tools', () => {
+  beforeEach(() => { reset('live2'); servers.live2.forget('api-shape', 'link-picture'); });
+  const openTools = async (page) => { await page.until(`document.querySelector('.c-nav') !== null`); await page.run(press('Debug tools', '.c-nav')); };
+  const debugTools = async () => {
+    const page = await inside('live2');
+    await openTools(page);
+    await page.until(`${heading} === 'Debug tools'`);
+    return page;
+  };
+  const withSecret = async () => {
+    const page = await inside('live2');
+    assert.ok((await page.run(act({ action: 'secret', client: '57', secret: OPS, token: await page.run(token) })))[1].saved);
+    await page.goto(`${servers.live2.url}staff/`);
+    await openTools(page);
+    return page;
+  };
+  const found = `[...document.querySelectorAll('.debug-found li')].map((e) => e.textContent)`;
+  const answer = text('.debug-answer h2');
+  const paths = () => servers.live2.asked().map(({ path }) => path.replace('/api/v3', '')).filter((path) => !/favicon/.test(path));
+
+  test('the whole check, with both logins, and nothing of it stays in the browser', async () => {
+    const page = await withSecret();
+    servers.live2.asked();
+    await page.run(press('Start the check'));
+    await page.until(`${text('.debug-steps .is-done')}.includes('13 lists checked')`);
+    const airline = paths();
+    assert.ok(airline.length <= 20 && airline.every((path) => path === '/oauth/token' || path.startsWith('/operations/')), airline.join());
+    await page.run(press('Agree and log in'));
+    await page.until(`document.querySelector('#yes') !== null`);
+    assert.match(await page.run('location.search'), /scope=identity(%3A|:)basic\+flights(%3A|:)read\+activities(%3A|:)read\+pilot(%3A|:)read/);
+    await page.run(`document.querySelector('#yes').click()`);
+    await page.until(`${answer} !== ''`);
+    assert.equal(await page.run(`${heading}`), 'Debug tools');
+    assert.deepEqual([await page.run(answer), await page.run(found), await page.run(text('.debug-answer p'))],
+      ['Debrief gets everything it needs.', ['21 lists checked'], 'This was the first check. The next one also shows what has changed.']);
+    const own_ = paths();
+    assert.ok(own_.length <= 21 && own_.slice(1).every((path) => path === '/oauth/token' || path.startsWith('/pilot/')), own_.join());
+    assert.deepEqual(await page.run('[sessionStorage.length, localStorage.length, location.search]'), [0, 0, '']);
+    await page.run(press('Show the report'));
+    const report = await page.run(text('.debug-report'));
+    assert.match(report, /Operations API[\s\S]+GET \/airports[\s\S]+Pilot API, with the login of a staff member[\s\S]+GET \/pireps/);
+    assert.doesNotMatch(report + JSON.stringify(servers.live2.stored('api-shape')), /SECRET|SURNAME|EMAIL|RANK|OPS-|Alex/);
+    assert.deepEqual(servers.live2.stored('logins').tickets, [], 'every ticket works once');
+    // Back leads to the overview, not to the login.
+    await page.run('history.back()');
+    await page.until(`${heading} === 'Off'`);
+    await openTools(page);
+    await page.until(`${text('.debug')}.includes('Last checked on')`);
+    own(page);
+  });
+  test('a change and a problem are named, and the report can be copied', async () => {
+    const page = await withSecret();
+    const check = async () => { await page.run(press('Start the check')); await page.until(`${text('.debug-steps .is-done')} !== ''`); await page.run(press('Skip')); await page.until(`${answer} !== ''`); };
+    await check();
+    assert.deepEqual([await page.run(answer), await page.run(found)], ['The airline data is fine.', ['13 lists checked', 'Your own data: not checked']]);
+    servers.live2.plan({ activity: { colour: 'red' } });
+    await page.run(press('Check again'));
+    await check();
+    assert.deepEqual([await page.run(answer), (await page.run(found))[0]], ['Something is new, but Debrief gets everything it needs.', 'All activities: “colour” is new.']);
+    servers.live2.plan({ fail: { '/api/v3/operations/fleet': [500, '{}'] } });
+    await page.run(press('Check again'));
+    await check();
+    assert.deepEqual([await page.run(answer), (await page.run(found))[0]], ['Debrief doesn’t get everything it needs.', 'Fleets: HTTP 500']);
+    await page.run(`navigator.clipboard.writeText = async (words) => { window.copied = words; }`);
+    await page.run(press('Copy the report'));
+    await page.until(`${text('.debug .is-main')} === 'Copied'`);
+    assert.match(await page.run('copied'), /- GET \/fleet: HTTP 500/);
+    await page.run(`navigator.clipboard.writeText = async () => { throw new Error('no'); }`);
+    await page.run(press('Copied'));
+    await page.until(`String(getSelection()).includes('GET /fleet: HTTP 500')`);
+    assert.deepEqual(await page.run(`(({ href, target, rel }) => [href, target, rel])(document.querySelector('.debug a'))`), ['https://github.com/DarrianCZE/vAMSYS-Debrief/issues/new', '_blank', 'noopener noreferrer']);
+    own(page);
+  });
+  test('whatever is in the way is said kindly, and the check can go on', async () => {
+    const page = await debugTools();
+    assert.match(await page.run(message), /There is no saved secret/);
+    await page.run(press('Skip'));
+    const login = async (button) => { await page.run(press('Agree and log in')); await page.until(`document.querySelector('#yes') !== null`); await page.run(`document.querySelector('${button}').click()`); };
+    await login('#no');
+    await page.until(`${message}.includes('vAMSYS didn’t confirm your login.')`);
+    // Somebody else's account: only the profile is read.
+    servers.live2.plan({ id: 1099 });
+    servers.live2.asked();
+    await login('#yes');
+    await page.until(`${message}.includes('vAMSYS didn’t confirm your login.') && location.pathname === '/staff/'`);
+    assert.deepEqual(paths(), ['/oauth/authorize', '/oauth/token', '/pilot/profile']);
+    servers.live2.plan({ fail: { '/api/v3/pilot/pireps': [429, '{}'] } });
+    await login('#yes');
+    await page.until(`${message}.includes('other tools of your airline are using it')`);
+    assert.equal(servers.live2.stored('api-shape'), null);
+    servers.live2.plan({});
+    await login('#yes');
+    await page.until(`${answer} === 'Your own data is fine.'`);
+    assert.deepEqual(await page.run(found), ['7 lists checked', 'Airline data: not checked']);
+    assert.equal(await page.run('sessionStorage.length'), 0);
+    own(page);
+  });
+  test('a refused secret', async () => {
+    const page = await inside('live2');
+    await page.run(act({ action: 'secret', client: '57', secret: 'wrong-one', token: await page.run(token) }));
+    await page.goto(`${servers.live2.url}staff/`);
+    await openTools(page);
+    await page.run(press('Start the check'));
+    await page.until(`${message}.includes('vAMSYS refused the client ID or the secret.')`);
+    await page.run(press('Go to the overview'));
+    await page.until(`document.activeElement?.textContent === 'Airline data'`);
+    own(page);
+  });
+  test('while Debrief is on, neither the page nor the server starts it', async () => {
+    const page = await withSecret();
+    servers.live2.store('status', { on: true, opens: `${YEAR}-01-01`, closes: `${YEAR}-12-31` });
+    servers.live2.asked();
+    const secret = await page.run(token);
+    assert.deepEqual((await page.run(act({ action: 'check-airline', token: secret })))[1], { state: 'on' });
+    assert.deepEqual((await page.run(act({ action: 'check-ticket', token: secret })))[1], { error: 'on' });
+    await page.run(press('Start the check'));
+    await page.until(`${message}.includes('Turn Debrief off first.')`);
+    assert.deepEqual(paths(), []);
+    await page.goto(`${servers.live2.url}staff/`);
+    await openTools(page);
+    await page.until(`${text('.debug .ui-box')}.includes('Turn Debrief off first.')`);
+    assert.equal(await page.run(`[...document.querySelectorAll('.debug button')].find((b) => b.textContent === 'Start the check').getAttribute('aria-disabled')`), 'true');
+    own(page);
+  });
+});
+
+describe('links', () => {
+  beforeEach(() => { reset('live2'); servers.live2.forget('link-picture'); });
+  const head = async () => {
+    const page = await (await fetch(servers.live2.url)).text();
+    return Object.fromEntries([...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+|description)" content="([^"]*)">/g)].map(([, name, content]) => [name, content]));
+  };
+  const drawn = async (after = null) => {
+    for (let i = 0; i < 100; i++) {
+      const saved = servers.live2.stored('link-picture');
+      if (saved && saved.print !== after) return saved;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error('no picture was saved');
+  };
+  test('other apps get a title and a text, also without a picture', async () => {
+    const tags = await head();
+    assert.deepEqual([tags['og:title'], tags['og:description'], tags['og:site_name'], tags['og:url'], tags['twitter:card'], tags['og:image']],
+      [`Your ${YEAR - 1} Debrief`, 'Your flying year at Example Virtual, told in a few slides.', 'Example Virtual', servers.live2.url, 'summary', undefined]);
+    servers.live2.store('look', { ...LOOK, name: '"><script>x</script>' });
+    assert.ok(!(await (await fetch(servers.live2.url)).text()).includes('<script>x'), 'the name is text');
+    servers.live2.store('look', { ...LOOK, name: '' });
+    assert.deepEqual(await head(), {});
+    assert.equal((await fetch(`${servers.live2.url}api/asset.php?link`)).status, 404);
+  });
+  test('the console draws the picture, and again after every change that it shows', { skip: GD ? false : 'PHP’s gd extension isn’t installed' }, async () => {
+    const page = await inside('live2');
+    const first = await drawn();
+    const tags = await head();
+    assert.deepEqual([tags['og:image'], tags['og:image:width'], tags['og:image:height'], tags['twitter:card']], [`${servers.live2.url}api/asset.php?link&amp;v=${first.print}`, '1200', '630', 'summary_large_image']);
+    const picture = await fetch(tags['og:image'].replace('&amp;', '&'));
+    const bytes = Buffer.from(await picture.arrayBuffer());
+    assert.deepEqual([picture.status, picture.headers.get('content-type'), bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [200, 'image/png', 1200, 630]);
+    const colour = await page.run(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${bytes.toString('base64')}'; await i.decode(); const c = new OffscreenCanvas(1200, 630).getContext('2d'); c.drawImage(i, 0, 0); return [[5, 5], [5, 625], [110, 250]].map(([x, y]) => [...c.getImageData(x, y, 1, 1).data.slice(0, 3)].join()); })()`);
+    assert.deepEqual(colour.slice(0, 2), ['0,89,79', '255,199,44'], 'both colours of the airline');
+    const secret = await page.run(token);
+    const send = async (values) => (await page.run(act({ action: 'link-picture', token: secret, ...values })))[1].ok;
+    assert.equal(await send({ key: 'wrong', picture: bytes.toString('base64') }), false, 'a picture of an older look');
+    for (const junk of ['', btoa('<?php system(1);'), 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==']) assert.equal(await send({ key: first.key, picture: junk }), false);
+    assert.equal(servers.live2.stored('link-picture').print, first.print);
+    await page.run(fill('Secondary colour', '#7fe0b0'));
+    await page.run(press('Save appearance'));
+    const second = await drawn(first.print);
+    assert.equal((await head())['og:image'], `${servers.live2.url}api/asset.php?link&amp;v=${second.print}`);
+    // A picture with an old year or name is never shown.
+    servers.live2.store('look', { ...LOOK, name: 'Another Name' });
+    assert.equal((await head())['og:image'], undefined);
+    await page.goto(`${servers.live2.url}staff/`);
+    await drawn(second.print);
+    assert.match((await head())['og:image'], /asset/);
+    assert.equal(await page.run(`document.querySelector('.press')`), null, 'nothing stays on the page');
     own(page);
   });
 });

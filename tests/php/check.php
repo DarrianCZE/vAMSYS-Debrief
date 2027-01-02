@@ -114,6 +114,31 @@ test('calls that fail are in the report, and the others go on', function () use 
     same('refused', $checkOperations($operations(['/oauth/token' => $json(401)]))['state']);
     same('silent', $checkOperations($operations(['/oauth/token' => new Response(0)]))['state']);
 });
+test('too many requests of other tools are no problem of the API', function () use ($operations, $checkOperations): void {
+    foreach (['/fleet', '/statistics/general', '/activities/tours', '/fleet/3/aircraft'] as $path) {
+        $store = temporaryStore();
+        $answer = $checkOperations($operations([$path => new Response(429, FakeHttp::json(), '{}')]), $store);
+        same(['silent', null], [$answer['state'], $store->read('api-shape')], $path);
+    }
+});
+test('the console gets every finding with its list, and the day of the last check', function () use ($operations, $checkOperations): void {
+    $store = temporaryStore();
+    same(null, ApiCheck::last($store));
+    $first = $checkOperations($operations(), $store);
+    same([13, null, [], []], [$first['lists'], $first['since'], $first['problems'], $first['changes']]);
+    same('2027-01-05', ApiCheck::last($store));
+    $new = $checkOperations($operations(['/airports' => new Response(500), '/fleet' => ['data' => [['id' => 3, 'name' => 'x', 'code' => 'B738', 'wingspan' => 35]], 'meta' => []]]), $store);
+    same([13, '2027-01-05', [['/airports', 'HTTP 500']], [['/fleet', '"wingspan" is new (int).']]], [$new['lists'], $new['since'], $new['problems'], $new['changes']]);
+    yes($store->read('api-shape')['operations']['/airports'] !== [], 'a list that failed keeps what is known about it');
+});
+test('nothing is loaded for somebody who is not on the staff list', function (): void {
+    $http = new FakeHttp(['/oauth/token' => ['access_token' => 'PILOT-TOKEN'], '/profile' => ['data' => ['id' => 77123, 'banned' => false]]]);
+    $client = Download::client($http, static function (): void {});
+    $api = new PilotApi($client);
+    $api->signIn(42, 'https://debrief.example.com/', 'CODE', 'VERIFIER');
+    same('refused', (new ApiCheck(temporaryStore(), '2027-01-05', 2026))->pilot($client, $api, [1, 2])['state']);
+    same(2, count($http->asked), 'the login and the profile');
+});
 test('the check of the Pilot API says nothing about the person', function () use ($activity, $has): void {
     $list = static fn (array ...$entries): array => ['data' => $entries, 'meta' => ['next_cursor' => null]];
     $pirep = static fn (?int $rate): array => ['id' => 900001, 'booking_id' => 1, 'aircraft_id' => 2, 'departure_id' => 3, 'arrival_id' => 4, 'departure_time' => '2026-07-14T08:12:00+00:00', 'flight_time' => 139, 'credits' => 158, 'distance' => 912, 'landing_rate' => $rate, 'network' => 'VATSIM', 'type' => 'scheduled', 'status' => 'accepted', 'created_at' => '2026-07-14T10:45:00+00:00', 'deleted_at' => null, 'callsign' => 'SECRET1'];
@@ -129,11 +154,12 @@ test('the check of the Pilot API says nothing about the person', function () use
     $client = Download::client($http, static function (): void {});
     $api = new PilotApi($client);
     $api->signIn(42, 'https://debrief.example.com/', 'CODE', 'VERIFIER');
-    $answer = (new ApiCheck($store, '2027-01-05', 2026))->pilot($client, $api);
+    $answer = (new ApiCheck($store, '2027-01-05', 2026))->pilot($client, $api, [77123]);
     same('fine', $answer['state'], $answer['report']);
     $has($answer['report'], 'GET /pireps', 'landing_rate: 2 negative, 1 zero, 0 positive, 1 empty', 'status: accepted', 'network: VATSIM', 'type: scheduled', 'Event: 1 with progress', 'Tour: 1 without', 'details[].departure.airport_id', 'status: completed');
     yes(!preg_match('/SECRET|TOKEN|77123|900001|139|912|142|2026-07|180|5000/', $answer['report']), $answer['report']);
     yes(!preg_match('/SECRET|TOKEN|77123/', json_encode($store->read('api-shape'))), 'something personal was saved');
+    yes(count($http->asked) <= 20, count($http->asked) . ' requests');
 });
 test('a change in the files of vAMSYS is noticed', function (): void {
     $file = static function (array $badge): array {

@@ -163,7 +163,13 @@ test('no script or style loads anything from another site', () => {
   for (const folder of ['js', 'css', 'slides']) {
     const url = new URL(`../../public/assets/${folder}/`, import.meta.url);
     for (const file of readdirSync(url)) {
-      const text = readFileSync(new URL(file, url), 'utf8').replaceAll('http://www.w3.org/2000/svg', '').replace('https://www.naturalearthdata.com/', '').replace(/https:\/\/(debrief\.)?example\.com\b/g, '');
+      let source = readFileSync(new URL(file, url), 'utf8');
+      if (file === 'debug.js') {
+        // A link that staff may open themselves. Nothing is loaded from there.
+        assert.deepEqual(source.match(/.{6}ISSUES\b/g), ['const ISSUES', 'href: ISSUES']);
+        source = source.replace("const ISSUES = 'https://github.com/DarrianCZE/vAMSYS-Debrief/issues/new';", '');
+      }
+      const text = source.replaceAll('http://www.w3.org/2000/svg', '').replace('https://www.naturalearthdata.com/', '').replace(/https:\/\/(debrief\.)?example\.com\b/g, '');
       assert.ok(!/https?:\/\/(?!\.)[a-z]/.test(text.replace(/placeholder: '[^']*'/g, '')), file);
       if (folder === 'css') assert.ok(!/#a11212|\bred\b/i.test(text), `${file}: errors have a symbol, not a red text`);
       assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\beval\(|localStorage|indexedDB|document\.cookie/.test(text), file);

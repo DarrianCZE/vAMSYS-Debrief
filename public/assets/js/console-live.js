@@ -2,7 +2,8 @@
 import { ApiError, ask, tryAddresses } from './api.js';
 import { createConsole } from './console.js';
 import { pageData } from './dom.js';
-import { goToLogin } from './login.js';
+import { drawLinkPicture } from './link-picture.js';
+import { forget, goToLogin, recall } from './login.js';
 import { loadModules } from './slides.js';
 
 const data = pageData();
@@ -43,6 +44,14 @@ async function privateFiles() {
 async function prepareCode() {
   if ((await privateFiles()) !== 'fine') return false;
   return Boolean((await ask(api, { action: 'prepare-code' }).catch(() => ({}))).ok);
+}
+
+/** Draws the picture for links again if the look, its text or the year has changed. Nobody has to wait for it, and without it there is only the text. */
+async function refreshLink() {
+  const { wanted } = await act('link');
+  if (!wanted) return;
+  const picture = await drawLinkPicture(wanted).catch(() => null);
+  if (picture) await act('link-picture', { key: wanted.key, picture: await base64(picture) });
 }
 
 const pause = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
@@ -116,11 +125,14 @@ const server = {
   },
   async turn(on) {
     if (on) await privateFiles();
-    return act('turn', { on });
+    const answer = await act('turn', { on });
+    refreshLink(); // the year may be a new one
+    return answer;
   },
   async save(section, values) {
     const answer = await act('save', { section, values });
     if (answer.texts) data.texts = answer.texts;
+    if (answer.ok) refreshLink();
     return Boolean(answer.ok);
   },
   /** With a setup code, but without a login. */
@@ -136,7 +148,9 @@ const server = {
     }
     delete look.files;
     const { name, primary, secondary } = look;
-    return Boolean((await act('look', { name: name.trim(), primary, secondary })).ok);
+    const { ok } = await act('look', { name: name.trim(), primary, secondary });
+    if (ok) refreshLink();
+    return Boolean(ok);
   },
   async securityCheck() {
     await privateFiles();
@@ -163,14 +177,33 @@ const server = {
     await goToLogin(answer.login, { kind: 'staff', ticket: answer.ticket });
     return new Promise(() => {});
   },
+  async checkAirline() { return act('check-airline'); },
+  /** Leaves for the login. What was found out about the airline data waits in this browser until the way back. */
+  async loginForCheck(airline) {
+    const answer = await act('check-ticket');
+    if (answer.login) {
+      await goToLogin(answer.login, { kind: 'check', ticket: answer.ticket, airline });
+      return new Promise(() => {});
+    }
+    return { state: answer.error === 'on' ? 'on' : 'silent' };
+  },
+  async checkOwn({ code, verifier, ticket }) { return act('check-own', { code, verifier, ticket }); },
+
   async signOut() { await act('sign-out'); },
 };
 
 if (inside) data.story.slides = await loadModules(data.story.slides, data.ownSlides, '../');
 const view = createConsole(app, { server, data });
-if (inside) view.showOverview({ focus: false });
+// Back from the login for the check of the vAMSYS API. What it left in the browser's memory is deleted before anything else.
+const back = recall()?.kind === 'check' ? recall() : null;
+if (back) forget();
+if (inside && back && !back.state) {
+  history.pushState({ console: 'debug' }, '');
+  view.showSection('debug', { back });
+} else if (inside) view.showOverview({ focus: false });
 else if (location.hash === '#code') view.showRecover();
 else view.showLogin(null, { focus: false });
 // The first look at the private files happens once the page is there, because it can take a few seconds.
 if (inside && !data.checked) view.checkSecurity();
 if (inside) view.beginUpdates();
+if (inside) refreshLink();

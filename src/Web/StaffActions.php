@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Debrief\Web;
 
+use Debrief\Check\ApiCheck;
 use Debrief\Config\Editor;
-use Debrief\Look\{Logo, Look};
+use Debrief\Look\{LinkPicture, Logo, Look};
 use Debrief\Names\{ActivitiesFile, Download};
 use Debrief\Setup\{Checks, SetupCode};
 use Debrief\Vamsys\{Client, CurlHttp, CurlPictures, Failure, Http, PilotApi, Pictures};
@@ -19,11 +20,11 @@ final readonly class StaffActions
 
     // --- Before the login ---------------------------------------------------------------------------
 
-    /** @return array<string, mixed> */
-    public function ticket(string $kind): array
+    /** @param string $scope the permissions this login asks for @return array<string, mixed> */
+    public function ticket(string $kind, string $scope = 'identity:basic pilot:read'): array
     {
         $ticket = (new Logins($this->app->store))->ticket($kind, $this->app->now);
-        return $ticket === null ? ['error' => 'busy'] : ['ticket' => $ticket, 'login' => PilotPage::login($this->app, 'identity:basic pilot:read')];
+        return $ticket === null ? ['error' => 'busy'] : ['ticket' => $ticket, 'login' => PilotPage::login($this->app, $scope)];
     }
 
     /**
@@ -186,6 +187,19 @@ final readonly class StaffActions
         return ['address' => "../api/asset.php?logo=$area&v=$print"];
     }
 
+    /** What the picture for links has to show, if the saved one is out of date. The browser of a staff member draws it. @return array<string, mixed> */
+    public function link(): array
+    {
+        return ['wanted' => (new LinkPicture($this->app))->wanted()];
+    }
+
+    /** @return array<string, mixed> */
+    public function linkPicture(mixed $key, mixed $picture): array
+    {
+        $bytes = is_string($picture) ? base64_decode($picture, true) : false;
+        return ['ok' => is_string($key) && is_string($bytes) && (new LinkPicture($this->app))->save($key, $bytes)];
+    }
+
     // --- Updates -------------------------------------------------------------------------------------------
 
     /** @return array<string, mixed> */
@@ -267,6 +281,52 @@ final readonly class StaffActions
         // If the totals are still missing, the secret is needed once more, so don't offer to remove it.
         $airline = $app->airline();
         return $answer + ['activityList' => ActivitiesFile::forConsole($app->store, $app->year()), 'airline' => ['state' => $airline['state'] === 'figures' ? 'figures' : ($app->secret()->inFile() ? null : 'done')] + $airline];
+    }
+
+    // --- Check of the vAMSYS API ----------------------------------------------------------------------------
+
+    /** Pilots need the requests while Debrief is on. @return array<string, mixed> */
+    public function checkAirline(): array
+    {
+        $app = $this->app;
+        if ($app->opening()->on) {
+            return ['state' => 'on'];
+        }
+        $pair = $app->secret()->reveal();
+        if ($pair === null) {
+            return ['state' => 'no_secret'];
+        }
+        Api::allowTime(90);
+        return (new ApiCheck($app->store, $app->today(), $app->year()))->operations(Download::client($this->http, $this->report(...)), ...$pair);
+    }
+
+    /** @return array<string, mixed> */
+    public function checkTicket(): array
+    {
+        return $this->app->opening()->on ? ['error' => 'on'] : $this->ticket('check', 'identity:basic flights:read activities:read pilot:read');
+    }
+
+    /** With the staff member's own login. Nothing of it is saved, and only the form of their data is in the answer. @return array<string, mixed> */
+    public function checkOwn(#[\SensitiveParameter] array $ask): array
+    {
+        $app = $this->app;
+        $code = Api::text($ask['code'] ?? null, '/^[\x21-\x7e]{1,4096}$/');
+        $verifier = Api::text($ask['verifier'] ?? null, '/^[A-Za-z0-9\-._~]{43,128}$/');
+        if (!(new Logins($app->store))->accept($ask['ticket'] ?? null, 'check', $app->now)) {
+            return ['state' => 'refused'];
+        }
+        if ($app->opening()->on) {
+            return ['state' => 'on'];
+        }
+        Api::allowTime(90);
+        $client = Download::client($this->http, $this->report(...));
+        $api = new PilotApi($client);
+        try {
+            $api->signIn($app->get('vamsys.pilot_client_id'), $app->get('vamsys.redirect_uri'), $code, $verifier);
+        } catch (Failure $failure) {
+            return ['state' => $failure->reason === 'busy' ? 'silent' : 'refused'];
+        }
+        return (new ApiCheck($app->store, $app->today(), $app->year()))->pilot($client, $api, $app->get('staff'));
     }
 
     /** @return array{int, string} */

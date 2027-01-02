@@ -101,6 +101,10 @@ if ($operations) {
     if ($short === '/statistics/general') {
         $answer(200, ['data' => ['pilots' => ['current' => $plan['pilots'] ?? 77, 'registrations' => 4321]]]);
     }
+    if ($short === '/activities') {
+        $year = (int) date('Y') - 1;
+        $pages(array_map(static fn (int $id, string $type): array => ['id' => $id, 'type' => $type, 'name' => 'SECRET ACTIVITY', 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'image' => null] + ($plan['activity'] ?? []), [301, 101, 999], ['FocusAirport', 'Tour', 'PersonalRoster']));
+    }
     if (preg_match('~^/activities/[a-z-]+$~', $short)) {
         $year = (int) date('Y') - 1;
         $pages($short !== '/activities/focus-airports' ? [] : [['id' => 301, 'type' => 'FocusAirport', 'name' => 'Focus on Northport', 'airport_id' => 502, 'start' => "$year-01-01T00:00:00+00:00", 'end' => "$year-12-31T23:59:59+00:00", 'restrictions' => ['networks' => null], 'registration_required' => false, 'image' => "http://$_SERVER[HTTP_HOST]/pictures/focus.png", 'description' => 'EXTRA-FIELD']]);

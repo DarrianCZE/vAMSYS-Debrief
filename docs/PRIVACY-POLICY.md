@@ -47,6 +47,7 @@ What Debrief loads depends on the slides that are on. The consent screen changes
 | **You and the airline** | Nothing more about the pilot | "**Comparison:** We compare your number of flights, flight time, distance and average landing rate with the totals of our whole airline. We don't use or show the data of any other single pilot." With **Passengers** or **Cargo**, add "passengers" or "cargo" to this list |
 | **Online networks** | Nothing more: the network is part of each flight | Optional: add "online network" to the examples of flight data |
 | A slide of your own in `custom/slides/` | Whatever it asks for | Describe that data, and have the slide checked first |
+| **Debug tools,** if your staff check their own data there | Nothing from pilots. From that staff member, for a few seconds: name, email address, profile, flights, bookings, badges, registrations, personal rosters and activity progress | Optional, at the end of "Staff access": "Staff can also agree to a check of the connection to vAMSYS. It loads their own data for a few seconds, looks only at its form, and stores none of it." |
 
 The airport names, aircraft types, registrations, activities and airline-wide totals that staff download aren't about single people, so the policy doesn't need to mention them.
 

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use Debrief\Consent\ConsentText;
 use Debrief\Demo\DemoPilots;
+use Debrief\Look\LinkPicture;
 use Debrief\Slides\Registry;
 use Debrief\Text\Texts;
 use Debrief\Web\{App, Page, PilotPage, Setup};
@@ -36,7 +37,7 @@ if (!$setup->demo) {
         + ($phase === 'open' ? PilotPage::consent($app) : []);
     $title = Page::title($broken ? 'Debrief' : $app->get('app.title'), $data['year'], $app->look->name);
     $styles = ['base', 'stage', 'save', ...($returning ? ['ui', 'setup-page', 'console'] : [])];
-    Page::render($title, $data['language'], '', $styles, 'start', $data, '<div class="app" id="app"></div>');
+    Page::render($title, $data['language'], '', $styles, 'start', $data, '<div class="app" id="app"></div>', $broken || $returning ? [] : (new LinkPicture($app))->tags());
     exit;
 }
 

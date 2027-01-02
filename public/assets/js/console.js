@@ -397,6 +397,7 @@ export function createConsole(root, { server, data }) {
     page = { id, dirty };
     const api = {
       draft, options, server, go, inFile, on: data.on, year: data.year, activityList: data.activityList ?? null, settings: data.settings, texts: data.texts, standardTitles: data.standardTitles, languages: data.languages, timezones: data.timezones,
+      hasSecret: data.secret?.saved != null, apiChecked: data.apiChecked ?? null, rememberCheck(day) { data.apiChecked = day; }, today: data.today,
       locked: Boolean(wholeInFile || (section.lock && data.on)), protectedOpen: server.protectedOpen(), protectedPaths: SECTIONS.protected.paths,
       changed() { options.dirty = false; bar.show(dirty() ? 'dirty' : null); preview?.changed(); },
       show: (slide, more) => preview?.show(slide, more),

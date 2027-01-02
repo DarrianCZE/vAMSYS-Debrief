@@ -1,9 +1,14 @@
 // A staff or setup login that comes back to the start page. Everything else of the console is in console-live.js.
 import { ApiError, ask } from './api.js';
 import { createConsole } from './console.js';
-import { goToLogin } from './login.js';
+import { goToLogin, remember } from './login.js';
 
 export async function finish(back, data) {
+  if (back.kind === 'check') {
+    // The console goes on with the check. It takes this out of the browser's memory at once.
+    remember(back);
+    return location.replace('staff/');
+  }
   if (back.kind === 'setup') {
     // The setup shows what happened. It knows the owner from its own session, and its page has the token for it.
     const page = new DOMParser().parseFromString(await (await fetch('setup/', { cache: 'no-store' })).text(), 'text/html');

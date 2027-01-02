@@ -73,6 +73,14 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - Calls that fail are in the report, and the others go on
 - The fields Debrief needs are compared with the files in `docs/vendor/`. Without these files, the test is listed as skipped
 - Registrations and logbooks, which name pilots, can't be asked for
+- If other tools have used up the requests, no problem is reported and nothing is remembered
+- In the console: the whole check with both logins, each step skipped, no secret, a refused one, a refused login, somebody else's account, a busy vAMSYS, and Debrief on. Somebody who isn't on the staff list has only their profile read
+- Nothing stays in `sessionStorage`, each part needs at most 20 requests, and "back" leads to the overview
+
+**Links in other apps**
+- Title, text and whole addresses, with and without a picture; the VA name is text; nothing without a name
+- The picture is drawn again after a change of the look, and an old one is never shown
+- A wrong key, another size and a file that is no picture are refused
 
 **The bars of the browser**
 - On a phone, they have the colour of the first row of pixels on every slide, screen, and page of the console and the setup, in several colour pairs; around the card on a large screen, they are grey
@@ -301,7 +309,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [ ] Test with a pilot whose hours were transferred from another VA
 - [x] Look at the bar with the time and battery in Brave on iPhone (2 January 2027: it has the colour of the page)
 - [ ] The same in Safari, and on Android in Chrome and Firefox, while the slides change
-- [ ] Run `php tools/api-check.php` on your own computer, and use the report to answer question 17 in VAMSYS-API.md
+- [ ] Run the check under "Debug tools" in the live version, with both parts, and use the report to answer question 17 in VAMSYS-API.md
+- [ ] Post a link to Debrief in Discord and another app. Do the picture and the text appear? A firewall of the host could block these apps
 - [x] Run `php tools/airline-check.php` on your own computer, and compare one day with Orwell (2 January 2027: landing rate, distance, flight time, passengers and cargo fit)
 - [ ] Switch on "All activities" in the live version, download the airline data, and compare the numbers and the highlight with your own activities in vAMSYS. Do the banners appear, and how long does the download take?
 - [ ] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the five lines. Is the longer flight time believable?

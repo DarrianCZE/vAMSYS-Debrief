@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Debrief\Web;
 
+use Debrief\Check\ApiCheck;
 use Debrief\Config\Defaults;
 use Debrief\Demo\{DemoPilots, DemoStory};
 use Debrief\Names\ActivitiesFile;
@@ -42,6 +43,7 @@ final class ConsolePage
             'activityList' => ActivitiesFile::forConsole($app->store, $app->year()),
             'secret' => $app->secret()->status(),
             'version' => $app->updater()->status($app->get('app.updates')),
+            'apiChecked' => ApiCheck::last($app->store),
             'canDrawLogos' => \Debrief\Look\Logo::canDraw(),
         ] + self::settings($app->config->values, $app->config->inFile, $app->year());
     }

@@ -18,7 +18,7 @@ export function recall() {
 /**
  * Leaves for vAMSYS.
  * @param login  { address, client_id, redirect_uri, scope } from our server
- * @param values what is needed afterwards: kind (pilot, staff or setup), ticket, consent
+ * @param values what is needed afterwards: kind (pilot, staff, setup or check), ticket, consent
  */
 export async function goToLogin(login, values) {
   const state = random();

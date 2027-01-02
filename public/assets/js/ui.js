@@ -42,10 +42,10 @@ export const button = (label, onclick, { look = 'line', ...props } = {}) =>
 export const setUsable = (element, usable) => (usable ? element.removeAttribute('aria-disabled') : element.setAttribute('aria-disabled', 'true'));
 
 /**
- * Shows "Saved!" on a button for a moment.
+ * Shows "Saved!" on a button for a moment, or another word.
  * "back" brings the old label back at once, for example after the next change. "live" belongs somewhere near the button.
  */
-export function createSaved(element) {
+export function createSaved(element, done = 'Saved!', said = 'Saved.') {
   const label = element.textContent;
   const live = h('span', { class: 'sr-only', role: 'status' });
   let timer;
@@ -61,8 +61,8 @@ export function createSaved(element) {
     show() {
       back();
       element.style.minWidth = `${element.offsetWidth}px`; // so that nothing beside it moves
-      element.textContent = 'Saved!';
-      live.textContent = 'Saved.';
+      element.textContent = done;
+      live.textContent = said;
       timer = setTimeout(back, 4000);
     },
   };

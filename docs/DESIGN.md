@@ -76,6 +76,8 @@ Stream progress to the browser as newline-delimited JSON, so the loading screen 
 | Data | Where | Until |
 |---|---|---|
 | `state`, PKCE verifier and queue ticket | `sessionStorage` (the only exception) | The callback has read them, or the pilot leaves the queue |
+| The same for a staff member's check of the vAMSYS API, with what was found out about the airline data, and for a moment the code of the login. Nothing about the person | `sessionStorage` of the staff member's browser | The console has read it, right after the login |
+| Picture for links: the VA's name or logo, its colours and the year | `var/link-picture.php` on the server | The console draws a new one; contains no pilot data |
 | Queue: random ticket numbers, times and status; also the last remaining request count and when it was seen | `var/` on the server | The visit is done, or the ticket expires within minutes; contains no pilot data |
 | Access token, raw API responses | PHP process memory | The request ends |
 | Operations API token | PHP process memory of one download step | The step ends. Each step gets a new token |
@@ -177,7 +179,7 @@ Only these may be called, and nothing else on the internet.
 
 | Call | Count |
 |---|---|
-| With the Operations API client: a token, one page each of airports, fleets and aircraft, and two for the totals | 6 |
+| With the Operations API client: a token, one page each of airports and fleets, the aircraft of up to 3 fleets, and two for the totals | up to 8 |
 | `GET /activities` and the lists of its seven types, with past ones | 8, and up to 4 more pages |
 | With the staff member's own login: a token, name, profile, and one page each of PIREPs, bookings, badges, `GET /activities/registrations` and `GET /rosters/personal` | 8 |
 | `GET /activities/{id}/progress` | up to 12 |
@@ -235,7 +237,15 @@ vAMSYS marks most of its API as experimental, so it can change at any time. Thre
 
 For the next comparison, `var/api-shape.php` keeps the names and types of the fields, the day, and the IDs and kinds of up to 12 past activities.
 
-The part for the Operations API can be run with `php tools/api-check.php`. The part with a staff member's login is built, too, but can't be started yet: both will be in the console under "Debug tools", which waits for its design.
+**In the console,** both parts are under "Debug tools", one after the other, and each can be skipped:
+
+1. **Airline data,** with the saved secret of the Operations API. Without one, staff are sent to the overview, or go on with step 2.
+2. **Your own data,** with the staff member's own login, after they agreed to what is loaded. First only the profile is read. Nothing else is loaded if that person isn't on the staff list. The login asks for `identity:basic flights:read activities:read pilot:read`.
+3. **One answer:** everything is there, something is new, or something is missing, with up to 5 findings and the whole report. The report can be copied. Staff are asked to open an issue on GitHub with it (owner's decision). Issues are public, which is fine for this report.
+
+- **Only while Debrief is off** (owner's decision): the check needs up to 40 of the 100 requests a minute. The server refuses it, too.
+- **If vAMSYS answers `429`,** other tools have used up the requests. That says nothing about the API, so the check stops, reports no problem and remembers nothing.
+- The report isn't saved. `php tools/api-check.php` still runs the first part from the command line.
 
 ### Queue
 
@@ -493,7 +503,7 @@ At a separate address, `/staff/`, which isn't linked from the pilot pages.
 
 Everything except the layout, the animations and how statistics are calculated can be set in the browser. Those three stay fixed, so the numbers mean the same at every VA. Two rare settings are only in `config.php`: the PIREP statuses that count, and the expected requests per visit.
 
-**Where.** The everyday rows and the "Version" row are on the first page of the console. The settings are eight sections of their own: Slides, Activities, Titles and landing, Messages to pilots, Texts, Language and units, More, and Protected settings. On a desktop they are listed below the main switch, on a phone at the end of the first page.
+**Where.** The everyday rows and the "Version" row are on the first page of the console. The settings are eight sections of their own: Slides, Activities, Titles and landing, Messages to pilots, Texts, Language and units, More, and Protected settings. "Debug tools" comes after them. On a desktop they are listed below the main switch, on a phone at the end of the first page.
 
 - Changing slides can change which data is loaded. Say so before saving when a slide needs bookings or the pilot profile, and remind staff of the privacy policy.
 - Settings that change the consent text (VA name, slides, activities, language, consent texts, privacy policy link) can only be saved while Debrief is off. Otherwise pilots who already agreed would be refused after their login.
@@ -760,6 +770,18 @@ The look of the panel and of the summary is approved. Exact shapes are in [desig
 - File names contain the VA and the year, such as "Example Virtual Debrief 2026" and "Example Virtual Debrief 2026 - All Slides", but never the pilot's name.
 - All of them are made in the browser only: nothing is sent, no libraries, and the same Content-Security-Policy.
 
+### Link preview
+
+![The picture with a name, a logo, other colours and a very long name, and how other apps may show it](design/link-preview.png)
+
+What apps such as Discord show for a link to Debrief (owner's choice of 2 January 2027). Only the page for pilots has it.
+
+- **The text** is the same whether Debrief is open or closed (owner's decision), because these apps keep an old preview for a while: `link.title` and `link.text` in the language file. The VA can change both, and `link.picture`, the line in the picture.
+- **The picture** is 1200 × 630: the title of "All slides in one picture", with the name or logo of the VA, the year and "Your Debrief". It never shows anything about a pilot. A long translation gets smaller, so that it ends before the plane.
+- **The browser of a staff member draws it** (`link-picture.js`), because most apps want a PNG, and our server can't draw with our font. That happens by itself when the console is opened, and after a change of the look, the texts or the main switch. It needs PHP's gd extension, which draws it again, like a logo.
+- **Out of date means not shown.** `LinkPicture.php` compares the name, colours, logos, year and text with the saved picture. If one is different, other apps get only the text until staff open the console again.
+- The addresses in it come from the redirect URI in the settings, never from the request.
+
 ### Setup page, console settings and "Version" row
 
 ![Setup page](design/setup.png)
@@ -825,6 +847,12 @@ In `airline.png`, the bars on white slides have their old colour. `bars.png` bel
 ![Airports, online networks and distance on white, and the busiest month on every background, in several colours](design/bars.png)
 
 Chosen by the owner on 2 January 2027. Before, bars on white slides and the quiet months were a mix of a VA colour with white or black, which looked like a colour that the airline doesn't have. The rules are in the table of calculated colours below.
+
+### Debug tools
+
+![The check step by step, its answers, no secret, and Debrief on](design/debug-tools.png)
+
+Approved by the owner on 2 January 2027. Every state is in [design/source/](design/source/README.md). While Debrief is on, the page uses the same box with a padlock as the settings, so its text is a little larger than drawn. What is checked is in section 5.
 
 ### Approved as built
 
@@ -959,7 +987,7 @@ The full rules, the checks in the console and the remaining risks are in [SECURI
    1. The "Version" row and its dialogs, from their approved design, with every state in demo mode. *Built, and seen by the owner.*
    2. Updates, rollbacks and the release script, tested only with a fake GitHub and throwaway keys. *Built.* The first release is 0.9.0, for the owner's live test.
    3. Fix what the live test shows, and complete the tests in TESTING.md. *The tests were compared with TESTING.md on 2 January 2027, and the missing ones were added.*
-   4. Two things that still wait for a design: the console page "Debug tools" for the check of the vAMSYS API, and the picture and text that other apps show for a link to Debrief.
+   4. The console page "Debug tools" for the check of the vAMSYS API, and the picture and text that other apps show for a link to Debrief, from their approved designs. *Built.*
    5. Then have the finished code reviewed separately, as described in SECURITY.md.
 5. **Release.** Installation guide for VA owners (*written, in the [README](../README.md#installation)*), final check of GDPR.md against the finished app, version 1.0. Only the owner signs and publishes it, as described in [RELEASING.md](RELEASING.md).
 

@@ -1,5 +1,6 @@
 // The eight settings sections of the staff console. Each one edits a draft; console.js saves it.
 import { activitiesSection } from './activities.js';
+import { debugSection } from './debug.js';
 import { h } from './dom.js';
 import { slideName } from './preview.js';
 import { createRows } from './rows.js';
@@ -394,6 +395,8 @@ export const SECTIONS = {
       ] };
     },
   },
+
+  debug: debugSection,
 };
 
 /** The protected settings after a setup code was entered. */

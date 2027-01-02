@@ -20,9 +20,9 @@ final class ApiCheck
     /** So many activities are tried to see whether their progress is still there. */
     private const SAMPLE = 12;
 
-    /** @var list<string> */
+    /** @var list<array{string, string}> the call, and what is wrong */
     private array $problems = [];
-    /** @var list<string> */
+    /** @var list<array{string, string}> */
     private array $changes = [];
     /** @var list<string> */
     private array $calls = [];
@@ -34,7 +34,7 @@ final class ApiCheck
     {
     }
 
-    /** @return array{state: string, report: string} fine, changed, problem, refused or silent */
+    /** @return array<string, mixed> state: fine, changed, problem, refused or silent. See finish() and stopped() */
     public function operations(Client $client, int $id, #[\SensitiveParameter] string $secret): array
     {
         try {
@@ -46,8 +46,10 @@ final class ApiCheck
                 + array_combine(['/statistics/airline', '/statistics/general'], $client->send(array_values(FiguresFile::requests($this->year, $token))))
                 + $client->send(array_combine($lists, array_map(static fn (string $call): Request => $ask($call, $past), $lists)));
             // Some fleets have no aircraft, so look into a few.
-            $fleets = array_slice(array_filter(array_column(self::entries($answers['/fleet']) ?? [], 'id'), 'is_int'), 0, 4);
-            foreach ($fleets === [] ? [] : $client->send(array_map(static fn (int $id): Request => $ask("/fleet/$id/aircraft"), $fleets)) as $answer) {
+            $fleets = array_slice(array_filter(array_column(self::entries($answers['/fleet']) ?? [], 'id'), 'is_int'), 0, 3);
+            $aircraft = $fleets === [] ? [] : $client->send(array_map(static fn (int $id): Request => $ask("/fleet/$id/aircraft"), $fleets));
+            self::notBusy([...array_values($answers), ...$aircraft]);
+            foreach ($aircraft as $answer) {
                 if (!isset($answers['/fleet/{fleet_id}/aircraft']) || (self::entries($answer) ?? []) !== []) {
                     $answers['/fleet/{fleet_id}/aircraft'] = $answer;
                 }
@@ -56,6 +58,7 @@ final class ApiCheck
             $next = $answers['/activities']->json()['meta']['next_cursor'] ?? null;
             for ($page = 1; $page < self::PAGES && is_string($next) && $next !== ''; $page++) {
                 [$answer] = $client->send([$ask('/activities', $past + ['page[cursor]' => $next])]);
+                self::notBusy([$answer]);
                 $activities = [...$activities, ...(self::entries($answer) ?? [])];
                 $next = $answer->json()['meta']['next_cursor'] ?? null;
             }
@@ -78,17 +81,28 @@ final class ApiCheck
         return $this->finish('operations', $facts, ['activities' => $sample]);
     }
 
-    /** With the login of a staff member. What is loaded is theirs, and only its shape leaves this class. @return array{state: string, report: string} */
-    public function pilot(Client $client, PilotApi $api): array
+    /**
+     * With the login of a staff member. What is loaded is theirs, and only its shape leaves this class.
+     *
+     * @param list<int> $staff nothing else is loaded for anybody who isn't on this list
+     * @return array<string, mixed> like operations()
+     */
+    public function pilot(Client $client, PilotApi $api, array $staff): array
     {
-        $calls = ['/user', '/profile', '/pireps', '/bookings', '/badges', '/activities/registrations', '/rosters/personal'];
+        $calls = ['/user', '/pireps', '/bookings', '/badges', '/activities/registrations', '/rosters/personal'];
         $page = ['page[size]' => 100];
         try {
-            $answers = $api->get(array_combine($calls, $calls), ['/pireps' => $page, '/bookings' => $page + ['filter[status]' => 'completed'], '/badges' => $page, '/activities/registrations' => $page, '/rosters/personal' => $page]);
+            $profile = $api->get(['/profile' => '/profile']);
+            self::notBusy($profile);
+            if (!in_array(self::entries($profile['/profile'])[0]['id'] ?? null, $staff, true)) {
+                throw new Failure('no_pilot');
+            }
+            $answers = $profile + $api->get(array_combine($calls, $calls), ['/pireps' => $page, '/bookings' => $page + ['filter[status]' => 'completed'], '/badges' => $page, '/activities/registrations' => $page, '/rosters/personal' => $page]);
             $types = array_filter((array) ($this->store->read(self::FILE)['activities'] ?? []), 'is_string');
             $own = array_filter(array_column(self::entries($answers['/activities/registrations']) ?? [], 'activity_id'), 'is_int');
             $ids = array_slice(array_values(array_unique([...array_slice($own, 0, intdiv(self::SAMPLE, 2)), ...array_keys($types)])), 0, self::SAMPLE);
             $progress = $ids === [] ? [] : $api->get(array_combine($ids, array_map(static fn (int $id): string => "/activities/$id/progress", $ids)));
+            self::notBusy($answers + $progress);
         } catch (Failure $failure) {
             return $this->stopped('pilot', $failure);
         }
@@ -117,6 +131,16 @@ final class ApiCheck
         return $this->finish('pilot', $facts);
     }
 
+    /** If other tools have used up the requests, that says nothing about the API. @param array<array-key, Response> $answers */
+    private static function notBusy(array $answers): void
+    {
+        foreach ($answers as $answer) {
+            if ($answer->status === 429) {
+                throw new Failure('busy');
+            }
+        }
+    }
+
     /** @return list<array<string, mixed>>|null null if this is no usable answer. One object counts as a list of one */
     private static function entries(Response $answer): ?array
     {
@@ -130,12 +154,13 @@ final class ApiCheck
         $entries ??= $answer === null ? null : self::entries($answer);
         if ($entries === null) {
             $why = $answer->status === 0 ? 'no answer' : ($answer->status !== 200 ? "HTTP $answer->status" : 'no JSON, or without "data"');
-            $this->problems[] = "GET $call: $why";
+            $this->problems[] = [$call, $why];
+            $this->shapes[$call] ??= $this->store->read(self::FILE)[$api][$call] ?? [];
             return;
         }
         $shape = Shape::of($entries);
         $old = $this->store->read(self::FILE)[$api][$call] ?? [];
-        $name = static fn (string $line): string => "GET $call: $line";
+        $name = static fn (string $line): array => [$call, $line];
         $this->problems = [...$this->problems, ...array_map($name, Shape::problems($shape, Expected::NEEDS[$api][$call] ?? []))];
         $this->changes = [...$this->changes, ...array_map($name, Shape::changes($old, $shape))];
         $this->shapes[$call] = Shape::remember($old, $shape);
@@ -204,7 +229,7 @@ final class ApiCheck
         return is_string($entry[$field] ?? null) && $entry[$field] !== '' ? $entry[$field] : null;
     }
 
-    /** @return array{state: string, report: string} */
+    /** @return array<string, mixed> refused or silent, and a report that says so */
     private function stopped(string $api, Failure $failure): array
     {
         $refused = in_array($failure->reason, ['refused', 'expired', 'client', 'banned', 'no_pilot'], true);
@@ -214,13 +239,13 @@ final class ApiCheck
     /**
      * @param list<string> $facts
      * @param array<string, mixed> $keep also saved for the next check
-     * @return array{state: string, report: string}
+     * @return array<string, mixed> state, report, and for the console: problems and changes as [call, text], lists: how many calls were looked at, and since: the day of the last check or null
      */
     private function finish(string $api, array $facts, array $keep = []): array
     {
         $saved = $this->store->read(self::FILE) ?? [];
         $last = is_string($saved['checked'][$api] ?? null) ? $saved['checked'][$api] : null;
-        $list = static fn (array $lines): array => array_map(static fn (string $line): string => "- $line", $lines);
+        $list = static fn (array $lines): array => array_map(static fn (array $line): string => "- GET $line[0]: $line[1]", $lines);
         $report = [
             ...$this->head($api),
             'PROBLEMS', ...($this->problems === [] ? ['Everything Debrief needs is there.'] : $list($this->problems)), '',
@@ -230,7 +255,17 @@ final class ApiCheck
         ];
         unset($saved['format']);
         $this->store->write(self::FILE, $keep + ['checked' => [$api => $this->today] + ($saved['checked'] ?? []), $api => $this->shapes + ($saved[$api] ?? [])] + $saved);
-        return ['state' => $this->problems !== [] ? 'problem' : ($this->changes !== [] ? 'changed' : 'fine'), 'report' => implode("\n", $report)];
+        return [
+            'state' => $this->problems !== [] ? 'problem' : ($this->changes !== [] ? 'changed' : 'fine'), 'report' => implode("\n", $report),
+            'problems' => $this->problems, 'changes' => $this->changes, 'lists' => count($this->shapes), 'since' => $last,
+        ];
+    }
+
+    /** The day of the last check, or null */
+    public static function last(Store $store): ?string
+    {
+        $days = array_filter((array) ($store->read(self::FILE)['checked'] ?? []), 'is_string');
+        return $days === [] ? null : max($days);
     }
 
     /** @return list<string> */

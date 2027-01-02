@@ -48,8 +48,9 @@ final class Page
      * @param string $root the way from this page to public/, such as "../"
      * @param array<string, mixed> $data read by the script, never executed
      * @param list<string> $styles
+     * @param array<string, string> $link what other apps show for a link to this page, such as "og:title"
      */
-    public static function render(string $title, string $language, string $root, array $styles, string $script, array $data, string $body): void
+    public static function render(string $title, string $language, string $root, array $styles, string $script, array $data, string $body, array $link = []): void
     {
         $e = self::e(...);
         $assets = $root . DEBRIEF_ASSETS;
@@ -61,6 +62,9 @@ final class Page
             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
             . "$bar<meta name=\"robots\" content=\"noindex\">\n<title>{$e($title)}</title>\n"
             . "<link rel=\"icon\" href=\"{$e($assets)}/icon.svg\" type=\"image/svg+xml\">\n";
+        foreach ($link as $name => $content) {
+            echo '<meta ' . (str_starts_with($name, 'og:') ? 'property' : 'name') . "=\"{$e($name)}\" content=\"{$e($content)}\">\n";
+        }
         foreach ($styles as $style) {
             echo "<link rel=\"stylesheet\" href=\"{$e($assets)}/css/{$e($style)}.css\">\n";
         }

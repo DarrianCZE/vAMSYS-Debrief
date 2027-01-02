@@ -17,7 +17,7 @@ export function stillPage({ data, module }, tone, ctx, still = true) {
 }
 
 /** Puts something where the browser lays it out, but nobody sees it. Returns the way to remove it. */
-async function layOut(content) {
+export async function layOut(content) {
   document.querySelector('.press')?.remove();
   const host = h('div', { class: 'press', 'aria-hidden': 'true', inert: true }, content);
   document.body.append(host);
@@ -30,7 +30,7 @@ async function layOut(content) {
   return () => host.remove();
 }
 
-async function png(canvas) {
+export async function png(canvas) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   canvas.width = canvas.height = 0; // phones have little memory for pictures, and would keep this one for a while
   return blob ?? Promise.reject(new Error('no picture'));

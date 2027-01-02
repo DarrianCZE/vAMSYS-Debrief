@@ -99,6 +99,8 @@ function createServer(d) {
       }
       return { state: 'done', airports: 214, aircraft: 63, downloaded: d.today, progress: null };
     },
+    async checkAirline() { await wait(1500); return CHECK.airline; },
+    async loginForCheck() { await wait(1500); return CHECK.own; },
     async login() { await wait(900); ends = Date.now() + HALF_HOUR; return {}; },
     async signOut() {},
     async checkVersion() { await wait(1200); return ['failed', 'checking'].includes(d.version.state) ? upToDate(d.version.installed) : { checked: AT_14 }; },
@@ -126,6 +128,24 @@ const overview = (change, options = {}) => (c, d) => { change?.(d); c.showOvervi
 const section = (id, options = {}, change = null) => (c, d, server) => { change?.(d, server); c.showSection(id, options); };
 const airline = (change, options) => overview((d) => change(d.airline, d.secret), options);
 const noSecret = (d) => { d.secret.saved = null; };
+
+/** Answers of the check of the vAMSYS API, as the server gives them. */
+const HEAD = (part) => `DEBRIEF: CHECK OF THE VAMSYS API\nDebrief 1.2.3, PHP 8.4, ${given.today}\n${part}\n`;
+const checked = (part, count, more = {}) => {
+  const answer = { state: 'fine', problems: [], changes: [], lists: count, since: `${given.year + 1}-01-03`, ...more };
+  const list = (entries, none) => (entries.length ? entries.map(([call, text]) => `- GET ${call}: ${text}`).join('\n') : none);
+  return { ...answer, state: answer.problems.length ? 'problem' : answer.changes.length ? 'changed' : 'fine',
+    report: `${HEAD(part)}\nPROBLEMS\n${list(answer.problems, 'Everything Debrief needs is there.')}\n\nCHANGES\n${list(answer.changes, 'Nothing has changed.')}\n\nFACTS\nActivities: 64, of these in ${given.year}: 41\n   Event: 28, in ${given.year}: 19, without a picture: 2\n\nFIELDS: how many entries have which type\nGET /airports: 100 entries\n   icao: text 100\n   iata: null 12, text 88` };
+};
+const airlineChecked = (more) => checked('Operations API', 13, more);
+const ownChecked = (more) => checked('Pilot API, with the login of a staff member', 8, more);
+const WINGSPAN = ['/fleet', '"wingspan" is new (int).'];
+const NETWORK = ['/pireps', '"network" is missing in 3 of 100 entries.'];
+const CHECK = { airline: airlineChecked({ changes: [WINGSPAN] }), own: ownChecked({ problems: [NETWORK] }) };
+const MANY = { airline: airlineChecked({ problems: [['/airports', 'HTTP 500'], ['/activities/community-challenges', '"registration_requirements_for_participating_teams" is missing in 1234 of 1234 entries.'], ['/statistics/airline', '"pireps.averageLandingRate" is missing.']] }),
+  own: ownChecked({ problems: [['/pireps', '"departure_time" is now text, and Debrief needs time or null.'], ['/bookings', 'no JSON, or without "data"'], ...['id', 'name', 'type', 'start', 'end', 'image', 'status'].map((name) => ['/badges', `"${name}" is missing.`])] }) };
+const debug = (state, change = null) => section('debug', { state }, (d) => { d.apiChecked = `${d.year + 1}-01-03`; change?.(d); });
+const answer = (found) => debug({ show: 'answer', found });
 
 /** Every prepared state: a label and how to get there. */
 const STATES = {
@@ -231,6 +251,25 @@ const STATES = {
   'protected-code': ['Protected settings: entering the code', section('protected', { code: true })],
   'protected-wrong': ['Protected settings: wrong code', section('protected', { code: true, error: 'wrong' })],
   'protected-open': ['Protected settings: open', section('protected', { dirty: true }, (d, server) => server.openProtected())],
+  debug: ['Debug tools: before the check, try all of it', debug(null)],
+  'debug-first': ['Debug tools: never checked before', section('debug')],
+  'debug-running': ['Debug tools: step 1 is running', debug({ show: 'running' })],
+  'debug-own': ['Debug tools: your own login', debug({ show: 'own', found: { airline: CHECK.airline } })],
+  'debug-own-alone': ['Debug tools: your own login, after skipping step 1', debug({ show: 'own' })],
+  'debug-looking': ['Debug tools: back from the login', debug({ show: 'looking', found: { airline: CHECK.airline } })],
+  'debug-no-secret': ['Debug tools: no secret is saved', debug(null, noSecret)],
+  'debug-refused': ['Debug tools: the secret is refused', debug({ show: 'stopped', with: ['refused'] })],
+  'debug-silent': ['Debug tools: no answer', debug({ show: 'stopped', with: ['silent'] })],
+  'debug-login-failed': ['Debug tools: the login didn’t work', debug({ show: 'own', found: { airline: CHECK.airline }, with: ['vAMSYS didn’t confirm your login. Try again, or skip this step.'] })],
+  'debug-on': ['Debug tools: while Debrief is on', debug(null, (d) => { d.on = true; })],
+  'debug-fine': ['Debug tools: everything is fine', answer({ airline: airlineChecked(), own: ownChecked() })],
+  'debug-fine-first': ['Debug tools: the first check', answer({ airline: airlineChecked({ since: null }), own: ownChecked({ since: null }) })],
+  'debug-changed': ['Debug tools: only changes', answer({ airline: CHECK.airline, own: ownChecked({ changes: [['/activities/{id}/progress', '"status" has a new value: finished']] }) })],
+  'debug-problem': ['Debug tools: something is missing', answer(CHECK)],
+  'debug-report': ['Debug tools: the report is open', debug({ show: 'answer', found: CHECK, with: [true] })],
+  'debug-many': ['Debug tools: many problems', answer(MANY)],
+  'debug-skipped': ['Debug tools: your own data skipped', answer({ airline: airlineChecked() })],
+  'debug-skipped-airline': ['Debug tools: the airline data skipped', answer({ own: ownChecked() })],
   login: ['Login', (c) => c.showLogin()],
   'login-refused': ['Login: not on the list', (c) => c.showLogin('refused', { id: 1001 })],
   'login-ended': ['Login: session ended', (c) => c.showLogin('ended')],

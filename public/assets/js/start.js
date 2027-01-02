@@ -127,7 +127,7 @@ async function load({ code, verifier, ticket, consent }) {
 
 async function begin() {
   const back = returnedLogin();
-  if (back && (back.kind === 'staff' || back.kind === 'setup')) return (await import('./returning.js')).finish(back, data);
+  if (back && ['staff', 'setup', 'check'].includes(back.kind)) return (await import('./returning.js')).finish(back, data);
   if (back?.kind === 'pilot') return back.refused ? message('refused') : load(back);
   if (back) return message('error');
 

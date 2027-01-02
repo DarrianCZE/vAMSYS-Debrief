@@ -24,6 +24,7 @@ The approved screens as plain HTML. Open them in a browser to see exact shapes, 
 | [staff-console.html](staff-console.html) | Staff console |
 | [setup/](setup) | Setup page, every step and state |
 | [console/](console) | New settings in the staff console, and the staff login |
+| [link/](link) | The picture that other apps show for a link |
 | [version/](version) | "Version" row, update and going back |
 | [palette.js](palette.js) | Calculates all colours from the VA's two colours |
 
@@ -210,6 +211,13 @@ Chosen by the owner on 2 January 2027. Only the colours are new. The app's own s
 - **On white:** [Airports](bars/airports.html) · [Online networks](bars/networks.html) · [Distance](bars/distance.html). The second and later bars, and the line with a comparison, are `bars-white` with `on-bars-white`. The same goes for Aircraft, Cargo, Passengers and Longest flight.
 - **Busiest month:** [Primary background](bars/month-primary.html) · [Secondary background](bars/month-secondary.html) · [White background](bars/month-white.html). The best month is `best-…` and the others are `months-…` of the background.
 
+### Link preview ([picture](../link-preview.png))
+
+Approved by the owner on 2 January 2027: [With a name](link/name.html) · [With a logo](link/logo.html) · [Very long name](link/long.html) · [Long translation](link/translation.html). 1200 × 630 pixels.
+
+- The name is 44 px, 36 from 25 letters on and 30 from 41 on. A logo is at most 460 × 72.
+- The line below the year is 68 px, or as small as it needs to end before the plane.
+
 ### Saving and sharing ([picture](../saving.png))
 
 - Saved files leave out the progress bar and buttons. Only the summary gets new spacing, to fill the free space.
@@ -268,6 +276,14 @@ Phone and desktop are separate files, but one page in the app. Below 1000 px, us
 **Live preview.** On a desktop it stays visible beside the form. On a phone it opens as a full page from "Show the preview". It shows the slide that belongs to the field in use, and is hidden from screen readers.
 
 **While Debrief is on,** the slides, the activities and the VA name are locked, because they are part of the consent text. Colours and logos stay open.
+
+**Debug tools** ([picture](../debug-tools.png)). Approved by the owner on 2 January 2027. English only.
+
+- **The steps:** [Before the check](console/debug-phone-start.html) · [Running](console/debug-phone-running.html) · [Your own login](console/debug-phone-own.html) · [Back from the login](console/debug-phone-looking.html)
+- **The answer:** [Fine](console/debug-phone-fine.html) · [First check](console/debug-phone-first.html) · [Only changes](console/debug-phone-changed.html) · [Something is missing](console/debug-phone-problem.html) · [Report open](console/debug-phone-report.html) · [Copied](console/debug-phone-copied.html) · [Many problems](console/debug-phone-many.html) · [One part skipped](console/debug-phone-skipped.html)
+- **In the way:** [No secret](console/debug-phone-no-secret.html) · [Secret refused](console/debug-phone-refused.html) · [No answer](console/debug-phone-silent.html) · [Login failed](console/debug-phone-login-failed.html) · [Debrief is on](console/debug-phone-on.html)
+- **Desktop:** [Before](console/debug-desktop-start.html) · [Your own login](console/debug-desktop-own.html) · [Fine](console/debug-desktop-fine.html) · [Only changes](console/debug-desktop-changed.html) · [Something is missing](console/debug-desktop-problem.html) · [Report open](console/debug-desktop-report.html) · [Many problems](console/debug-desktop-many.html) · [No secret](console/debug-desktop-no-secret.html)
+- After every step, the focus moves to the heading of the next one. "Copied" stays for 4 seconds. If the browser doesn't allow copying, the report opens with its text selected.
 
 **Choosing activities** ([picture](../console-activities.png)). Approved by the owner on 2 January 2027. English only.
 

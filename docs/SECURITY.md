@@ -42,6 +42,7 @@ What Debrief protects, how, and which risks remain. Binding for every change, li
 - **The page of a version can't be opened on its own.** Files in `app/` stop at once unless `public/start.php` started them.
 - **Banners of activities come from another server, so they aren't trusted.** Only addresses on `cdn.vamsys.xyz` are asked, over HTTPS, with checked certificates, without redirects or a token, and with limits for time, bytes and pixels. Like a logo, each is drawn again before it is kept, in `var/`.
 - No folder is both public and writable **in normal operation.** Uploaded logos are kept in `var/` and sent by PHP. The only exception is the updater, described below.
+- **The picture for links is drawn by a staff member's browser,** so the server doesn't trust it: only a PNG of exactly 1200 × 630 pixels and at most 1 MB is taken, only for the current look, and it is drawn again before it is kept in `var/`.
 - Files from `custom/` reach the browser only through a PHP script with a fixed list, never by a path from the request. Send SVG files with a Content-Security-Policy that blocks scripts.
 - Files are readable only by the web server's user where the host allows it, written to a temporary name and then swapped in. The only exception is the setup code: if PHP and the owner's FTP login are different users, the owner couldn't open it, so others on the server may read it. On such hosts, all customers share PHP's user anyway.
 - Keep staff sessions in Debrief's own file, not in PHP's session folder, which other customers of the host might be able to read. Save only a hash of the session ID.
@@ -94,6 +95,7 @@ Each check happens before the next step, and nothing is unpacked before 3 to 5 a
 - Staff are recognised by pilot ID, never by name or email.
 - **A test ticket works only for staff.** The ticket alone isn't enough, because it could be passed on. After the login, compare the pilot ID with the staff list again, before loading any flights.
 - **A staff login needs a one-time login ticket** from the server. Pilot tickets and staff login tickets never work in each other's place.
+- **The check under "Debug tools" needs a session and a ticket of its own.** After the login, the start page passes the code to the console through `sessionStorage`, because only the console has the request token. The console deletes it before it does anything else. The code works once, for 60 seconds, and only together with the verifier and the ticket.
 - Every action checks the session, the request token and the origin on the server.
 - Limit staff login attempts for the whole site, because each one uses vAMSYS requests. An attacker could use up this limit and lock staff out, so deleting `var/status.php` on the server must always turn Debrief off.
 - Recommend two-factor login on staff members' vAMSYS accounts if vAMSYS offers it: whoever controls the account controls the console.

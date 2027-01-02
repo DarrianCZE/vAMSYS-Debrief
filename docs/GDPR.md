@@ -58,7 +58,7 @@ The map of the year needs nothing more. It is drawn from the flights the pilot h
 
 The check notices when vAMSYS changes its API. One part uses the airline's client and sees nothing about pilots. The other part uses the login of the staff member who starts it, and loads only their own data: profile, flights, bookings, badges, registrations, rosters and activity progress. That data is in memory for a few seconds, only to look at its form. The report and the file for the next check have names and types of fields, but no value, name or ID of a person.
 
-The staff member must be told what is loaded and agree before the second part starts. It must never be started with a pilot's login.
+The staff member must be told what is loaded and agree before the second part starts. It must never be started with a pilot's login, so the pilot ID is compared with the staff list before anything but the profile is loaded. On the way to the login and back, the staff member's browser keeps what was found out about the airline's data, and nothing about the person.
 
 ## Saved and shared Debriefs
 
