@@ -28,6 +28,15 @@ export function readSteady(file) {
     }
   }
 }
+/** Deletes such a file, with the same patience. */
+function removeSteady(file) {
+  for (let i = 0; ; i++) {
+    try { return rmSync(file, { force: true }); } catch (error) {
+      if (!['EBUSY', 'EPERM', 'EACCES'].includes(error.code) || i >= 100) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
 /** Starts PHP's own web server and waits until it answers. */
 async function runPhp(args, env = {}, path = '', log = null) {
   const port = await freePort();
@@ -105,8 +114,8 @@ export async function serve({ config = null, webRoot = 'public', files = {}, fak
     plan: (values) => writeFileSync(join(notes, 'plan.json'), JSON.stringify(values)),
     /** What the made-up vAMSYS was asked since the last call. */
     asked() {
-      const lines = existsSync(requests) ? readFileSync(requests, 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line)) : [];
-      rmSync(requests, { force: true });
+      const lines = existsSync(requests) ? (readSteady(requests) ?? '').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line)) : [];
+      removeSteady(requests);
       return lines;
     },
     /** A file in var/, without the line of PHP. */
