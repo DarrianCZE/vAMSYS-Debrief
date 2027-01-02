@@ -303,8 +303,8 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Check the top airports, smoothest landing and longest flight by hand (2 January 2027, in the same comparison, together with routes, months, records and the title)
 - [x] Check aircraft types, registrations and activities against the logbook (2 January 2027)
 - [x] Reload: the app asks for a new login (2 January 2027)
-- [ ] Refuse consent: a friendly message appears
-- [ ] Revoke access in vAMSYS, then try again
+- [x] Refuse consent: a friendly message appears (2 January 2027)
+- [x] Revoke access in vAMSYS, then try again (2 January 2027: pilots can do it, and vAMSYS asks for permission again)
 - [ ] Test with a pilot who has many flights; note the time and number of requests
 - [x] Ask for 100 flights per page and note how many come back (100, on 1 January 2027)
 - [ ] Test with a pilot whose hours were transferred from another VA
@@ -319,7 +319,7 @@ Fictional VA and airports. A frequent flyer, a pilot with 2 flights, one with no
 - [x] Note how long the download of the airline data takes with the banners (2 January 2027: one to two minutes)
 - [x] Switch on "You and the airline" in the live version, download the airline data again, and look at the slide and the lines (2 January 2027: recalculated from the list of PIREPs and the airline's totals, and right)
 - [ ] Count requests in the Orwell API log and compare them with the expected requests per visit
-- [ ] Open Debrief in many tabs at once and check the queue, also on a phone with the page in the background
+- [ ] Check the queue, also on a phone with the page in the background. Without many pilots: set "Requests kept free for other tools" to 90, agree in one tab and stop at the page of vAMSYS. It holds the only place for 3 minutes, so every other tab waits
 - [x] Set up a new installation from an empty folder, only in the browser (1 January 2027, on Apache with the `.htaccess` file)
 - [x] Run the check for the landing G-force (1 January 2027: the API doesn't send it)
 - [ ] Turn and zoom the globe on an old phone: it stays smooth, and taps and swipes still change the slide
