@@ -78,7 +78,7 @@
 .number .digit { display: inline-block; transform-origin: 50% 50%; }
 .huge { font-weight: 900; line-height: 0.95; letter-spacing: -0.035em; white-space: pre-line; }
 .lead { margin-top: calc(var(--u) * 12); font-size: max(18px, var(--u) * 32); line-height: 1.1; font-weight: 800; }
-.body > .lead:first-child { margin: 0 0 calc(var(--u) * 10); }
+.body > .lead:first-child, .scene-text > .lead:first-child { margin: 0 0 calc(var(--u) * 10); }
 .lead-sized { max-width: calc(var(--u) * 264); margin-top: calc(var(--u) * 12); line-height: 1.1; font-weight: 800; }
 .sub { font-size: max(16px, var(--u) * 22); line-height: 1.15; font-weight: 800; }
 .note { margin-top: calc(var(--u) * 14); font-size: max(15px, var(--u) * 19); line-height: 1.4; font-weight: 600; }
@@ -102,8 +102,13 @@
 
 /* Shapes */
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
-.welcome-tail, .title-tail { position: absolute; right: calc(var(--u) * -34); bottom: 0; width: calc(var(--u) * 400); }
-.title-tail { right: auto; left: calc(var(--u) * -40); width: calc(var(--u) * 340); }
+/* A drawing on the bottom edge. It gets the room that the text leaves free, so no text ever stands on it. */
+.has-scene { padding: calc(var(--u) * 100) 0 0; }
+.scene-text { padding: 0 calc(var(--u) * 24); }
+.body > .scene { flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; }
+.scene svg { display: block; width: 100%; height: 100%; max-height: calc(var(--u) * var(--most)); }
+.scene-text + .scene:has(.rosette-edge) { margin-top: calc(var(--u) * 18); }
+.rosette-edge { stroke: #ffffff; stroke-width: 12; stroke-linejoin: round; }
 .globe { position: absolute; left: 50%; bottom: calc(var(--u) * -170); width: calc(var(--u) * 560); margin-left: calc(var(--u) * -280); }
 .globe svg { display: block; width: 100%; }
 .globe-text { padding-bottom: calc(var(--u) * 36); }
@@ -131,10 +136,19 @@
 .is-detailed .pill-4 { width: 78%; }
 .pill-number { flex: none; font-weight: 900; letter-spacing: -0.03em; }
 
-.tails { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 12); margin-top: calc(var(--u) * 16); text-align: center; }
-.tails li { display: flex; flex-direction: column; gap: calc(var(--u) * 6); font-weight: 600; }
-.tails strong { font-weight: 800; white-space: nowrap; }
-.tail { display: block; width: 100%; padding: 0 calc(var(--u) * 6); }
+/* Parked aircraft. They take the height that is left. In very low windows, they get small and the slide scrolls. */
+.scene-text > .heading-sized + .pills { margin-top: calc(var(--u) * 24); }
+.body > .apron { flex: 1 0 auto; max-height: calc(var(--u) * 384); margin-top: auto; display: flex; flex-direction: column; }
+/* The area goes on below the ground, or a thin line could show between them in the small previews. */
+.apron-edge { flex: none; display: block; overflow: visible; width: 100%; height: calc(var(--u) * 68); margin-bottom: -1px; }
+.apron-ground { flex: 1 0 auto; display: flex; flex-direction: column; padding: calc(var(--u) * 4) calc(var(--u) * 18) calc(var(--u) * 22); background: var(--accent); }
+.apron-ground .sub { margin: calc(var(--u) * 8) calc(var(--u) * 6) 0; }
+.stands { flex: 1 0 auto; display: flex; justify-content: center; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 10); text-align: center; }
+.stands li { flex: 1 1 0; min-width: 0; max-width: calc(var(--u) * 200); display: flex; flex-direction: column; font-size: max(14px, var(--u) * 16); line-height: 1.25; font-weight: 600; }
+.stands li:only-child { max-width: calc(var(--u) * 260); }
+.stands strong { margin-top: calc(var(--u) * 6); line-height: calc(var(--u) * 23); font-weight: 800; white-space: nowrap; }
+.stand-code { font-weight: 700; }
+.parked { flex: 1 1 0; display: block; width: 100%; min-height: calc(var(--u) * 60); }
 
 .choices { display: flex; flex-direction: column; gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 40); }
 /* One line for short names, two for long ones */

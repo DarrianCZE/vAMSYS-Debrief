@@ -305,7 +305,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 | 4 | Airports | Number visited, main base, then the top 3 others | Shows only the number |
 | 5 | Map of the year | A globe with all routes, the number of different routes, and the most flown one | Skipped |
 | 6 | Guess first | "Which aircraft did you fly most?" with up to 3 answers | Skipped |
-| 7 | Aircraft | Top 3 types and top 3 registrations, with flight counts | Skipped |
+| 7 | Aircraft | Top 3 types and top 3 registrations with their type codes, with flight counts | Skipped |
 | 8 | Activities | Featured activities flown, and whether completed | Works |
 | 9 | Busiest month | Month and number of flights | Works |
 | 10 | Records | Most flights in one day, longest run of flying days | Works |
@@ -324,6 +324,7 @@ Each slide is a module that states which data it needs, when it should be skippe
 - **Length:** about 6 seconds per slide, roughly 90 seconds in total. The guess slide waits for a tap and can be skipped.
 - **Airports:** ranked by landings. The most-used airport is shown as the main base, because it would otherwise win for almost everyone. Everywhere, show the IATA code, and the ICAO code only for airports that have no other.
 - **Long names:** VAs choose the names of airports and aircraft themselves, and some are long. The IATA code is the large text, and the airport's name is small below it. Names of airports and aircraft can use two lines, then end with an ellipsis. Never break a word in the middle.
+- **Aircraft:** each registration shows its ICAO type code, from the fleet in the names file. Without a code, the line is left out. Without any registrations, the list and its heading are missing, and one large parked aircraft stands there.
 - **Guess first:** the answers are the pilot's own top types in random order, as ICAO type codes, such as "B738", like on the aircraft slide and in the summary. No aircraft name or code is built into the app. Skip it with fewer than 2 types. A wrong guess gets a friendly answer, never a failure message.
 - **Activities:** each VA lists up to 10 featured activities in its settings, with vAMSYS ID and display name. Skip the slide if the pilot took part in none. The slide and its settings stay when the slide with all activities comes, because here the VA decides what to celebrate, and it also works without airline data (owner's decision). Staff pick them from the downloaded activities. They can still type an ID, for an activity that isn't in the airline data, or without airline data (section 8, "Settings").
 - **Thank you:** skipped if the VA hasn't written a message.
@@ -655,7 +656,11 @@ Progress is written down before every step. The console continues or undoes an i
 
 **Direction: Livery.** The VA's colours fill the screen like paint on an aircraft: large flat areas, one sweeping curve with a white line, and very large numbers. Curves and rounded bars are the recurring shapes. The big numbers flip into place like an old departure board.
 
-**No tail fins (owner's decision of 2 January 2027).** They go everywhere, and nothing new may use one. "Welcome", "Aircraft" and "Pilot title" keep theirs only until their new design is approved and built. The pictures and files in `docs/design/` still show some.
+**No tail fins (owner's decision of 2 January 2027).** The app has none any more, and nothing new may use one. Some older pictures and files in `docs/design/` still show them. For "Welcome", "Aircraft" and "Pilot title", this picture replaces them:
+
+![Welcome with a runway, Aircraft with parked aircraft, Pilot title with a rosette](design/slides-without-fins.png)
+
+On these three slides, the drawing stands on the bottom edge and gets the room that the text leaves free, so no text ever stands on it. On a very low window, "Aircraft" scrolls so that the aircraft stay recognisable.
 
 ![Three Livery screens](design/livery.png)
 
@@ -795,7 +800,6 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 
 | Slide | Idea |
 |---|---|
-| Welcome | The first name, very large, with one tail fin rising from the bottom edge. The fin goes, see "No tail fins" |
 | Distance | The total above a large flat circle for the Earth, with a plane flying a white line around it |
 | Passengers | One huge number over rows of rounded cabin windows |
 | Airports | The number visited, the main base as a large airport sign, and the top 3 as the bars of the aircraft slide |
@@ -805,7 +809,6 @@ These have no drawing in `docs/design/`. The demo shows what they look like, and
 | Records | Two areas split by the curve, like the flights slide |
 | Longest flight | Two airport codes joined by one sweeping arc, with the time below |
 | Smoothest landing | The curve flattens into a runway line beneath the number |
-| Pilot title | The title fills the screen over a large tail fin. The fin goes, see "No tail fins" |
 | Thank you | The staff message on a calm, flat area with the logo |
 | Consent, loading and messages | The same style but quieter, with the parked or flying plane |
 | Cargo, online networks, badges | Stacked containers; the bars of the aircraft slide; a list of round badges |

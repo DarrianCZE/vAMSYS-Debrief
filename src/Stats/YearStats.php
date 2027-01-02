@@ -161,7 +161,7 @@ final class YearStats
         return array_map(static fn (array $type): array => ['name' => (string) $type['id'], 'count' => $type['count']], self::ranked($types));
     }
 
-    /** @return list<array{registration: string, count: int}>|null */
+    /** @return list<array{registration: string, code: ?string, count: int}>|null with the ICAO type code, if the fleet has one */
     public function registrations(int $limit): ?array
     {
         $aircraft = [];
@@ -174,7 +174,11 @@ final class YearStats
             return null;
         }
         return array_map(
-            fn (array $a): array => ['registration' => (string) $this->names->registration((int) $a['id']), 'count' => $a['count']],
+            fn (array $a): array => [
+                'registration' => (string) $this->names->registration((int) $a['id']),
+                'code' => strtoupper(trim($this->names->type((int) $a['id'])['code'] ?? '')) ?: null,
+                'count' => $a['count'],
+            ],
             array_slice(self::ranked($aircraft), 0, $limit),
         );
     }

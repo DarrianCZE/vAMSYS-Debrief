@@ -123,7 +123,7 @@ return [
     'guess.right' => 'Spot on! You know your logbook.',
     'guess.wrong' => 'Close! It was the {aircraft}.',
     'aircraft.heading' => 'The {aircraft} was your office.',
-    'aircraft.tails' => 'Your favourite tails',
+    'aircraft.tails' => 'Your favourite aircraft',
     'activities.heading' => ['one' => 'You took part in one activity.', 'other' => 'You took part in {number} activities.'],
     'activities.done' => 'Completed',
     'activities.flown' => 'Taken part',

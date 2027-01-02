@@ -113,6 +113,17 @@ test('fleets with the same type code are one type, named after the one flown mos
     $types = $stats([pirep(['aircraft_id' => 101]), pirep(['aircraft_id' => 101]), pirep(['aircraft_id' => 100]), pirep(['aircraft_id' => 102])])->aircraftTypes();
     same([['name' => 'J1', 'count' => 3], ['name' => 'P1', 'count' => 1]], $types, 'two fleets of one type count together, under its code');
 });
+test('registrations come with the type code of their fleet, if it has one', function () use ($stats): void {
+    $names = new Names([], [10 => ['name' => 'Jet One Cargo', 'code' => ' j1 '], 11 => ['name' => 'Balloon', 'code' => ''], 12 => ['name' => 'Kite', 'code' => null]],
+        [100 => ['fleet_id' => 10, 'registration' => 'EX-AAA'], 101 => ['fleet_id' => 11, 'registration' => 'EX-BBB'], 102 => ['fleet_id' => 12, 'registration' => 'EX-CCC'], 103 => ['fleet_id' => 99, 'registration' => 'EX-DDD']]);
+    $flown = static fn (int $aircraft, int $times): array => array_map(static fn (): array => pirep(['aircraft_id' => $aircraft]), range(1, $times));
+    same([
+        ['registration' => 'EX-AAA', 'code' => 'J1', 'count' => 4],
+        ['registration' => 'EX-BBB', 'code' => null, 'count' => 3],
+        ['registration' => 'EX-CCC', 'code' => null, 'count' => 2],
+        ['registration' => 'EX-DDD', 'code' => null, 'count' => 1],
+    ], $stats([...$flown(100, 4), ...$flown(101, 3), ...$flown(102, 2), ...$flown(103, 1)], names: $names)->registrations(4));
+});
 test('names missing for too many flights skip the statistic', function () use ($stats): void {
     $with = static fn (int $known, int $unknown): array => [...array_map(static fn (): array => pirep(), range(1, $known)), ...array_map(static fn (): array => pirep(['aircraft_id' => 999]), range(1, $unknown))];
     yes($stats($with(9, 1))->aircraftTypes() !== null, 'exactly 90% is enough');

@@ -2,8 +2,6 @@
 import { h, s, reducedMotion } from './dom.js';
 
 export const PLANE = 'M0 -17 C2 -17 3 -13 3 -9 L3 -4 L17 5 L17 9 L3 5 L2.4 11 L7 15 L7 18 L0 16 L-7 18 L-7 15 L-2.4 11 L-3 5 L-17 9 L-17 5 L-3 -4 L-3 -9 C-3 -13 -2 -17 0 -17 Z';
-const TAIL = 'M6 96 C26 84 40 50 52 4 L90 4 C88 40 90 70 100 96 Z';
-const TAIL_STRIPE = 'M24 78 C48 72 72 54 89 26 L89 46 C74 68 52 82 14 91 Z';
 
 /** A drawing that covers the whole slide and stretches with it. */
 export const backdrop = (...shapes) =>
@@ -75,8 +73,13 @@ export function planeOnBand(curve, at, size, planeClass, className = '') {
   return drawn;
 }
 
-export const tail = (className, mirrored = false) =>
-  drawing(className, '6 4 94 92', s('g', { transform: mirrored ? 'translate(106 0) scale(-1 1)' : null }, path(TAIL, 'fill-accent'), path(TAIL_STRIPE, 'fill-on-accent')));
+/**
+ * A drawing that stands on the bottom edge and gets the room that the text above leaves free.
+ * @param fit  what happens with less room, see preserveAspectRatio
+ * @param most the largest height, in design pixels
+ */
+export const scene = (viewBox, fit, most, ...shapes) =>
+  h('div', { class: 'scene', vars: { most } }, s('svg', { viewBox, preserveAspectRatio: fit, 'aria-hidden': 'true' }, ...shapes));
 
 // Rough letter widths of Archivo Black, good enough to choose a size that fits. All digits are equally wide, also the 1.
 const width = (text) => [...text].reduce((sum, c) => sum + (/[il.,:'’!| \-\u2011]/.test(c) ? 0.34 : /[MWmw@%]/.test(c) ? 0.95 : /[A-Z0-9]/.test(c) ? 0.69 : 0.62), 0);

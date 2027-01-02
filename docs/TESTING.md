@@ -67,6 +67,11 @@ Automated tests use mock responses only and never contact vAMSYS. They must run 
 - On a phone, they have the colour of the first row of pixels on every slide, screen, and page of the console and the setup, in several colour pairs; around the card on a large screen, they are grey
 - By hand, because only a real phone shows it: Safari and Brave on iOS, Chrome and Firefox on Android
 
+**Welcome, Aircraft and Pilot title**
+- The drawing reaches the bottom and side edges and never covers text, with the shortest and longest texts, on phones, low windows, large screens, and in saved pictures
+- Each registration has its type code, on the slide and for screen readers. Aircraft without a code stay level with the others
+- Without registrations, there is one aircraft and no second heading
+
 **Aircraft, focus frame and tab title**
 - Nose, middle and tail of each aircraft are on its line or band, on phones, low windows, large screens, and in saved pictures
 - Headings that get the focus show no frame, and controls do

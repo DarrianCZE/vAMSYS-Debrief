@@ -2,6 +2,15 @@
 
 What changed in each version, in plain language for the staff of virtual airlines. Every version has the three lines at the end, even if the answer is "None."
 
+## 0.12.0
+
+- The slides "Welcome", "Aircraft" and "Pilot title" have new drawings: a runway, parked aircraft and a rosette. Debrief shows no tail fins any more.
+- The slide "Aircraft" shows the type of each of the pilot's favourite aircraft, such as A20N, below its registration.
+- The heading "Your favourite tails" is now "Your favourite aircraft". If you have your own version of this text, it stays as it is.
+- **Security fixes:** None.
+- **Privacy changes:** None.
+- **Manual steps:** None.
+
 ## 0.11.0
 
 - Choose your featured activities from a list. Under "Activities", "Add an activity" now searches all activities of the year by name and shows their kind and dates. You only need an ID for an activity that isn't in the airline data.
